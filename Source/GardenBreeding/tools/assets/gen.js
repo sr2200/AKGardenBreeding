@@ -1,0 +1,352 @@
+// AK Garden Breeding: makes the textures, block models, blockstates and item models (design 5.4).
+//   node tools/assets/gen.js
+// Petals are drawn in gray and coloured by the tint (tintindex 0); stems and leaves are not tinted.
+// The files go to src/main/resources/assets/ak_garden/. Run again after changing the pictures below.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const ASSETS = path.join(ROOT, 'src', 'main', 'resources', 'assets', 'ak_garden');
+const NS = 'ak_garden';
+
+// ---- PNG
+
+const CRC_TABLE = (() => {
+	const t = new Uint32Array(256);
+	for (let n = 0; n < 256; n++) {
+		let c = n;
+		for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+		t[n] = c >>> 0;
+	}
+	return t;
+})();
+
+function crc32(buf) {
+	let c = 0xffffffff;
+	for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+	return (c ^ 0xffffffff) >>> 0;
+}
+
+function chunk(type, data) {
+	const len = Buffer.alloc(4);
+	len.writeUInt32BE(data.length);
+	const td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+	const crc = Buffer.alloc(4);
+	crc.writeUInt32BE(crc32(td));
+	return Buffer.concat([len, td, crc]);
+}
+
+/** pixels: array of rows, each an array of [r,g,b,a]. */
+function png(pixels) {
+	const h = pixels.length;
+	const w = pixels[0].length;
+	const ihdr = Buffer.alloc(13);
+	ihdr.writeUInt32BE(w, 0);
+	ihdr.writeUInt32BE(h, 4);
+	ihdr[8] = 8; // bit depth
+	ihdr[9] = 6; // RGBA
+	const raw = Buffer.alloc(h * (1 + w * 4));
+	let o = 0;
+	for (const row of pixels) {
+		raw[o++] = 0;
+		for (const [r, g, b, a] of row) {
+			raw[o++] = r;
+			raw[o++] = g;
+			raw[o++] = b;
+			raw[o++] = a;
+		}
+	}
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk('IHDR', ihdr),
+		chunk('IDAT', zlib.deflateSync(raw)),
+		chunk('IEND', Buffer.alloc(0)),
+	]);
+}
+
+function hex(c) {
+	return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16), 255];
+}
+
+const CLEAR = [0, 0, 0, 0];
+
+/** rows: {lineNumber: '16 chars'}; palette: {char: 'rrggbb'}; '.' is transparent. */
+function art(name, rows, palette) {
+	const pixels = [];
+	for (let y = 0; y < 16; y++) {
+		const line = rows[y] || '................';
+		if (line.length !== 16) throw new Error(`${name} row ${y} has ${line.length} pixels: "${line}"`);
+		pixels.push([...line].map((ch) => {
+			if (ch === '.') return CLEAR;
+			if (!palette[ch]) throw new Error(`${name} row ${y}: no colour for '${ch}'`);
+			return hex(palette[ch]);
+		}));
+	}
+	return pixels;
+}
+
+/** White outline of a picture's opaque pixels (覆輪: drawn untinted over the tinted petals). */
+function outline(pixels, colour) {
+	const opaque = (x, y) => y >= 0 && y < 16 && x >= 0 && x < 16 && pixels[y][x][3] > 0;
+	return pixels.map((row, y) => row.map((p, x) => {
+		if (!opaque(x, y)) return CLEAR;
+		const edge = !opaque(x - 1, y) || !opaque(x + 1, y) || !opaque(x, y - 1) || !opaque(x, y + 1);
+		return edge ? hex(colour) : CLEAR;
+	}));
+}
+
+/** Deterministic noise texture (soil). */
+function noise(name, seed, pick) {
+	let s = seed >>> 0;
+	const rand = () => {
+		s = (s * 1664525 + 1013904223) >>> 0;
+		return s / 4294967296;
+	};
+	const pixels = [];
+	for (let y = 0; y < 16; y++) {
+		const row = [];
+		for (let x = 0; x < 16; x++) row.push(hex(pick(x, y, rand())));
+		pixels.push(row);
+	}
+	return pixels;
+}
+
+function writeTexture(kind, name, pixels) {
+	const file = path.join(ASSETS, 'textures', kind, name + '.png');
+	fs.mkdirSync(path.dirname(file), {recursive: true});
+	fs.writeFileSync(file, png(pixels));
+}
+
+function writeJson(rel, data) {
+	const file = path.join(ASSETS, rel);
+	fs.mkdirSync(path.dirname(file), {recursive: true});
+	fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+}
+
+// ---- pictures
+
+const GREEN = {l: '5aa83f', L: '4a8f33', g: '3f7f2a', d: '2f6020'};
+const GRAY = {W: 'ffffff', L: 'e8e8e8', M: 'cfcfcf', D: 'a8a8a8'};
+const SEED = {b: '8a6a3a', B: 'b08a50'};
+
+const tulipStem = art('tulip_stem', {
+	7: '.......gd.......',
+	8: '.......gd.......',
+	9: '..l....gd....l..',
+	10: '..ll...gd...ll..',
+	11: '...ll..gd..lL...',
+	12: '...lLl.gd.lLd...',
+	13: '....lLdgdlLd....',
+	14: '.....lLgdLd.....',
+	15: '......lgdd......',
+}, GREEN);
+
+const tulipSprout = art('tulip_sprout', {
+	11: '......l...l.....',
+	12: '.....lL..lL.....',
+	13: '......lL.L......',
+	14: '.......lgd......',
+	15: '.......gd.......',
+}, GREEN);
+
+const tulipBud = art('tulip_bud', {
+	5: '.......WW.......',
+	6: '......WLLW......',
+	7: '......WLML......',
+	8: '......LMMD......',
+	9: '.......MD.......',
+}, GRAY);
+
+const tulipSingle = art('tulip_petals_single', {
+	1: '......W..W......',
+	2: '.....WLWWLW.....',
+	3: '....WLLMMLLW....',
+	4: '....WLLMMLLW....',
+	5: '....WLLMMLLW....',
+	6: '....DLLMMLLD....',
+	7: '.....DLMMLD.....',
+	8: '......DDDD......',
+}, GRAY);
+
+const tulipDouble = art('tulip_petals_double', {
+	0: '....W.W..W.W....',
+	1: '...WLWLWWLWLW...',
+	2: '...WLLMLLMLLW...',
+	3: '..WLLMLLLLMLLW..',
+	4: '..WLMLLMMLLMLW..',
+	5: '..DLLMLMMLMLLD..',
+	6: '...DLLMMMMLLD...',
+	7: '....DLLMMLLD....',
+	8: '.....DDDDDD.....',
+}, GRAY);
+
+const tulipSeedPod = art('tulip_seed_pod', {
+	3: '.......bb.......',
+	4: '......bBBb......',
+	5: '......BbbB......',
+	6: '......bBBb......',
+	7: '.......bb.......',
+}, SEED);
+
+writeTexture('block', 'tulip_stem', tulipStem);
+writeTexture('block', 'tulip_sprout', tulipSprout);
+writeTexture('block', 'tulip_bud', tulipBud);
+writeTexture('block', 'tulip_petals_single', tulipSingle);
+writeTexture('block', 'tulip_petals_double', tulipDouble);
+writeTexture('block', 'tulip_picotee_single', outline(tulipSingle, 'fbf8ff'));
+writeTexture('block', 'tulip_picotee_double', outline(tulipDouble, 'fbf8ff'));
+writeTexture('block', 'tulip_seed_pod', tulipSeedPod);
+
+writeTexture('block', 'flowerbed_soil_top', noise('flowerbed_soil_top', 7, (x, y, r) => {
+	if (y % 4 === 3) return r < 0.5 ? '3b2716' : '442d1a';
+	return r < 0.2 ? '6e4a2c' : r < 0.6 ? '5b3d24' : r < 0.9 ? '52371f' : '7a5a34';
+}));
+writeTexture('block', 'flowerbed_soil_side', noise('flowerbed_soil_side', 11, (x, y, r) => {
+	if (y < 3) return r < 0.5 ? '5b3d24' : '52371f';
+	if (y === 3) return r < 0.5 ? '442d1a' : '5b3d24';
+	return r < 0.25 ? '8a6242' : r < 0.6 ? '79553a' : r < 0.9 ? '6b4a31' : '96714f';
+}));
+
+writeTexture('item', 'tulip_plant_base', art('tulip_plant_base', {
+	9: '.......gd.......',
+	10: '..l....gd....l..',
+	11: '...ll..gd..ll...',
+	12: '....lLdgdlLd....',
+	13: '.....rRRRRr.....',
+	14: '....rRrRRrRr....',
+	15: '.....rrRRrr.....',
+}, {...GREEN, r: '6b4a2b', R: '8a6239'}));
+
+writeTexture('item', 'tulip_seeds', art('tulip_seeds', {
+	6: '.....bB....bB...',
+	7: '.....Bb....Bb...',
+	8: '........bB......',
+	9: '........Bb......',
+	10: '...bB.......bB..',
+	11: '...Bb.......Bb..',
+	12: '.......bB.......',
+	13: '.......Bb.......',
+}, SEED));
+
+writeTexture('item', 'trowel', art('trowel', {
+	1: '...........ss...',
+	2: '..........sSSs..',
+	3: '.........sSSSSs.',
+	4: '........sSSSSs..',
+	5: '.......sSSSSs...',
+	6: '......kSSSSs....',
+	7: '.....hksSss.....',
+	8: '....hhk.........',
+	9: '...hhh..........',
+	10: '..hhh...........',
+	11: '.Hhh............',
+	12: '.HH.............',
+}, {s: '8f8f8f', S: 'c8c8c8', k: '4a4a4a', h: '8a5a2b', H: '6b4220'}));
+
+writeTexture('item', 'seed_pouch', art('seed_pouch', {
+	2: '......gGg.......',
+	3: '.......g........',
+	4: '......lLl.......',
+	5: '.....lLLLl......',
+	6: '....lLLLLLl.....',
+	7: '...lLLLLLLLl....',
+	8: '...lLLLLLLLl....',
+	9: '...lLLLLLLLl....',
+	10: '...llLLLLLll....',
+	11: '....lllllll.....',
+}, {l: '7a4f2a', L: 'a06a3a', g: '4a8f33', G: '6bbf4a'}));
+
+writeTexture('item', 'mulch', art('mulch', {
+	9: '......aBa.......',
+	10: '....aBbAbBa.....',
+	11: '...aBbaBbAba....',
+	12: '..aBbAbBabBba...',
+	13: '..abBabAbBaba...',
+	14: '...aaabaaaba....',
+}, {a: '4a3020', b: '5e3d25', B: '7a5230', A: '6b8a3a'}));
+
+// ---- block models
+
+const SIZES = {small: 0.7, medium: 0.85, large: 1.0};
+
+/** Two crossed planes (like minecraft:block/cross), scaled from the bottom middle; offset avoids z-fighting between layers. */
+function cross(texture, scale, offset, tinted) {
+	const half = 7.2 * scale;
+	const h = 16 * scale;
+	const face = tinted ? {uv: [0, 0, 16, 16], texture, tintindex: 0} : {uv: [0, 0, 16, 16], texture};
+	const rotation = {origin: [8, 8, 8], axis: 'y', angle: 45, rescale: true};
+	const r = (v) => Math.round(v * 1000) / 1000;
+	return [
+		{from: [r(8 - half), 0, r(8 + offset)], to: [r(8 + half), r(h), r(8 + offset)], rotation, shade_direction_override: 'up', faces: {north: face, south: face}},
+		{from: [r(8 + offset), 0, r(8 - half)], to: [r(8 + offset), r(h), r(8 + half)], rotation, shade_direction_override: 'up', faces: {west: face, east: face}},
+	];
+}
+
+function blockModel(name, particle, layers) {
+	const textures = {particle};
+	const elements = [];
+	layers.forEach(([key, texture, scale, tinted], i) => {
+		textures[key] = texture;
+		elements.push(...cross('#' + key, scale, i * 0.02, tinted));
+	});
+	writeJson(`models/block/${name}.json`, {ambientocclusion: false, textures, elements});
+}
+
+const T = (n) => `${NS}:block/${n}`;
+const stateVariants = {};
+const key = (stage, size, dbl, pic) => `double=${dbl},picotee=${pic},size=${size},stage=${stage}`;
+
+blockModel('tulip_sprout', T('tulip_sprout'), [['sprout', T('tulip_sprout'), 0.85, false]]);
+for (const [size, scale] of Object.entries(SIZES)) {
+	blockModel(`tulip_bud_${size}`, T('tulip_stem'), [['stem', T('tulip_stem'), scale, false], ['bud', T('tulip_bud'), scale, true]]);
+	blockModel(`tulip_seed_${size}`, T('tulip_stem'), [['stem', T('tulip_stem'), scale, false], ['pod', T('tulip_seed_pod'), scale, false]]);
+	for (const form of ['single', 'double']) {
+		for (const pattern of ['plain', 'picotee']) {
+			const layers = [['stem', T('tulip_stem'), scale, false], ['petals', T(`tulip_petals_${form}`), scale, true]];
+			if (pattern === 'picotee') layers.push(['edge', T(`tulip_picotee_${form}`), scale, false]);
+			blockModel(`tulip_bloom_${size}_${form}_${pattern}`, T(`tulip_petals_${form}`), layers);
+		}
+	}
+	for (const dbl of [false, true]) {
+		for (const pic of [false, true]) {
+			const form = dbl ? 'double' : 'single';
+			const pattern = pic ? 'picotee' : 'plain';
+			stateVariants[key('sprout', size, dbl, pic)] = {model: `${NS}:block/tulip_sprout`};
+			stateVariants[key('bud', size, dbl, pic)] = {model: `${NS}:block/tulip_bud_${size}`};
+			stateVariants[key('bloom', size, dbl, pic)] = {model: `${NS}:block/tulip_bloom_${size}_${form}_${pattern}`};
+			stateVariants[key('seed', size, dbl, pic)] = {model: `${NS}:block/tulip_seed_${size}`};
+		}
+	}
+}
+writeJson('blockstates/tulip.json', {variants: stateVariants});
+
+writeJson('models/block/flowerbed_soil.json', {
+	parent: 'minecraft:block/cube_bottom_top',
+	textures: {top: T('flowerbed_soil_top'), side: T('flowerbed_soil_side'), bottom: 'minecraft:block/dirt'},
+});
+writeJson('blockstates/flowerbed_soil.json', {variants: {'': {model: `${NS}:block/flowerbed_soil`}}});
+
+// ---- item models
+
+const FLOWER_TINT = [{type: `${NS}:flower_color`}];
+
+function itemModel(name, layers, tinted) {
+	const textures = {};
+	layers.forEach((t, i) => (textures['layer' + i] = t));
+	writeJson(`models/item/${name}.json`, {parent: 'minecraft:item/generated', textures});
+	const model = {type: 'minecraft:model', model: `${NS}:item/${name}`};
+	if (tinted) model.tints = FLOWER_TINT;
+	writeJson(`items/${name}.json`, {model});
+}
+
+itemModel('tulip_plant', [T('tulip_petals_single'), `${NS}:item/tulip_plant_base`], true);
+itemModel('tulip_seeds', [`${NS}:item/tulip_seeds`], false);
+itemModel('cut_flower', [T('tulip_petals_single'), T('tulip_stem')], true);
+itemModel('trowel', [`${NS}:item/trowel`], false);
+itemModel('seed_pouch', [`${NS}:item/seed_pouch`], false);
+itemModel('mulch', [`${NS}:item/mulch`], false);
+writeJson('items/flowerbed_soil.json', {model: {type: 'minecraft:model', model: `${NS}:block/flowerbed_soil`}});
+
+console.log('assets written to ' + ASSETS);

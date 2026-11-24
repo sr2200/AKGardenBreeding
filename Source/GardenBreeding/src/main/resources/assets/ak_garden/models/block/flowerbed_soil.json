@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "ak_garden:block/flowerbed_soil_top",
+    "side": "ak_garden:block/flowerbed_soil_side",
+    "bottom": "minecraft:block/dirt"
+  }
+}

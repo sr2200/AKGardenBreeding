@@ -1,0 +1,89 @@
+package com.akf.garden.item;
+
+import com.akf.garden.block.BreedFlowerBlock;
+import com.akf.garden.block.FlowerActions;
+import com.akf.garden.block.FlowerStage;
+import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.appearance.ColorMap;
+import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.registry.ModDataComponents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+
+import java.util.function.Consumer;
+
+/**
+ * 株・種（設計書 5.2）：遺伝子（{@code ak_garden:genome}）を持ち、花壇の土に植えると品種の花になる。
+ * 株は「つぼみ」から、種は「芽」から育つ。株の説明には見た目を出す。種は咲くまで何が出るか分からない（見た目を出さない）。
+ */
+public class GenomeItem extends Item {
+	private final BreedFlowerBlock block;
+	private final boolean seed;
+
+	public GenomeItem(BreedFlowerBlock block, boolean seed, Properties properties) {
+		super(properties);
+		this.block = block;
+		this.seed = seed;
+	}
+
+	public BreedFlowerBlock block() {
+		return block;
+	}
+
+	public boolean isSeed() {
+		return seed;
+	}
+
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		Level level = context.getLevel();
+		ItemStack stack = context.getItemInHand();
+		Player player = context.getPlayer();
+		BlockPos target = context.getClickedPos().above();
+		if (!FlowerActions.canPlant(level, target)) return InteractionResult.PASS;
+		GenomeData genome = stack.get(ModDataComponents.GENOME);
+		if (genome == null) {
+			if (player != null && !level.isClientSide()) {
+				player.sendOverlayMessage(Component.translatable("message.ak_garden.no_genome").withStyle(ChatFormatting.RED));
+			}
+			return InteractionResult.FAIL;
+		}
+		if (level instanceof ServerLevel serverLevel) {
+			FlowerStage stage = seed ? FlowerStage.SPROUT : FlowerStage.BUD;
+			if (!FlowerActions.plant(serverLevel, target, block, genome, stage, player == null ? null : player.getUUID())) {
+				return InteractionResult.FAIL;
+			}
+			level.playSound(null, target, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0f, 1.0f);
+			if (player == null || !player.hasInfiniteMaterials()) stack.shrink(1);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+		GenomeData genome = stack.get(ModDataComponents.GENOME);
+		if (genome == null) {
+			tooltip.accept(Component.translatable("tooltip.ak_garden.no_genome").withStyle(ChatFormatting.DARK_GRAY));
+			return;
+		}
+		if (!seed) {
+			tooltip.accept(FlowerText.describe(VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT)));
+		}
+		if (genome.visibleGeneration() > 0) {
+			tooltip.accept(Component.translatable("tooltip.ak_garden.generation", genome.visibleGeneration()).withStyle(ChatFormatting.DARK_GRAY));
+		}
+	}
+}

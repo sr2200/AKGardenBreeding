@@ -1,0 +1,54 @@
+{
+	"itemGroup.ak_garden": "AK Garden Breeding",
+
+	"block.ak_garden.tulip": "Bred Tulip",
+	"block.ak_garden.flowerbed_soil": "Flowerbed Soil",
+
+	"item.ak_garden.tulip_plant": "Tulip Plant",
+	"item.ak_garden.tulip_seeds": "Tulip Seeds",
+	"item.ak_garden.trowel": "Trowel",
+	"item.ak_garden.seed_pouch": "Seed Pouch",
+	"item.ak_garden.cut_flower": "Cut Flower",
+	"item.ak_garden.cut_flower.of": "Cut %s",
+	"item.ak_garden.mulch": "Mulch",
+
+	"strain.ak_garden.tulip": "Tulip",
+
+	"flower.ak_garden.separator": ", ",
+	"flower.ak_garden.color.white": "White",
+	"flower.ak_garden.color.red": "Red",
+	"flower.ak_garden.color.yellow": "Yellow",
+	"flower.ak_garden.color.blue": "Blue",
+	"flower.ak_garden.color.orange": "Orange",
+	"flower.ak_garden.color.purple": "Purple",
+	"flower.ak_garden.color.green": "Green",
+	"flower.ak_garden.color.brown": "Brown",
+	"flower.ak_garden.depth.pale": "Pale",
+	"flower.ak_garden.depth.normal": "Normal",
+	"flower.ak_garden.depth.deep": "Deep",
+	"flower.ak_garden.form.single": "Single",
+	"flower.ak_garden.form.double": "Double",
+	"flower.ak_garden.size.small": "Small",
+	"flower.ak_garden.size.medium": "Medium",
+	"flower.ak_garden.size.large": "Large",
+	"flower.ak_garden.pattern.plain": "Plain",
+	"flower.ak_garden.pattern.picotee": "Picotee",
+	"flower.ak_garden.special.none": "None",
+	"flower.ak_garden.special.rainbow": "Rainbow",
+	"flower.ak_garden.special.glow": "Glowing Petals",
+	"flower.ak_garden.special.rainbow_glow": "Rainbow, Glowing Petals",
+
+	"tooltip.ak_garden.generation": "Generation %s",
+	"tooltip.ak_garden.no_genome": "No genetic data (cannot be planted)",
+
+	"message.ak_garden.no_genome": "This plant or seed has no genetic data and cannot be planted",
+	"message.ak_garden.not_a_strain": "This flower cannot be dug up as a plant",
+
+	"command.ak_garden.unknown_strain": "No strain \"%s\"",
+	"command.ak_garden.bad_genome": "Cannot read the genome: %s",
+	"command.ak_garden.given": "Gave %s (%s)",
+	"command.ak_garden.not_a_flower": "You are not looking at a bred flower",
+	"command.ak_garden.inspect.genome": "Genome: %s",
+	"command.ak_garden.inspect.look": "Look: %s (%s)",
+	"command.ak_garden.inspect.info": "Stage: %s  Owner: %s  Visible generation: %s  Total generation: %s"
+}

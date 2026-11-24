@@ -1,0 +1,11 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "ak_garden:item/cut_flower",
+    "tints": [
+      {
+        "type": "ak_garden:flower_color"
+      }
+    ]
+  }
+}

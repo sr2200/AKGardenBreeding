@@ -19,7 +19,8 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 ## 現在の状態
 
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 初版ドラフト（もとは `NextMod案` の案９.md）。
-- 環境構築と段階1（`core/` の遺伝の計算と単体テスト）まで済み。次は段階2（花と土）。
+- 段階2（花と土。チューリップ形）まで済み。次は段階3（掛け合わせ）。
+- テクスチャ・モデル・ブロックステートは `Source/GardenBreeding/tools/assets/gen.js` で作る（`node tools/assets/gen.js`）。手で書き換えず、スクリプトを直して作り直す。
 - 最初に出す版（0.1）は設計書 14章の段階 1〜6。
 
 ## ディレクトリ構成
@@ -74,6 +75,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
   - `build.bat`：普段のビルド。バージョンの末尾を上げて（0.0.1 → 0.0.2）`gradlew build`。`build.bat nobump` なら上げない。`build.bat gametest` ならサーバーの自動テストもする
   - `release.bat`：配布用。バージョンの真ん中を上げて（0.0.3 → 0.1.0）`gradlew build`。**ユーザーに確認してから実行する**
 - コミットのメッセージには、新しいバージョンを入れる（例：`0.0.2: 品種の花と花壇の土`）
+- **ゲーム内の自動テスト（`runGameTest`・`runClientGameTest`・`build.bat gametest` など）は、ユーザーに言われた時だけ実行する**（ユーザーの指示）。普段は `build.bat`（単体テストまで）でよい。テストのケースは段階ごとに書き足しておく
 - この環境では今のフォルダのプログラムを名前だけでは実行できないので、`cmd /c "<フルパス>\build.bat"` のようにフルパスで呼ぶ
 
 ```sh

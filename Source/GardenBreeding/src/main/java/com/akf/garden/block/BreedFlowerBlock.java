@@ -1,0 +1,154 @@
+package com.akf.garden.block;
+
+import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.appearance.Traits.Form;
+import com.akf.garden.core.appearance.Traits.Pattern;
+import com.akf.garden.registry.ModStrains;
+import com.akf.garden.strain.Strain;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
+
+/**
+ * 品種の花（設計書 5.1、系統ごとに1つ）。遺伝子と持ち主はブロックエンティティに持ち、色は着色で出す。
+ * ブロックステートは育つ段階と、モデルを選ぶための見た目（大きさ・八重・覆輪）。見た目は植えた時に遺伝子から決める。
+ * 花壇の土の上にだけ植わる。
+ */
+public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
+	public static final EnumProperty<FlowerStage> STAGE = EnumProperty.create("stage", FlowerStage.class);
+	public static final EnumProperty<FlowerSize> SIZE = EnumProperty.create("size", FlowerSize.class);
+	public static final BooleanProperty DOUBLE = BooleanProperty.create("double");
+	public static final BooleanProperty PICOTEE = BooleanProperty.create("picotee");
+
+	/** 育つ段が1つ進む確率（ランダムティック1回あたり 1/N）。芽から咲くまでがゲームの約1日。設定にするのは段階10。 */
+	public static final int GROWTH_ONE_IN = 9;
+
+	private static final VoxelShape SPROUT_SHAPE = Block.box(5, 0, 5, 11, 6, 11);
+	private static final VoxelShape BUD_SHAPE = Block.box(5, 0, 5, 11, 11, 11);
+	private static final VoxelShape BLOOM_SHAPE = Block.box(4, 0, 4, 12, 14, 12);
+
+	private final String strainId;
+
+	public BreedFlowerBlock(String strainId, Properties properties) {
+		super(properties);
+		this.strainId = strainId;
+		registerDefaultState(defaultBlockState().setValue(STAGE, FlowerStage.BUD).setValue(SIZE, FlowerSize.MEDIUM)
+				.setValue(DOUBLE, false).setValue(PICOTEE, false));
+	}
+
+	public String strainId() {
+		return strainId;
+	}
+
+	public Strain strain() {
+		return ModStrains.byId(strainId);
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(STAGE, SIZE, DOUBLE, PICOTEE);
+	}
+
+	/** その遺伝子と段の時のブロックステート。 */
+	public BlockState stateFor(GenomeData genome, FlowerStage stage) {
+		Phenotype p = Phenotype.of(genome.genome());
+		return defaultBlockState().setValue(STAGE, stage).setValue(SIZE, FlowerSize.of(p.size()))
+				.setValue(DOUBLE, p.form() == Form.DOUBLE).setValue(PICOTEE, p.pattern() == Pattern.PICOTEE);
+	}
+
+	@Override
+	protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
+		return state.getBlock() instanceof FlowerbedSoilBlock;
+	}
+
+	@Override
+	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+		BlockPos below = pos.below();
+		return mayPlaceOn(level.getBlockState(below), level, below);
+	}
+
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return switch (state.getValue(STAGE)) {
+			case SPROUT -> SPROUT_SHAPE;
+			case BUD -> BUD_SHAPE;
+			default -> BLOOM_SHAPE;
+		};
+	}
+
+	@Override
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return new BreedFlowerBlockEntity(pos, state);
+	}
+
+	@Override
+	protected boolean isRandomlyTicking(BlockState state) {
+		return state.getValue(STAGE).isGrowing();
+	}
+
+	@Override
+	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		if (random.nextInt(GROWTH_ONE_IN) == 0) FlowerActions.grow(level, pos);
+	}
+
+	/** 「咲き」の段でハサミを使うと切り花が取れる（設計書 5.1.1）。 */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (!stack.is(Items.SHEARS) || state.getValue(STAGE) != FlowerStage.BLOOM) return InteractionResult.TRY_WITH_EMPTY_HAND;
+		if (level instanceof ServerLevel serverLevel) {
+			ItemStack cut = FlowerActions.cut(serverLevel, pos);
+			if (cut.isEmpty()) return InteractionResult.FAIL;
+			FlowerActions.give(player, cut, level, pos);
+			stack.hurtAndBreak(1, player, hand);
+			level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 1.0f, 1.2f);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** 手で壊した時も、遺伝子はそのまま株（芽なら種）として落ちる。 */
+	@Override
+	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+		BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+		if (be instanceof BreedFlowerBlockEntity flower) {
+			ItemStack drop = FlowerActions.itemFor(this, state, flower.genome());
+			if (!drop.isEmpty()) return List.of(drop);
+		}
+		return List.of();
+	}
+
+	@Override
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) {
+			ItemStack item = FlowerActions.itemFor(this, state.setValue(STAGE, FlowerStage.BUD), flower.genome());
+			if (!item.isEmpty()) return item;
+		}
+		Strain strain = strain();
+		return strain == null ? ItemStack.EMPTY : new ItemStack(strain.plant());
+	}
+}

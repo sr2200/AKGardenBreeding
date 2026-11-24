@@ -1,0 +1,21 @@
+package com.akf.garden.registry;
+
+import com.akf.garden.AkGarden;
+import com.akf.garden.block.BreedFlowerBlockEntity;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+
+public final class ModBlockEntities {
+	/** 品種の花（全部の系統で1つの種類）。系統を足したら、ここにブロックを足す。 */
+	public static final BlockEntityType<BreedFlowerBlockEntity> BREED_FLOWER = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("breed_flower"),
+			FabricBlockEntityTypeBuilder.create(BreedFlowerBlockEntity::new, ModBlocks.TULIP).build());
+
+	private ModBlockEntities() {
+	}
+
+	public static void init() {
+	}
+}

@@ -1,6 +1,14 @@
 package com.akf.garden;
 
+import com.akf.garden.command.GardenCommand;
+import com.akf.garden.registry.ModBlockEntities;
+import com.akf.garden.registry.ModBlocks;
+import com.akf.garden.registry.ModCreativeTab;
+import com.akf.garden.registry.ModDataComponents;
+import com.akf.garden.registry.ModItems;
+import com.akf.garden.registry.ModStrains;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +20,13 @@ public class AkGarden implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModDataComponents.init();
+		ModBlocks.init();
+		ModItems.init();
+		ModBlockEntities.init();
+		ModStrains.init();
+		ModCreativeTab.init();
+		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> GardenCommand.register(dispatcher));
 		LOGGER.info("AK Garden Breeding loaded");
 	}
 

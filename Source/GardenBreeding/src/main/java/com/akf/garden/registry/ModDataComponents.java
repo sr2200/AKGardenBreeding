@@ -1,0 +1,39 @@
+package com.akf.garden.registry;
+
+import com.akf.garden.AkGarden;
+import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.appearance.VarietyKey;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+
+/** アイテムのデータコンポーネント（設計書 5.2.1）。 */
+public final class ModDataComponents {
+	/** 株・種の遺伝の情報。 */
+	public static final DataComponentType<GenomeData> GENOME = register("genome",
+			DataComponentType.<GenomeData>builder().persistent(GenomeData.CODEC).networkSynchronized(GenomeData.STREAM_CODEC).build());
+
+	/**
+	 * 切り花の見た目のキー（{@link VarietyKey} の文字）。切り花の付加情報はこれだけにする（登録品種なら
+	 * {@code ak_garden:registered} も。設計書 11章）。
+	 */
+	public static final DataComponentType<String> VARIETY = register("variety",
+			DataComponentType.<String>builder()
+					.persistent(Codec.STRING.validate(s -> VarietyKey.parse(s) != null
+							? DataResult.success(s) : DataResult.error(() -> "Bad variety key: " + s)))
+					.networkSynchronized(ByteBufCodecs.STRING_UTF8)
+					.build());
+
+	private ModDataComponents() {
+	}
+
+	private static <T> DataComponentType<T> register(String name, DataComponentType<T> type) {
+		return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, AkGarden.id(name), type);
+	}
+
+	public static void init() {
+	}
+}

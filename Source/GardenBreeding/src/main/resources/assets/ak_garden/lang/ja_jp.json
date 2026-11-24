@@ -1,0 +1,54 @@
+{
+	"itemGroup.ak_garden": "AK Garden Breeding",
+
+	"block.ak_garden.tulip": "品種のチューリップ",
+	"block.ak_garden.flowerbed_soil": "花壇の土",
+
+	"item.ak_garden.tulip_plant": "チューリップの株",
+	"item.ak_garden.tulip_seeds": "チューリップの種",
+	"item.ak_garden.trowel": "移植ごて",
+	"item.ak_garden.seed_pouch": "種袋",
+	"item.ak_garden.cut_flower": "切り花",
+	"item.ak_garden.cut_flower.of": "%sの切り花",
+	"item.ak_garden.mulch": "腐葉土",
+
+	"strain.ak_garden.tulip": "チューリップ",
+
+	"flower.ak_garden.separator": "・",
+	"flower.ak_garden.color.white": "白",
+	"flower.ak_garden.color.red": "赤",
+	"flower.ak_garden.color.yellow": "黄",
+	"flower.ak_garden.color.blue": "青",
+	"flower.ak_garden.color.orange": "橙",
+	"flower.ak_garden.color.purple": "紫",
+	"flower.ak_garden.color.green": "緑",
+	"flower.ak_garden.color.brown": "茶",
+	"flower.ak_garden.depth.pale": "淡い",
+	"flower.ak_garden.depth.normal": "ふつう",
+	"flower.ak_garden.depth.deep": "濃い",
+	"flower.ak_garden.form.single": "一重",
+	"flower.ak_garden.form.double": "八重",
+	"flower.ak_garden.size.small": "小輪",
+	"flower.ak_garden.size.medium": "中輪",
+	"flower.ak_garden.size.large": "大輪",
+	"flower.ak_garden.pattern.plain": "無地",
+	"flower.ak_garden.pattern.picotee": "覆輪",
+	"flower.ak_garden.special.none": "ふつう",
+	"flower.ak_garden.special.rainbow": "虹色",
+	"flower.ak_garden.special.glow": "光る花びら",
+	"flower.ak_garden.special.rainbow_glow": "虹色・光る花びら",
+
+	"tooltip.ak_garden.generation": "%s世代目",
+	"tooltip.ak_garden.no_genome": "遺伝の情報が無い（植えられない）",
+
+	"message.ak_garden.no_genome": "この株・種には遺伝の情報が無いので植えられない",
+	"message.ak_garden.not_a_strain": "この花は株にできない",
+
+	"command.ak_garden.unknown_strain": "系統「%s」は無い",
+	"command.ak_garden.bad_genome": "遺伝子が読めない：%s",
+	"command.ak_garden.given": "%s を渡した（%s）",
+	"command.ak_garden.not_a_flower": "品種の花を見ていない",
+	"command.ak_garden.inspect.genome": "遺伝子：%s",
+	"command.ak_garden.inspect.look": "見た目：%s（%s）",
+	"command.ak_garden.inspect.info": "段階：%s　持ち主：%s　見える世代：%s　裏を含めた世代：%s"
+}
