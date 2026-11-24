@@ -1,0 +1,156 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+repositories {
+	maven { url = "https://maven.isxander.dev/releases" } // YetAnotherConfigLib (config screen, design 8.3)
+	maven { url = "https://maven.terraformersmc.com/releases" } // Mod Menu
+	// AK Trade Expansion (optional integration, design 11): "gradlew publishToMavenLocal" in that project.
+	mavenLocal()
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"ak_garden" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// Automated in-game tests (design 12.3): the "gametest" source set is a separate test mod (ak_garden_test), not part
+// of the mod jar. runGameTest starts a headless server and runs the server game tests; runClientGameTest starts a real
+// client window and runs the client game tests.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "ak_garden_test"
+		enableGameTests = true
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// Loom makes "check" (and so "build") run the server game tests; here they run only when asked for (gradlew runGameTest).
+tasks.named("check") {
+	setDependsOn(dependsOn.findAll { !(it instanceof org.gradle.api.tasks.TaskProvider && it.name == "runGameTest") && it != "runGameTest" })
+}
+
+// -Pautotest.only=genome,flower runs only the automated cases whose name contains one of the words.
+def autotestOnly = providers.gradleProperty("autotest.only").orElse("")
+loom {
+	runs {
+		configureEach {
+			if (name == "gameTest" || name == "clientGameTest") {
+				vmArg "-Dak.autotest.only=${autotestOnly.get()}"
+			}
+		}
+		named("gameTest") {
+			vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("autotest/server-junit.xml").get().asFile.absolutePath}"
+		}
+		// The client with Fabric API only: Mod Menu and YACL stay on the classpath (localRuntime) but Fabric Loader
+		// leaves them out, as when they are not installed (design 12.3).
+		register("clientGameTestMinimal") {
+			inherit(getByName("clientGameTest"))
+			configName = "Client Game Test (Fabric API only)"
+			getRunDirectory().set(file("build/run/clientGameTestMinimal"))
+			vmArg "-Dak.autotest.variant=minimal"
+			vmArg "-Dfabric.debug.disableModIds=modmenu,yet_another_config_lib_v3"
+		}
+	}
+}
+
+def deleteMinimalRunDir = tasks.register("deleteClientGameTestMinimalRunDir", Delete) {
+	group = "fabric"
+	delete file("build/run/clientGameTestMinimal")
+}
+tasks.matching { it.name == "runClientGameTestMinimal" }.configureEach {
+	dependsOn deleteMinimalRunDir
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional: Mod Menu's config button opens a YACL screen (design 8.3). Not required at runtime, not in the jar.
+	compileOnly "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	// Only the client source set uses them; declaring them there too lets the IDE resolve them in src/client.
+	clientCompileOnly "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	clientCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	gametestCompileOnly "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	localRuntime "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	// Unit tests for the Minecraft-independent core (com.akf.garden.core, design 12.2).
+	testImplementation platform("org.junit:junit-bom:5.12.2")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+}
+
+// The test mod's fabric.mod.json carries the version too.
+tasks.named("processGametestResources") {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = "UTF-8"
+	// No annotation processors: Minecraft 26.3 is not obfuscated, so Mixin needs no refmap.
+	it.options.compilerArgs.add("-proc:none")
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// The jar is ak_garden-<version>.jar, the same as the mod ID.
+base {
+	archivesName = "ak_garden"
+}
+
+// The license text will live at the repository root (../../LICENSE; the license is not decided yet, TODO.todo).
+def licenseFile = rootProject.file("../../LICENSE")
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from(licenseFile) {
+		rename { "${it}_$projectName"}
+	}
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+}

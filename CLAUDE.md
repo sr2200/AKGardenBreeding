@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本は [Docs/設計書.md](Docs/設計書.md)。仕様を変えるときは、先に設計書を更新する。
+
+## 基本ルール
+
+- ユーザーへの回答・説明は**日本語**で書く。
+- 設計書も日本語で書く。文体は既存の設計書に合わせる（です・ます調ではなく「〜する」「〜にする」の常体、短い文、表を多用。むずかしい漢語より、やさしい言い方を選ぶ。例：「株」「掛け合わせ」「適合度」「裏の世代」）。
+- 未決定事項・作業は `TODO.todo`（VS Code 拡張 Todo+ の形式）に残す。
+
+## プロジェクト概要
+
+花を掛け合わせて、まだ誰も見たことのない花を咲かせる Minecraft の Fabric Mod。遊びの種類は「のんびり・収集」。遺伝はメンデルの法則をかんたんにした形に、遺伝的アルゴリズムの考え方（交叉・突然変異・環境への適合）を入れたもの。
+
+- Minecraft Java Edition 26.3 / Fabric Loader 0.20.1 以上 / Fabric API 0.166.2+26.3 / Java 25
+- Mod ID：`ak_garden`、パッケージ：`com.akf.garden`、Maven グループ：`com.akf`
+- 単独で動く。AK Trade Expansion（`../AkTradeExpansionMod`）は任意の連携（設計書 11章）
+
+## 現在の状態
+
+- **実装中**。[Docs/設計書.md](Docs/設計書.md) 初版ドラフト（もとは `NextMod案` の案９.md）。
+- 環境構築と段階1（`core/` の遺伝の計算と単体テスト）まで済み。次は段階2（花と土）。
+- 最初に出す版（0.1）は設計書 14章の段階 1〜6。
+
+## ディレクトリ構成
+
+| パス | 内容 |
+| --- | --- |
+| [Docs/設計書.md](Docs/設計書.md) | 設計書（要件 R1〜R13、遺伝の仕組み、ブロック・アイテム、図鑑、品評会、設定、データパック、永続データ、連携、実装の進め方） |
+| `Source/GardenBreeding/` | Gradle プロジェクト（Fabric Loom。`src/main`・`src/client`・`src/test`（`core/` の単体テスト）・`src/gametest`（ゲーム内の自動テスト、テスト用 Mod `ak_garden_test`）） |
+| `TODO.todo` | 決めること・作業（Todo+ の形式） |
+
+## 環境
+
+- Loom は難読化なし版向け（プラグイン ID `net.fabricmc.fabric-loom`、1.19-SNAPSHOT）。依存は `implementation` / `compileOnly` / `localRuntime` で書き、`modImplementation` などの `mod*` 系は使わない
+- 識別子は `Identifier`（`ResourceLocation` ではない）
+- Minecraft 26.x は難読化されていない。**名前は Mojang 公式名を使う**（Yarn の名前は使わない）
+- 任意の依存：Mod Menu `21.0.0`・YACL `3.9.7+26.3-fabric`（`compileOnly` と `localRuntime`。jar に同梱しない。`fabric.mod.json` の `suggests`）
+- AK Trade Expansion：`compileOnly`。開発中は Trade Expansion で `gradlew publishToMavenLocal` をして、`mavenLocal()` から `com.akf.tradeexpansion:ak_trade_expansion:<版>` に依存する
+
+## 実装ルール（詳細は設計書）
+
+- **`core/` は純粋な計算**：遺伝子・交叉・突然変異・適合度・裏の世代・近交・目標への近さ・色と見た目のキー・珍しさ・品評会の点数。Minecraft のクラスを使わない。乱数は外から渡す。単体テストはここに書く（設計書 12.2）
+- 環境の値の読み取り（バイオーム・光・水・土）だけは Minecraft 側（`env/`）で行い、数にして `core/` に渡す
+- **サーバーが正**：掛け合わせの結果、図鑑の更新、品評会の結果はすべてサーバーで決める。クライアントは表示だけ
+- `src/main` からクライアントのクラスを使わない。YACL が無い時は設定画面のクラスを読み込まない
+- 連携のクラスは `FabricLoader.isModLoaded("ak_trade_expansion")` の時だけ読み込む
+- 遺伝子は品種の花のブロックエンティティと、アイテムのデータコンポーネント `ak_garden:genome` に持つ。切り花は `ak_garden:variety`（見た目のキー）だけ、登録品種なら `ak_garden:registered` も持つ。**切り花に付加情報を増やさない**（Trade Expansion の商品は付加情報の全部一致で数えるため。設計書 11章）
+- `genome` には `format`（版番号）を持たせ、新しい項目は省略可能にする。保存項目名は snake_case
+- SavedData は `ak_garden:almanac`（プレイヤーごとの図鑑）・`ak_garden:show`（品評会）・`ak_garden:registry`（登録品種の名簿）
+- データパックは `data/ak_garden/ak_garden/{strain,color_map,variety,wild,theme}/`。`/reload` で読み直す
+- 育種の苗床は「遅れて計算する」（開いた時・読み込んだ時に、過ぎた時間の分をまとめて計算する）
+- 言語ファイルは `ja_jp.json` と `en_us.json` の両方
+- コマンドは `/akgarden`（管理者用）
+
+## 設計書を編集するとき
+
+- 仕様を変えるときは、関係する箇所（要件一覧 1.1、用語 1.3、設定項目 8.2、データパック 9章、永続データ 10章、コマンド・テスト 12章、決めること 13章、実装の進め方 14章）もそろえる。
+- 設定を足したら、設計書 8.2 と、実装では設定の型（Codec）・範囲の補正・設定画面・言語ファイル・README の設定一覧を一緒に直す。
+- 決めたことは設計書 13.1 から本文に移し、`TODO.todo` の項目を完了にする。
+
+## Minecraft / Fabric の API を確認するとき
+
+設計書に書く API 名は、推測ではなく jar を `javap` で調べて確認する。
+
+- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.3\minecraft-common.jar`
+- Fabric API の各モジュール：`%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.fabricmc.fabric-api\`
+- `javap` は PATH に無い。`C:\Program Files\Android\openjdk\jdk-21.0.8\bin\javap.exe` を使う。
+- 作りの手本は AK Trade Expansion（`../AkTradeExpansionMod`）。設定画面（設計書 Q35・G章）、他 Mod 向けの API（S章）、ゲーム内の自動テスト（`src/gametest`）はそちらに合わせる。
+
+## ビルド
+
+- **実装したら、`build.bat` でビルドしてからコミットする**（ユーザーの指示）。バージョンの上げ方は `tools/version/bump.ps1`。手で書き換えない。
+  - `build.bat`：普段のビルド。バージョンの末尾を上げて（0.0.1 → 0.0.2）`gradlew build`。`build.bat nobump` なら上げない。`build.bat gametest` ならサーバーの自動テストもする
+  - `release.bat`：配布用。バージョンの真ん中を上げて（0.0.3 → 0.1.0）`gradlew build`。**ユーザーに確認してから実行する**
+- コミットのメッセージには、新しいバージョンを入れる（例：`0.0.2: 品種の花と花壇の土`）
+- この環境では今のフォルダのプログラムを名前だけでは実行できないので、`cmd /c "<フルパス>\build.bat"` のようにフルパスで呼ぶ
+
+```sh
+cd Source/GardenBreeding
+build.bat                           # 普段のビルド（バージョンの末尾を上げる）
+./gradlew build                     # ビルドと単体テスト（バージョンは上げない）。成果物は build/libs/ak_garden-<版>.jar
+./gradlew runGameTest               # サーバーの自動テスト（結果は build/autotest/server-results.json）
+./gradlew runClientGameTest         # クライアントの自動テスト（窓が開く）
+./gradlew runClientGameTestMinimal  # Mod Menu・YACL を外したクライアントの自動テスト
+./gradlew runClient                 # 開発用クライアントで起動
+./gradlew runServer                 # 開発用サーバーで起動
+```

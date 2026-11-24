@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "ak_garden",
+	"version": "${version}",
+	"name": "AK Garden Breeding",
+	"description": "Breed flowers with simple Mendelian genetics, crossover, mutation and adaptation to the land.",
+	"authors": [
+		"akf"
+	],
+	"icon": "assets/ak_garden/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.akf.garden.AkGarden"
+		],
+		"client": [
+			"com.akf.garden.client.AkGardenClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*",
+		"yet_another_config_lib_v3": "*",
+		"ak_trade_expansion": "*"
+	}
+}
