@@ -2,6 +2,7 @@ package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -26,6 +27,10 @@ public final class ModDataComponents {
 							? DataResult.success(s) : DataResult.error(() -> "Bad variety key: " + s)))
 					.networkSynchronized(ByteBufCodecs.STRING_UTF8)
 					.build());
+
+	/** 受粉の筆が持つ花粉（設計書 5.5）。 */
+	public static final DataComponentType<PollenData> POLLEN = register("pollen",
+			DataComponentType.<PollenData>builder().persistent(PollenData.CODEC).networkSynchronized(PollenData.STREAM_CODEC).build());
 
 	private ModDataComponents() {
 	}

@@ -81,6 +81,9 @@ public class GenomeItem extends Item {
 		}
 		if (!seed) {
 			tooltip.accept(FlowerText.describe(VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT)));
+			if (Phenotype.isSport(genome.genome())) {
+				tooltip.accept(Component.translatable("tooltip.ak_garden.sport").withStyle(ChatFormatting.LIGHT_PURPLE));
+			}
 		}
 		if (genome.visibleGeneration() > 0) {
 			tooltip.accept(Component.translatable("tooltip.ak_garden.generation", genome.visibleGeneration()).withStyle(ChatFormatting.DARK_GRAY));

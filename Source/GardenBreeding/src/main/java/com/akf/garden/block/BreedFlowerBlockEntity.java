@@ -1,6 +1,7 @@
 package com.akf.garden.block;
 
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.registry.ModBlockEntities;
@@ -21,12 +22,14 @@ import net.minecraft.world.level.storage.ValueOutput;
 import java.util.UUID;
 
 /**
- * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）を持つ。
+ * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）、受粉した時の父（{@code pollen}）を持つ。
  * 遺伝子は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色。
  */
 public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlockEntity {
 	private GenomeData genome;
 	private UUID owner;
+	/** 受粉した時の父の情報（設計書 10章）。受粉していなければ {@code null}。 */
+	private PollenData pollen;
 	/** 花びらの色（0xRRGGBB）。遺伝子が無い時は {@code -1}。 */
 	private int petalColor = -1;
 
@@ -53,6 +56,16 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		}
 	}
 
+	public PollenData pollen() {
+		return pollen;
+	}
+
+	/** 受粉した時の父を入れる（{@code null} で消す）。父の情報は表示に使わないので、クライアントには知らせない。 */
+	public void setPollen(PollenData pollen) {
+		this.pollen = pollen;
+		setChanged();
+	}
+
 	private void updateColor() {
 		petalColor = genome == null ? -1 : ColorMap.DEFAULT.rgb(Phenotype.of(genome.genome()));
 	}
@@ -67,6 +80,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		super.loadAdditional(input);
 		genome = input.read("genome", GenomeData.CODEC).orElse(null);
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+		pollen = input.read("pollen", PollenData.CODEC).orElse(null);
 		int before = petalColor;
 		updateColor();
 		// クライアントで遺伝子が届いた時：色が変わったら描き直す
@@ -80,6 +94,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		super.saveAdditional(output);
 		if (genome != null) output.store("genome", GenomeData.CODEC, genome);
 		if (owner != null) output.store("owner", UUIDUtil.CODEC, owner);
+		if (pollen != null) output.store("pollen", PollenData.CODEC, pollen);
 	}
 
 	@Override

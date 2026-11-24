@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "ak_garden:pollen",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "ak_garden:item/pollinator_brush_pollen"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "ak_garden:item/pollinator_brush"
+    }
+  }
+}

@@ -7,6 +7,8 @@
 	"item.ak_garden.tulip_plant": "チューリップの株",
 	"item.ak_garden.tulip_seeds": "チューリップの種",
 	"item.ak_garden.trowel": "移植ごて",
+	"item.ak_garden.pollinator_brush": "受粉の筆",
+	"item.ak_garden.graft_shears": "接ぎ木ばさみ",
 	"item.ak_garden.seed_pouch": "種袋",
 	"item.ak_garden.cut_flower": "切り花",
 	"item.ak_garden.cut_flower.of": "%sの切り花",
@@ -40,9 +42,22 @@
 
 	"tooltip.ak_garden.generation": "%s世代目",
 	"tooltip.ak_garden.no_genome": "遺伝の情報が無い（植えられない）",
+	"tooltip.ak_garden.sport": "変わり咲き",
+	"tooltip.ak_garden.pollen": "花粉：%s",
+	"tooltip.ak_garden.no_pollen": "花粉なし（咲いている花を右クリックで取る）",
+	"tooltip.ak_garden.brush_help": "しゃがんで花を右クリックで取り直す。しゃがんで空に向けると捨てる",
 
 	"message.ak_garden.no_genome": "この株・種には遺伝の情報が無いので植えられない",
 	"message.ak_garden.not_a_strain": "この花は株にできない",
+	"message.ak_garden.not_blooming": "咲いている花にだけ使える",
+	"message.ak_garden.pollen_taken": "花粉を取った（%s）",
+	"message.ak_garden.pollen_cleared": "花粉を捨てた",
+	"message.ak_garden.pollinated": "受粉させた。しばらくすると種ができる",
+	"message.ak_garden.already_pollinated": "この花はもう受粉している",
+	"message.ak_garden.other_strain": "系統が違うので掛け合わせられない",
+	"message.ak_garden.no_seeds": "種ができなかった",
+	"message.ak_garden.grafted": "株分けした",
+	"message.ak_garden.sport_bloomed": "変わり咲きが咲いた！（%s）",
 
 	"command.ak_garden.unknown_strain": "系統「%s」は無い",
 	"command.ak_garden.bad_genome": "遺伝子が読めない：%s",
@@ -50,5 +65,10 @@
 	"command.ak_garden.not_a_flower": "品種の花を見ていない",
 	"command.ak_garden.inspect.genome": "遺伝子：%s",
 	"command.ak_garden.inspect.look": "見た目：%s（%s）",
-	"command.ak_garden.inspect.info": "段階：%s　持ち主：%s　見える世代：%s　裏を含めた世代：%s"
+	"command.ak_garden.inspect.info": "段階：%s　持ち主：%s　見える世代：%s　裏を含めた世代：%s",
+	"command.ak_garden.inspect.family": "株の番号：%s　父：%s　母：%s",
+	"command.ak_garden.inspect.sport": "変わり咲き",
+	"command.ak_garden.inspect.pollinated": "受粉ずみ（父：%s）",
+	"command.ak_garden.grown": "%s にした",
+	"command.ak_garden.cannot_grow": "この花はこれ以上進まない（%s。受粉していない「咲き」など）"
 }

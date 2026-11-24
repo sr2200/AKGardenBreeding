@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": "minecraft:feather",
+    "S": "minecraft:string",
+    "/": "minecraft:stick"
+  },
+  "pattern": [
+    "F",
+    "S",
+    "/"
+  ],
+  "result": {
+    "id": "ak_garden:pollinator_brush"
+  }
+}

@@ -10,7 +10,7 @@ public enum FlowerStage implements StringRepresentable {
 	BUD("bud"),
 	/** 咲き。受粉・切り花ができる。 */
 	BLOOM("bloom"),
-	/** 種。受粉したあとにこの段になる（段階3）。 */
+	/** 種。受粉した「咲き」が、しばらくしてこの段になる。右クリックで種を取ると「咲き」に戻る。 */
 	SEED("seed");
 
 	private final String name;

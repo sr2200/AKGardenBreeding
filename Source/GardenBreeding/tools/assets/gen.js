@@ -245,6 +245,38 @@ writeTexture('item', 'trowel', art('trowel', {
 	12: '.HH.............',
 }, {s: '8f8f8f', S: 'c8c8c8', k: '4a4a4a', h: '8a5a2b', H: '6b4220'}));
 
+const BRUSH = {h: '8a5a2b', H: '6b4220', s: 'e8e8e8', S: 'bdbdbd', k: 'b87333'};
+const brushRows = {
+	1: '...........ffF..',
+	2: '..........fffF..',
+	3: '.........fsSf...',
+	4: '.........sSS....',
+	5: '........kkS.....',
+	6: '.......kk.......',
+	7: '......hh........',
+	8: '.....hh.........',
+	9: '....hh..........',
+	10: '...hh...........',
+	11: '..Hh............',
+	12: '.HH.............',
+};
+writeTexture('item', 'pollinator_brush', art('pollinator_brush', brushRows, {...BRUSH, f: 'e8e8e8', F: 'bdbdbd'}));
+writeTexture('item', 'pollinator_brush_pollen', art('pollinator_brush_pollen', brushRows, {...BRUSH, f: 'f2d23c', F: 'd9a21b'}));
+
+writeTexture('item', 'graft_shears', art('graft_shears', {
+	2: '..........S.....',
+	3: '.........SsS....',
+	4: '........SsS.....',
+	5: '.......SsS......',
+	6: '......cSS..S....',
+	7: '.....ccC..SsS...',
+	8: '....cC.cCSsS....',
+	9: '...cC...cSS.....',
+	10: '...cC....c......',
+	11: '....cC..cC......',
+	12: '.....cccC.......',
+}, {s: 'c8c8c8', S: '8f8f8f', c: 'c46a3a', C: '9c4f28'}));
+
 writeTexture('item', 'seed_pouch', art('seed_pouch', {
 	2: '......gGg.......',
 	3: '.......g........',
@@ -345,6 +377,17 @@ itemModel('tulip_plant', [T('tulip_petals_single'), `${NS}:item/tulip_plant_base
 itemModel('tulip_seeds', [`${NS}:item/tulip_seeds`], false);
 itemModel('cut_flower', [T('tulip_petals_single'), T('tulip_stem')], true);
 itemModel('trowel', [`${NS}:item/trowel`], false);
+itemModel('graft_shears', [`${NS}:item/graft_shears`], false);
+// The brush shows pollen on its tip while it holds some (ak_garden:pollen).
+writeJson('models/item/pollinator_brush.json', {parent: 'minecraft:item/handheld', textures: {layer0: `${NS}:item/pollinator_brush`}});
+writeJson('models/item/pollinator_brush_pollen.json', {parent: 'minecraft:item/handheld', textures: {layer0: `${NS}:item/pollinator_brush_pollen`}});
+writeJson('items/pollinator_brush.json', {model: {
+	type: 'minecraft:condition',
+	property: 'minecraft:has_component',
+	component: `${NS}:pollen`,
+	on_true: {type: 'minecraft:model', model: `${NS}:item/pollinator_brush_pollen`},
+	on_false: {type: 'minecraft:model', model: `${NS}:item/pollinator_brush`},
+}});
 itemModel('seed_pouch', [`${NS}:item/seed_pouch`], false);
 itemModel('mulch', [`${NS}:item/mulch`], false);
 writeJson('items/flowerbed_soil.json', {model: {type: 'minecraft:model', model: `${NS}:block/flowerbed_soil`}});

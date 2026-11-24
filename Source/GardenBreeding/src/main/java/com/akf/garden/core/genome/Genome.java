@@ -64,13 +64,24 @@ public record Genome(Haplotype father, Haplotype mother) {
 	 * あるか無いかの遺伝子は反対に、特別は n に戻す。適応の遺伝子は見た目に出ないのでそのまま。
 	 */
 	public Genome beforeMutation() {
-		return new Genome(revert(father), revert(mother));
+		return new Genome(revert(father, null), revert(mother, null));
 	}
 
-	private static Haplotype revert(Haplotype h) {
-		Haplotype.Builder b = new Haplotype.Builder(h.withMarks(0));
+	/** {@code locus} の印の付いた遺伝子だけを変異の前に戻した写し（ほかの場所の印は残す）。 */
+	public Genome beforeMutation(Locus locus) {
+		return new Genome(revert(father, locus), revert(mother, locus));
+	}
+
+	/** {@code locus} の印を両方の組から消した写し。 */
+	public Genome withoutMark(Locus locus) {
+		return new Genome(father.withMark(locus, false), mother.withMark(locus, false));
+	}
+
+	/** 印を戻す。{@code only} が {@code null} なら全部の印、そうでなければその場所だけ。 */
+	private static Haplotype revert(Haplotype h, Locus only) {
+		Haplotype.Builder b = new Haplotype.Builder(only == null ? h.withMarks(0) : h.withMark(only, false));
 		for (Locus locus : Locus.values()) {
-			if (!h.isMarked(locus)) continue;
+			if (!h.isMarked(locus) || (only != null && locus != only)) continue;
 			switch (locus.kind()) {
 				case BINARY -> b.set(locus, 1 - h.get(locus));
 				case SPECIAL -> b.set(locus, Locus.SPECIAL_NONE);

@@ -59,4 +59,25 @@ public record Phenotype(int pigments, Depth depth, Form form, Size size, Pattern
 	public static boolean isSport(Genome genome) {
 		return genome.hasMarks() && !of(genome).equals(of(genome.beforeMutation()));
 	}
+
+	/**
+	 * 見た目に出た変異の印を消した写し（設計書 4.4.1）。変わり咲きとして咲いた株が親になる時に使う。
+	 * これで、その子孫がいつまでも変わり咲きと出ることは無い。見た目に出ていない印（隠れた変異）と、適応の遺伝子の印は残す。
+	 * 印1つずつでは見た目が変わらず、合わせると変わる時（大きさの2か所など）は、見た目の遺伝子の印を全部消す。
+	 */
+	public static Genome withoutExpressedMarks(Genome genome) {
+		if (!isSport(genome)) return genome;
+		Phenotype now = of(genome);
+		Genome out = genome;
+		for (Locus locus : Locus.values()) {
+			if (!locus.isAppearance() || !genome.isMarked(locus)) continue;
+			if (!now.equals(of(genome.beforeMutation(locus)))) out = out.withoutMark(locus);
+		}
+		if (isSport(out)) {
+			for (Locus locus : Locus.values()) {
+				if (locus.isAppearance()) out = out.withoutMark(locus);
+			}
+		}
+		return out;
+	}
 }

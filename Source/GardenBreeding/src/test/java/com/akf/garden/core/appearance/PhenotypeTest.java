@@ -7,6 +7,7 @@ import com.akf.garden.core.appearance.Traits.Size;
 import com.akf.garden.core.appearance.Traits.Special;
 import com.akf.garden.core.genome.Genome;
 import com.akf.garden.core.genome.GenomeNotation;
+import com.akf.garden.core.genome.Locus;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -91,6 +92,44 @@ class PhenotypeTest {
 		// まれな遺伝子
 		assertTrue(Phenotype.isSport(GenomeNotation.parseGenome("rybd-SLlPG*-000000/rybd-SLlPn-000000")));
 		assertFalse(Phenotype.isSport(GenomeNotation.parseGenome("rybd-SLlPn-000000")));
+	}
+
+	/** 設計書 4.4.1：変わり咲きとして咲いた株から取った種では、見た目に出た所の印を消す。 */
+	@Test
+	void expressedMarksAreClearedHiddenOnesStay() {
+		// 赤が変異で出た：R の印は消え、遺伝子はそのまま
+		Genome red = GenomeNotation.parseGenome("R*ybd-SLlPn-000000/rybd-SLlPn-000000");
+		Genome cleared = Phenotype.withoutExpressedMarks(red);
+		assertEquals(GenomeNotation.parseGenome("Rybd-SLlPn-000000/rybd-SLlPn-000000"), cleared);
+		assertFalse(Phenotype.isSport(cleared));
+
+		// 黄の印は見た目に出ていない（YY → Yy でも黄）ので残る。適応の遺伝子の印も残る
+		Genome mixed = GenomeNotation.parseGenome("R*Y*bd-SLlPn-2*00000/rYbd-SLlPn-000000");
+		Genome mixedCleared = Phenotype.withoutExpressedMarks(mixed);
+		assertFalse(mixedCleared.isMarked(Locus.RED));
+		assertTrue(mixedCleared.isMarked(Locus.YELLOW));
+		assertTrue(mixedCleared.isMarked(Locus.HEAT));
+		assertFalse(Phenotype.isSport(mixedCleared));
+
+		// まれな遺伝子
+		assertFalse(Phenotype.withoutExpressedMarks(GenomeNotation.parseGenome("rybd-SLlPG*-000000/rybd-SLlPn-000000"))
+				.isMarked(Locus.SPECIAL));
+	}
+
+	@Test
+	void notASportIsLeftAlone() {
+		Genome hidden = GenomeNotation.parseGenome("r*ybd-SLlPn-000000/Rybd-SLlPn-000000");
+		assertSame(hidden, Phenotype.withoutExpressedMarks(hidden));
+	}
+
+	@Test
+	void marksThatOnlyShowTogetherAreCleared() {
+		// 大きさの印2つ：1つずつ戻しても大輪のまま（L 3つ）、両方戻すと中輪（L 2つ）
+		Genome size = GenomeNotation.parseGenome("rybd-SL*L*Pn-000000/rybd-SLLPn-000000");
+		assertTrue(Phenotype.isSport(size));
+		Genome cleared = Phenotype.withoutExpressedMarks(size);
+		assertFalse(cleared.hasMarks());
+		assertEquals(of("rybd-SLLPn-000000"), Phenotype.of(cleared));
 	}
 
 	@Test

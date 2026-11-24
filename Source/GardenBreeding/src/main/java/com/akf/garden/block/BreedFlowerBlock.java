@@ -6,7 +6,9 @@ import com.akf.garden.core.appearance.Traits.Form;
 import com.akf.garden.core.appearance.Traits.Pattern;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -33,6 +35,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -107,14 +110,35 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		return new BreedFlowerBlockEntity(pos, state);
 	}
 
+	/** 芽・つぼみは育ち、受粉した「咲き」は「種」になる。「咲き」は受粉したかをブロックエンティティで見る。 */
 	@Override
 	protected boolean isRandomlyTicking(BlockState state) {
-		return state.getValue(STAGE).isGrowing();
+		return state.getValue(STAGE) != FlowerStage.SEED;
 	}
 
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		if (random.nextInt(GROWTH_ONE_IN) == 0) FlowerActions.grow(level, pos);
+		if (random.nextInt(GROWTH_ONE_IN) != 0) return;
+		if (state.getValue(STAGE).isGrowing()) {
+			FlowerActions.grow(level, pos);
+		} else if (state.getValue(STAGE) == FlowerStage.BLOOM) {
+			FlowerActions.ripen(level, pos);
+		}
+	}
+
+	/** 「種」の段で右クリックすると種が取れ、花は「咲き」に戻る（設計書 5.1.1）。 */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (state.getValue(STAGE) != FlowerStage.SEED) return InteractionResult.PASS;
+		if (level instanceof ServerLevel serverLevel) {
+			List<ItemStack> seeds = FlowerActions.harvestSeeds(serverLevel, pos);
+			if (seeds.isEmpty()) {
+				player.sendOverlayMessage(Component.translatable("message.ak_garden.no_seeds").withStyle(ChatFormatting.YELLOW));
+			}
+			for (ItemStack seed : seeds) FlowerActions.give(player, seed, level, pos);
+			FlowerActions.playHarvestSound(level, pos);
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	/** 「咲き」の段でハサミを使うと切り花が取れる（設計書 5.1.1）。 */
@@ -131,15 +155,17 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** 手で壊した時も、遺伝子はそのまま株（芽なら種）として落ちる。 */
+	/** 手で壊した時も、遺伝子はそのまま株（芽なら種）として落ちる。「種」の段なら、できていた種も落ちる。 */
 	@Override
 	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
 		BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+		List<ItemStack> drops = new ArrayList<>();
 		if (be instanceof BreedFlowerBlockEntity flower) {
 			ItemStack drop = FlowerActions.itemFor(this, state, flower.genome());
-			if (!drop.isEmpty()) return List.of(drop);
+			if (!drop.isEmpty()) drops.add(drop);
+			if (state.getValue(STAGE) == FlowerStage.SEED) drops.addAll(FlowerActions.seedsOf(this, flower, params.getLevel()));
 		}
-		return List.of();
+		return drops;
 	}
 
 	@Override

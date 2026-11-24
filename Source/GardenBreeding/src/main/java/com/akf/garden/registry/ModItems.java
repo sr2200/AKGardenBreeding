@@ -3,6 +3,8 @@ package com.akf.garden.registry;
 import com.akf.garden.AkGarden;
 import com.akf.garden.item.CutFlowerItem;
 import com.akf.garden.item.GenomeItem;
+import com.akf.garden.item.GraftShearsItem;
+import com.akf.garden.item.PollinatorBrushItem;
 import com.akf.garden.item.SeedPouchItem;
 import com.akf.garden.item.TrowelItem;
 import net.minecraft.core.Registry;
@@ -21,6 +23,10 @@ public final class ModItems {
 	public static final GenomeItem TULIP_SEEDS = register("tulip_seeds", p -> new GenomeItem(ModBlocks.TULIP, true, p), 64);
 
 	public static final TrowelItem TROWEL = register("trowel", TrowelItem::new, 1);
+	/** 受粉の筆（設計書 5.5）。受粉させるたびに耐久が減る。 */
+	public static final PollinatorBrushItem POLLINATOR_BRUSH = register("pollinator_brush", p -> new PollinatorBrushItem(p.durability(64)), 1);
+	/** 接ぎ木ばさみ（設計書 5.1.1）。 */
+	public static final GraftShearsItem GRAFT_SHEARS = register("graft_shears", p -> new GraftShearsItem(p.durability(128)), 1);
 	public static final SeedPouchItem SEED_POUCH = register("seed_pouch",
 			p -> new SeedPouchItem(p.component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)), 1);
 	public static final CutFlowerItem CUT_FLOWER = register("cut_flower", CutFlowerItem::new, 64);

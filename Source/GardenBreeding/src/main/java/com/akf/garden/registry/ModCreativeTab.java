@@ -26,6 +26,8 @@ public final class ModCreativeTab {
 				.icon(() -> new ItemStack(ModItems.TROWEL))
 				.displayItems((parameters, output) -> {
 					output.accept(ModItems.TROWEL);
+					output.accept(ModItems.POLLINATOR_BRUSH);
+					output.accept(ModItems.GRAFT_SHEARS);
 					output.accept(ModItems.SEED_POUCH);
 					output.accept(ModBlocks.FLOWERBED_SOIL);
 					output.accept(ModItems.MULCH);

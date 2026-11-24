@@ -3,11 +3,15 @@ package com.akf.garden.command;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.FlowerActions;
+import com.akf.garden.block.FlowerStage;
+import com.akf.garden.breeding.Pollination;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.genome.GenomeNotation;
+import com.akf.garden.core.kinship.Ancestor;
+import com.akf.garden.core.kinship.Ancestors;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModStrains;
@@ -22,17 +26,19 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * {@code /akgarden}（管理者用、設計書 12.1）。段階2では、確かめ用の {@code give} と {@code inspect}。
+ * {@code /akgarden}（管理者用、設計書 12.1）。確かめ用の {@code give}・{@code inspect}・{@code grow}。
  *
  * <pre>
  *   /akgarden give &lt;系統&gt; plant|seeds &lt;遺伝子&gt;   例：/akgarden give tulip plant RYbD-sLLPn-111111/rybd-SLlPn-111111
- *   /akgarden inspect                            見ている品種の花の遺伝子・見た目・持ち主
+ *   /akgarden inspect                            見ている品種の花の遺伝子・見た目・持ち主・先祖
+ *   /akgarden grow                               見ている品種の花を1段進める（受粉した「咲き」は「種」に）
  * </pre>
  */
 public final class GardenCommand {
@@ -52,7 +58,9 @@ public final class GardenCommand {
 										.then(Commands.argument("genome", StringArgumentType.greedyString())
 												.executes(c -> give(c, true))))))
 				.then(Commands.literal("inspect")
-						.executes(GardenCommand::inspect)));
+						.executes(GardenCommand::inspect))
+				.then(Commands.literal("grow")
+						.executes(GardenCommand::grow)));
 	}
 
 	private static int give(CommandContext<CommandSourceStack> c, boolean seeds) throws CommandSyntaxException {
@@ -77,19 +85,43 @@ public final class GardenCommand {
 		return 1;
 	}
 
+	/** 見ている品種の花の場所。見ていなければ {@code null}（失敗を知らせる）。 */
+	private static BlockPos lookedFlower(CommandContext<CommandSourceStack> c, ServerPlayer player) {
+		HitResult hit = player.pick(6.0, 1.0f, false);
+		if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
+			BlockPos pos = blockHit.getBlockPos();
+			if (player.level().getBlockState(pos).getBlock() instanceof BreedFlowerBlock
+					&& player.level().getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower && flower.genome() != null) {
+				return pos;
+			}
+		}
+		c.getSource().sendFailure(Component.translatable("command.ak_garden.not_a_flower"));
+		return null;
+	}
+
+	private static int grow(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+		ServerPlayer player = c.getSource().getPlayerOrException();
+		BlockPos pos = lookedFlower(c, player);
+		if (pos == null) return 0;
+		ServerLevel level = player.level();
+		FlowerStage stage = level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE);
+		if (stage.isGrowing()) {
+			FlowerActions.grow(level, pos);
+		} else if (!FlowerActions.ripen(level, pos)) {
+			c.getSource().sendFailure(Component.translatable("command.ak_garden.cannot_grow", stage.getSerializedName()));
+			return 0;
+		}
+		String now = level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE).getSerializedName();
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.grown", now), false);
+		return 1;
+	}
+
 	private static int inspect(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
 		ServerPlayer player = c.getSource().getPlayerOrException();
-		HitResult hit = player.pick(6.0, 1.0f, false);
-		if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK) {
-			c.getSource().sendFailure(Component.translatable("command.ak_garden.not_a_flower"));
-			return 0;
-		}
-		BlockPos pos = blockHit.getBlockPos();
-		if (!(player.level().getBlockState(pos).getBlock() instanceof BreedFlowerBlock block)
-				|| !(player.level().getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) {
-			c.getSource().sendFailure(Component.translatable("command.ak_garden.not_a_flower"));
-			return 0;
-		}
+		BlockPos pos = lookedFlower(c, player);
+		if (pos == null) return 0;
+		BreedFlowerBlock block = (BreedFlowerBlock) player.level().getBlockState(pos).getBlock();
+		BreedFlowerBlockEntity flower = (BreedFlowerBlockEntity) player.level().getBlockEntity(pos);
 		GenomeData genome = flower.genome();
 		VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT);
 		String owner = flower.owner() == null ? "-" : nameOf(c.getSource(), flower.owner());
@@ -100,7 +132,22 @@ public final class GardenCommand {
 		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.info",
 				player.level().getBlockState(pos).getValue(BreedFlowerBlock.STAGE).getSerializedName(), owner,
 				genome.visibleGeneration(), genome.totalGeneration()), false);
+		Ancestors ancestors = genome.ancestors();
+		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.family",
+				Long.toHexString(genome.plantId()), ancestorText(ancestors.father()), ancestorText(ancestors.mother())), false);
+		if (Phenotype.isSport(genome.genome())) {
+			source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.sport").withStyle(ChatFormatting.LIGHT_PURPLE), false);
+		}
+		if (flower.pollen() != null) {
+			Ancestor father = Pollination.ancestorOf(flower.pollen().strain(), flower.pollen().father());
+			source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.pollinated", ancestorText(father)), false);
+		}
 		return 1;
+	}
+
+	private static String ancestorText(Ancestor a) {
+		if (a == null) return "-";
+		return a.variety() + " #" + Long.toHexString(a.plantId()) + (a.sport() ? " *" : "");
 	}
 
 	private static String nameOf(CommandSourceStack source, java.util.UUID uuid) {
