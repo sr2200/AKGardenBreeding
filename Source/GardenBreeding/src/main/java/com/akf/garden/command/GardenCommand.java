@@ -4,14 +4,23 @@ import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerStage;
+import com.akf.garden.breeding.FlowerFitness;
+import com.akf.garden.breeding.GardenRules;
+import com.akf.garden.breeding.NaturalCrossing;
 import com.akf.garden.breeding.Pollination;
+import com.akf.garden.breeding.Randoms;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.core.fitness.Environment;
+import com.akf.garden.core.fitness.Fitness;
+import com.akf.garden.core.fitness.LastBloom;
 import com.akf.garden.core.genome.GenomeNotation;
 import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
+import com.akf.garden.core.kinship.Lineage;
+import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModStrains;
@@ -37,8 +46,9 @@ import net.minecraft.world.phys.HitResult;
  *
  * <pre>
  *   /akgarden give &lt;系統&gt; plant|seeds &lt;遺伝子&gt;   例：/akgarden give tulip plant RYbD-sLLPn-111111/rybd-SLlPn-111111
- *   /akgarden inspect                            見ている品種の花の遺伝子・見た目・持ち主・先祖
+ *   /akgarden inspect                            見ている品種の花の遺伝子・見た目・持ち主・先祖・適合度・環境・近交・家系
  *   /akgarden grow                               見ている品種の花を1段進める（受粉した「咲き」は「種」に）
+ *   /akgarden cross                              見ている「咲き」の花で、自然な掛け合わせを1回試す（抽選なし）
  * </pre>
  */
 public final class GardenCommand {
@@ -60,7 +70,9 @@ public final class GardenCommand {
 				.then(Commands.literal("inspect")
 						.executes(GardenCommand::inspect))
 				.then(Commands.literal("grow")
-						.executes(GardenCommand::grow)));
+						.executes(GardenCommand::grow))
+				.then(Commands.literal("cross")
+						.executes(GardenCommand::cross)));
 	}
 
 	private static int give(CommandContext<CommandSourceStack> c, boolean seeds) throws CommandSyntaxException {
@@ -106,13 +118,28 @@ public final class GardenCommand {
 		ServerLevel level = player.level();
 		FlowerStage stage = level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE);
 		if (stage.isGrowing()) {
-			FlowerActions.grow(level, pos);
+			if (!FlowerActions.grow(level, pos)) {
+				c.getSource().sendFailure(Component.translatable("command.ak_garden.did_not_bloom"));
+				return 0;
+			}
 		} else if (!FlowerActions.ripen(level, pos)) {
 			c.getSource().sendFailure(Component.translatable("command.ak_garden.cannot_grow", stage.getSerializedName()));
 			return 0;
 		}
 		String now = level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE).getSerializedName();
 		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.grown", now), false);
+		return 1;
+	}
+
+	private static int cross(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+		ServerPlayer player = c.getSource().getPlayerOrException();
+		BlockPos pos = lookedFlower(c, player);
+		if (pos == null) return 0;
+		if (!NaturalCrossing.cross(player.level(), pos, Randoms.of(player.level().getRandom()))) {
+			c.getSource().sendFailure(Component.translatable("command.ak_garden.cross_failed"));
+			return 0;
+		}
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.crossed"), false);
 		return 1;
 	}
 
@@ -142,7 +169,44 @@ public final class GardenCommand {
 			Ancestor father = Pollination.ancestorOf(flower.pollen().strain(), flower.pollen().father());
 			source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.pollinated", ancestorText(father)), false);
 		}
+		ServerLevel level = player.level();
+		Environment env = EnvironmentReader.read(level, pos);
+		Environment.Factors factors = EnvironmentReader.factors(level, pos);
+		Fitness fitness = FlowerFitness.refresh(level, pos, flower);
+		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.fitness",
+				FlowerText.fitness(fitness.value()), FlowerText.misfits(fitness)), false);
+		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.environment",
+				env.heat(), env.cold(), env.dry(), env.wet(), env.light(),
+				Component.translatable("command.ak_garden.soil." + factors.soil().name().toLowerCase(java.util.Locale.ROOT)),
+				yesNo(factors.waterNearby()), yesNo(factors.greenhouse()),
+				FlowerText.biome(EnvironmentReader.biomeId(level, pos))), false);
+		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.blood",
+				genome.inbreeding(), lineageText(genome.lineage()),
+				flower.seedRounds(), GardenRules.SEED_ROUNDS), false);
+		LastBloom bloom = genome.lastBloom();
+		if (bloom != null) {
+			source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.bloom",
+					FlowerText.biome(bloom.biome()), bloom.fitness(), bloom.streak().visible(), bloom.streak().total()), false);
+			if (bloom.isLandVariety()) source.sendSuccess(() -> FlowerText.landVariety(bloom.biome()), false);
+		}
 		return 1;
+	}
+
+	private static Component yesNo(boolean value) {
+		return Component.translatable(value ? "command.ak_garden.yes" : "command.ak_garden.no");
+	}
+
+	/** 「minecraft:plains 50%・minecraft:desert 50%」（家系をバイオームごとにまとめたもの）。 */
+	private static Component lineageText(Lineage lineage) {
+		if (lineage.isEmpty()) return Component.literal("-");
+		var text = Component.empty();
+		boolean first = true;
+		for (var e : lineage.byBiome().entrySet()) {
+			if (!first) text.append(Component.translatable("flower.ak_garden.separator"));
+			first = false;
+			text.append(FlowerText.biome(e.getKey())).append(" " + Math.round(e.getValue() * 100) + "%");
+		}
+		return text;
 	}
 
 	private static String ancestorText(Ancestor a) {

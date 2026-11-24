@@ -2,8 +2,8 @@ package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.block.FlowerActions;
-import com.akf.garden.breeding.WildFlowers;
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.genome.GenomeNotation;
 import com.akf.garden.strain.Strain;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
@@ -14,8 +14,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.List;
+
 public final class ModCreativeTab {
 	public static final ResourceKey<CreativeModeTab> KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, AkGarden.id("main"));
+
+	/**
+	 * タブに並べる見本（確かめ用）：野生のチューリップと同じ見た目の純系。野生の花の定義はデータパックにあり、クライアントでは
+	 * 分からないので、ここに持つ。適応は「暖かくも寒くもない、明るい所」向け（丈夫さだけ 1）。
+	 */
+	private static final List<String> SAMPLES = List.of(
+			"RybD-SLlPn-000001", "RYbD-SLlPn-000001", "rybD-SLlPn-000001", "Rybd-SLlPn-000001");
 
 	private ModCreativeTab() {
 	}
@@ -30,12 +39,12 @@ public final class ModCreativeTab {
 					output.accept(ModItems.GRAFT_SHEARS);
 					output.accept(ModItems.SEED_POUCH);
 					output.accept(ModBlocks.FLOWERBED_SOIL);
+					output.accept(ModBlocks.MOIST_FLOWERBED_SOIL);
+					output.accept(ModBlocks.SANDY_FLOWERBED_SOIL);
 					output.accept(ModItems.MULCH);
-					// 野生の花と同じ見た目の、純系の株と切り花（確かめ用）
-					for (WildFlowers.Wild wild : WildFlowers.all().values()) {
-						Strain strain = wild.strainOrNull();
-						if (strain == null) continue;
-						GenomeData genome = WildFlowers.pure(wild);
+					Strain strain = ModStrains.TULIP;
+					for (String sample : SAMPLES) {
+						GenomeData genome = GenomeData.of(GenomeNotation.parseGenome(sample));
 						ItemStack plant = new ItemStack(strain.plant());
 						plant.set(ModDataComponents.GENOME, genome);
 						output.accept(plant);

@@ -1,0 +1,95 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "ak_garden:block/tulip_withered",
+    "withered": "ak_garden:block/tulip_withered"
+  },
+  "elements": [
+    {
+      "from": [
+        1.88,
+        0,
+        8
+      ],
+      "to": [
+        14.12,
+        13.6,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#withered"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#withered"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        1.88
+      ],
+      "to": [
+        8,
+        13.6,
+        14.12
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#withered"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#withered"
+        }
+      }
+    }
+  ]
+}

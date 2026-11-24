@@ -1,7 +1,10 @@
 package com.akf.garden.item;
 
 import com.akf.garden.block.BreedFlowerBlock;
+import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.FlowerActions;
+import com.akf.garden.breeding.Pollination;
+import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
@@ -62,11 +65,13 @@ public class PollinatorBrushItem extends Item {
 			tell(player, Component.translatable("message.ak_garden.pollen_taken", describe(pollen)));
 			return InteractionResult.SUCCESS;
 		}
+		GenomeData motherBefore = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower ? flower.genome() : null;
 		FlowerActions.PollinateResult result = FlowerActions.pollinate(serverLevel, pos, held);
 		switch (result) {
 			case OK -> {
 				level.playSound(null, pos, SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 1.0f, 1.0f);
-				tell(player, Component.translatable("message.ak_garden.pollinated"));
+				int kinship = motherBefore == null ? 0 : Pollination.kinship(held.father(), motherBefore);
+				tell(player, Component.translatable("message.ak_garden.pollinated", FlowerText.kinship(kinship)));
 				if (player != null) stack.hurtAndBreak(1, player, context.getHand());
 				return InteractionResult.SUCCESS;
 			}

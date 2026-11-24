@@ -1,13 +1,21 @@
 package com.akf.garden.block;
 
+import com.akf.garden.breeding.FlowerFitness;
+import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.breeding.Pollination;
 import com.akf.garden.breeding.Randoms;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.appearance.Traits.Size;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessEffect;
+import com.akf.garden.core.fitness.LandStreak;
+import com.akf.garden.core.fitness.LastBloom;
+import com.akf.garden.core.genome.Locus;
+import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
@@ -30,6 +38,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.random.RandomGenerator;
 
 /**
  * 品種の花への操作（植える・育つ・切る・掘る・受粉・種を取る・株分け）。ブロック・アイテム・コマンド・自動テストから同じ処理を呼ぶ。
@@ -84,20 +93,36 @@ public final class FlowerActions {
 	}
 
 	/**
-	 * 育つ段を1つ進める（芽 → つぼみ → 咲き）。咲いた時に変わり咲きなら、近くの人に知らせる（設計書 4.4.1）。
-	 * 図鑑への記録は段階6。
+	 * 育つ段を1つ進める（芽 → つぼみ → 咲き）。進まなかった時は {@code false}。咲く時は（設計書 4.5.3・4.5.4）：
+	 * <ul>
+	 *   <li>とても合わない所では、咲かずに止まることがある</li>
+	 *   <li>大きさが適合度と丈夫さで1段変わることがある（ブロックステートの {@code size}）</li>
+	 *   <li>咲いた所の記録（バイオーム・適合度・同じバイオームで続いた世代）を遺伝子の付加情報に残す</li>
+	 *   <li>下の花壇の土の腐葉土を1つ使う</li>
+	 *   <li>変わり咲きなら、近くの人に知らせる（設計書 4.4.1）。図鑑への記録は段階6</li>
+	 * </ul>
 	 */
-	public static void grow(ServerLevel level, BlockPos pos) {
+	public static boolean grow(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof BreedFlowerBlock block)) return;
+		if (!(state.getBlock() instanceof BreedFlowerBlock block)) return false;
 		FlowerStage stage = state.getValue(BreedFlowerBlock.STAGE);
-		if (!stage.isGrowing()) return;
+		if (!stage.isGrowing()) return false;
 		FlowerStage next = stage.next();
-		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, next), Block.UPDATE_CLIENTS);
-		if (next == FlowerStage.BLOOM && level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower
-				&& flower.genome() != null && Phenotype.isSport(flower.genome().genome())) {
-			announceSport(level, pos, block, flower.genome());
+		if (next != FlowerStage.BLOOM || !(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) {
+			level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, next), Block.UPDATE_CLIENTS);
+			return true;
 		}
+		GenomeData genome = flower.genome();
+		Fitness fitness = FlowerFitness.refresh(level, pos, flower);
+		RandomGenerator random = Randoms.of(level.getRandom());
+		if (FitnessEffect.failsToBloom(fitness.value(), random)) return false;
+		Size size = FitnessEffect.bloomSize(Phenotype.of(genome.genome()).size(), fitness.value(), genome.genome().sum(Locus.HARDINESS), random);
+		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, next).setValue(BreedFlowerBlock.SIZE, FlowerSize.of(size)), Block.UPDATE_CLIENTS);
+		String biome = EnvironmentReader.biomeId(level, pos);
+		flower.setGenome(genome.withLastBloom(new LastBloom(biome, fitness.value(), LandStreak.bloomedIn(genome.landStreak(), biome))));
+		FlowerbedSoilBlock.useMulch(level, pos.below());
+		if (Phenotype.isSport(genome.genome())) announceSport(level, pos, block, genome);
+		return true;
 	}
 
 	private static void announceSport(ServerLevel level, BlockPos pos, BreedFlowerBlock block, GenomeData genome) {
@@ -110,20 +135,20 @@ public final class FlowerActions {
 		}
 	}
 
-	/** 「咲き」の花を切る：切り花を返し、花は「つぼみ」に戻る（受粉していたら花粉も消える）。切れない時は空。 */
+	/** 「咲き」の花を切る：切り花（咲いた時の大きさ）を返し、花は「つぼみ」に戻る（受粉していたら花粉も消える）。切れない時は空。 */
 	public static ItemStack cut(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof BreedFlowerBlock block) || state.getValue(BreedFlowerBlock.STAGE) != FlowerStage.BLOOM) {
 			return ItemStack.EMPTY;
 		}
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) return ItemStack.EMPTY;
-		ItemStack cut = cutFlower(block.strainId(), flower.genome());
+		ItemStack cut = cutFlower(block.strainId(), flower.genome(), state.getValue(BreedFlowerBlock.SIZE));
 		flower.setPollen(null);
-		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, FlowerStage.BUD), Block.UPDATE_CLIENTS);
+		level.setBlock(pos, block.stateFor(flower.genome(), FlowerStage.BUD), Block.UPDATE_CLIENTS);
 		return cut;
 	}
 
-	/** 掘る：その花そのもの（同じ遺伝子）を株として返し（芽なら種）、ブロックを消す。掘れない時は空。 */
+	/** 掘る：その花そのもの（同じ遺伝子）を株として返し（芽なら種、枯れなら腐葉土）、ブロックを消す。掘れない時は空。 */
 	public static ItemStack dig(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof BreedFlowerBlock block)) return ItemStack.EMPTY;
@@ -166,30 +191,54 @@ public final class FlowerActions {
 
 	/**
 	 * 「種」の段の花から種を取る：種のアイテムを返し、花は「咲き」に戻る（花粉は消える）。取れない時は空のリスト。
-	 * 種の数が 0 のこともある（適合度が低い時。段階4）。
+	 * 種の数は母の適合度で決まり、0 のこともある（設計書 4.5.3）。種を付けた回数が老いの回数に届くと「枯れ」になる（設計書 5.1.1）。
 	 */
 	public static List<ItemStack> harvestSeeds(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof BreedFlowerBlock block) || state.getValue(BreedFlowerBlock.STAGE) != FlowerStage.SEED) return List.of();
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return List.of();
-		List<ItemStack> seeds = seedsOf(block, flower, level);
+		List<ItemStack> seeds = seedsOf(block, flower, level, pos);
 		flower.setPollen(null);
 		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, FlowerStage.BLOOM), Block.UPDATE_CLIENTS);
+		addSeedRound(level, pos);
 		return seeds;
 	}
 
 	/** 受粉した花の種（取る・壊した時に落とす）。受粉していなければ空。 */
-	static List<ItemStack> seedsOf(BreedFlowerBlock block, BreedFlowerBlockEntity flower, ServerLevel level) {
+	static List<ItemStack> seedsOf(BreedFlowerBlock block, BreedFlowerBlockEntity flower, ServerLevel level, BlockPos pos) {
 		Strain strain = block.strain();
 		if (strain == null || flower.genome() == null || flower.pollen() == null) return List.of();
+		int fitness = FlowerFitness.of(level, pos, flower).value();
 		List<ItemStack> out = new ArrayList<>();
 		for (GenomeData seed : Pollination.seeds(block.strainId(), flower.pollen().father(), flower.genome(),
-				FitnessEffect.NEUTRAL, Randoms.of(level.getRandom()))) {
+				fitness, EnvironmentReader.biomeId(level, pos), Randoms.of(level.getRandom()))) {
 			ItemStack stack = new ItemStack(strain.seeds());
 			stack.set(ModDataComponents.GENOME, seed);
 			merge(out, stack);
 		}
 		return out;
+	}
+
+	/**
+	 * 種を付けた回数を1つ足す（株の老い、設計書 5.1.1）。{@link GardenRules#SEED_ROUNDS} に届いたら「枯れ」にして {@code true}。
+	 */
+	public static boolean addSeedRound(ServerLevel level, BlockPos pos) {
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return false;
+		flower.setSeedRounds(flower.seedRounds() + 1);
+		if (GardenRules.SEED_ROUNDS > 0 && flower.seedRounds() >= GardenRules.SEED_ROUNDS) {
+			wither(level, pos);
+			return true;
+		}
+		return false;
+	}
+
+	/** 花を「枯れ」にする（老い・とても合わない所。設計書 5.1.1・4.5.3）。受けた花粉は消える。 */
+	public static void wither(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof BreedFlowerBlock) || !state.getValue(BreedFlowerBlock.STAGE).isAlive()) return;
+		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) flower.setPollen(null);
+		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, FlowerStage.WITHERED), Block.UPDATE_CLIENTS);
+		level.playSound(null, pos, SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 0.6f, 0.8f);
 	}
 
 	/** 同じ種（付加情報が同じ）は1つの山にまとめる。 */
@@ -220,20 +269,34 @@ public final class FlowerActions {
 		return plant;
 	}
 
-	/** その花を株・種のアイテムにしたもの（芽なら種、ほかは株）。種には株の番号を付けない。 */
+	/**
+	 * その花を株・種のアイテムにしたもの（芽なら種、ほかは株）。種には株の番号と咲いた所の記録を付けない。
+	 * 枯れた花は腐葉土になる（遺伝子は残らない）。
+	 */
 	public static ItemStack itemFor(BreedFlowerBlock block, BlockState state, GenomeData genome) {
+		FlowerStage stage = state.getValue(BreedFlowerBlock.STAGE);
+		if (stage == FlowerStage.WITHERED) return new ItemStack(ModItems.MULCH);
 		Strain strain = block.strain();
 		if (strain == null || genome == null) return ItemStack.EMPTY;
-		boolean sprout = state.getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT;
+		boolean sprout = stage == FlowerStage.SPROUT;
 		ItemStack stack = new ItemStack(sprout ? strain.seeds() : strain.plant());
-		stack.set(ModDataComponents.GENOME, sprout ? genome.withoutPlantId() : genome);
+		stack.set(ModDataComponents.GENOME, sprout ? genome.asSeed() : genome);
 		return stack;
 	}
 
 	/** 切り花：見た目のキーだけを持つ（設計書 5.2）。 */
 	public static ItemStack cutFlower(String strainId, GenomeData genome) {
+		return cutFlower(strainId, Phenotype.of(genome.genome()));
+	}
+
+	/** 咲いた時の大きさ（適合度で1段変わることがある、設計書 4.5.3）の切り花。 */
+	public static ItemStack cutFlower(String strainId, GenomeData genome, FlowerSize bloomSize) {
+		return cutFlower(strainId, Phenotype.of(genome.genome()).withSize(bloomSize.size()));
+	}
+
+	private static ItemStack cutFlower(String strainId, Phenotype phenotype) {
 		ItemStack stack = new ItemStack(ModItems.CUT_FLOWER);
-		stack.set(ModDataComponents.VARIETY, VarietyKey.of(strainId, Phenotype.of(genome.genome()), ColorMap.DEFAULT).toString());
+		stack.set(ModDataComponents.VARIETY, VarietyKey.of(strainId, phenotype, ColorMap.DEFAULT).toString());
 		return stack;
 	}
 

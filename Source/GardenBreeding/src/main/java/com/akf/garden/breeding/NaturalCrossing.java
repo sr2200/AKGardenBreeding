@@ -1,0 +1,108 @@
+package com.akf.garden.breeding;
+
+import com.akf.garden.block.BreedFlowerBlock;
+import com.akf.garden.block.BreedFlowerBlockEntity;
+import com.akf.garden.block.FlowerActions;
+import com.akf.garden.block.FlowerStage;
+import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.evolve.FitnessSelection;
+import com.akf.garden.core.fitness.Fitness;
+import com.akf.garden.env.EnvironmentReader;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.random.RandomGenerator;
+
+/**
+ * 自然な掛け合わせ（設計書 5.6）：咲いている花（母）にランダムティックが来た時、同じ系統の咲いている花が近くにあると、
+ * まれに種ができる。父は近くの花から、適合度に応じた重みで選ぶ（設計書 4.5.5）。種はアイテムにならず、近くの空いた
+ * 花壇の土に植わって「芽」から育つ（持ち主は母の持ち主）。ミツバチが近くにいると起きやすい。
+ * 裏の世代は段階5。
+ */
+public final class NaturalCrossing {
+	private NaturalCrossing() {
+	}
+
+	/** ランダムティックが来た時に呼ぶ。確率の抽選もここでする。種が植わったら {@code true}。 */
+	public static boolean onRandomTick(ServerLevel level, BlockPos pos, RandomSource random) {
+		if (!GardenRules.NATURAL_CROSSING) return false;
+		int roll = random.nextInt(GardenRules.NATURAL_ONE_IN);
+		if (roll >= GardenRules.NATURAL_BEE_BOOST) return false;
+		if (roll > 0 && !beesNearby(level, pos)) return false;
+		return cross(level, pos, Randoms.of(random));
+	}
+
+	/** 抽選なしで、自然な掛け合わせを1回試す（確かめ用）。種が植わったら {@code true}。 */
+	public static boolean cross(ServerLevel level, BlockPos pos, RandomGenerator random) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof BreedFlowerBlock block) || state.getValue(BreedFlowerBlock.STAGE) != FlowerStage.BLOOM) return false;
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity mother) || mother.genome() == null || mother.pollen() != null) {
+			return false;
+		}
+		List<BlockPos> soils = emptySoils(level, pos);
+		if (soils.isEmpty()) return false;
+		List<Candidate> fathers = fathers(level, pos, block);
+		if (fathers.isEmpty()) return false;
+		Candidate father = FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random);
+		Fitness motherFitness = FlowerFitness.of(level, pos, mother);
+		List<GenomeData> seeds = Pollination.seeds(block.strainId(), father.genome, mother.genome(), motherFitness.value(),
+				EnvironmentReader.biomeId(level, pos), random);
+		if (seeds.isEmpty()) return false;
+		shuffle(soils, random);
+		int planted = 0;
+		for (int i = 0; i < seeds.size() && i < soils.size(); i++) {
+			if (FlowerActions.plant(level, soils.get(i), block, seeds.get(i), FlowerStage.SPROUT, mother.owner())) {
+				planted++;
+				BlockPos p = soils.get(i);
+				level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.getX() + 0.5, p.getY() + 0.3, p.getZ() + 0.5, 4, 0.2, 0.1, 0.2, 0.0);
+			}
+		}
+		if (planted == 0) return false;
+		FlowerActions.addSeedRound(level, pos);
+		return true;
+	}
+
+	private record Candidate(BlockPos pos, GenomeData genome, int fitness) {
+	}
+
+	/** 父になれる花：同じ系統で咲いている、母でない花（範囲の中）。 */
+	private static List<Candidate> fathers(ServerLevel level, BlockPos mother, BreedFlowerBlock block) {
+		List<Candidate> out = new ArrayList<>();
+		int r = GardenRules.NATURAL_RANGE;
+		for (BlockPos p : BlockPos.betweenClosed(mother.offset(-r, -1, -r), mother.offset(r, 1, r))) {
+			if (p.equals(mother)) continue;
+			BlockState s = level.getBlockState(p);
+			if (s.getBlock() != block || s.getValue(BreedFlowerBlock.STAGE) != FlowerStage.BLOOM) continue;
+			if (!(level.getBlockEntity(p) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) continue;
+			BlockPos at = p.immutable();
+			out.add(new Candidate(at, flower.genome(), FlowerFitness.of(level, at, flower).value()));
+		}
+		return out;
+	}
+
+	/** 種が植われる所：上が空いた花壇の土（範囲の中。花の場所で返す）。 */
+	private static List<BlockPos> emptySoils(ServerLevel level, BlockPos mother) {
+		List<BlockPos> out = new ArrayList<>();
+		int r = GardenRules.NATURAL_RANGE;
+		for (BlockPos p : BlockPos.betweenClosed(mother.offset(-r, -1, -r), mother.offset(r, 1, r))) {
+			if (FlowerActions.canPlant(level, p)) out.add(p.immutable());
+		}
+		return out;
+	}
+
+	private static boolean beesNearby(ServerLevel level, BlockPos pos) {
+		return !level.getEntitiesOfClass(Bee.class, new AABB(pos).inflate(GardenRules.NATURAL_BEE_RANGE)).isEmpty();
+	}
+
+	private static <T> void shuffle(List<T> list, RandomGenerator random) {
+		for (int i = list.size() - 1; i > 0; i--) Collections.swap(list, i, random.nextInt(i + 1));
+	}
+}

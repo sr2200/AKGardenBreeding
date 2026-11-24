@@ -1,13 +1,17 @@
 package com.akf.garden.item;
 
-import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.appearance.Traits.Pattern;
 import com.akf.garden.core.appearance.Traits.Special;
+import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.core.fitness.Fitness;
+import com.akf.garden.core.fitness.FitnessClass;
+import com.akf.garden.core.kinship.Kinship;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 
-/** 見た目を言葉にする（説明文・コマンドの表示）。言語ファイルのキーは {@code flower.ak_garden.*}。 */
+/** 見た目・適合度・血の近さを言葉にする（説明文・コマンドの表示）。言語ファイルのキーは {@code flower.ak_garden.*}。 */
 public final class FlowerText {
 	private FlowerText() {
 	}
@@ -25,6 +29,53 @@ public final class FlowerText {
 			text.append(sep()).append(Component.translatable("flower.ak_garden.special." + key.special().id()));
 		}
 		return text.withStyle(ChatFormatting.GRAY);
+	}
+
+	/** 「血の近さ 50%（近い）」（設計書 4.7.2）。 */
+	public static MutableComponent kinship(int kinship) {
+		String label = kinship >= Kinship.SAME ? "same" : kinship >= Kinship.CLOSE ? "close"
+				: kinship >= Kinship.HALF ? "half" : kinship >= Kinship.COUSIN ? "distant" : "none";
+		ChatFormatting color = kinship >= Kinship.CLOSE ? ChatFormatting.GOLD : kinship > 0 ? ChatFormatting.YELLOW : ChatFormatting.GREEN;
+		return Component.translatable("flower.ak_garden.kinship", kinship, Component.translatable("flower.ak_garden.kinship." + label))
+				.withStyle(color);
+	}
+
+	/** 「適合度 88（よく合う）」。 */
+	public static MutableComponent fitness(int fitness) {
+		FitnessClass fitnessClass = FitnessClass.of(fitness);
+		ChatFormatting color = switch (fitnessClass) {
+			case GOOD -> ChatFormatting.GREEN;
+			case FAIR -> ChatFormatting.WHITE;
+			case LOW -> ChatFormatting.YELLOW;
+			case POOR -> ChatFormatting.RED;
+		};
+		return Component.translatable("flower.ak_garden.fitness", fitness,
+				Component.translatable("flower.ak_garden.fitness." + fitnessClass.id())).withStyle(color);
+	}
+
+	/** 合わない理由（「寒すぎる」「暑さに強すぎる」）を「・」でつないだもの。無ければ「よく合っている」。 */
+	public static MutableComponent misfits(Fitness fitness) {
+		if (fitness.misfits().isEmpty()) return Component.translatable("flower.ak_garden.misfit.none");
+		MutableComponent text = Component.empty();
+		boolean first = true;
+		for (Fitness.Misfit m : fitness.misfits()) {
+			if (!first) text.append(sep());
+			first = false;
+			text.append(Component.translatable("flower.ak_garden.misfit." + (m.lacking() ? "lack." : "excess.") + m.adaptation().id()));
+		}
+		return text;
+	}
+
+	/** バイオームの名前（バニラの言語ファイルの {@code biome.<名前空間>.<パス>}）。 */
+	public static MutableComponent biome(String biomeId) {
+		Identifier id = biomeId == null || biomeId.isEmpty() ? null : Identifier.tryParse(biomeId);
+		if (id == null) return Component.literal("-");
+		return Component.translatable("biome." + id.getNamespace() + "." + id.getPath());
+	}
+
+	/** 「平原育ち」（土地の品種、設計書 4.5.5）。 */
+	public static MutableComponent landVariety(String biomeId) {
+		return Component.translatable("flower.ak_garden.land_variety", biome(biomeId)).withStyle(ChatFormatting.DARK_GREEN);
 	}
 
 	private static Component sep() {

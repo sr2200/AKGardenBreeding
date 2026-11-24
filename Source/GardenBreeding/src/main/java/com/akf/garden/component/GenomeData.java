@@ -1,9 +1,13 @@
 package com.akf.garden.component;
 
+import com.akf.garden.core.fitness.LandStreak;
+import com.akf.garden.core.fitness.LastBloom;
 import com.akf.garden.core.genome.Genome;
 import com.akf.garden.core.genome.GenomeNotation;
 import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
+import com.akf.garden.core.kinship.Kinship;
+import com.akf.garden.core.kinship.Lineage;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -24,9 +28,14 @@ import java.util.Optional;
  * @param totalGeneration   裏を含めた世代
  * @param plantId           株の番号。種には無く（0）、植えた時に付く。株分けした株は同じ番号を受け継ぐ
  * @param ancestors         親と祖父母（2代前まで）。野生の花から取った株は無い
+ * @param inbreeding        近交（0〜100、設計書 4.7）
+ * @param lineage           家系の印と割合（設計書 4.7.3）
+ * @param landStreak        同じバイオームで続いた世代（設計書 4.5.5）。母が咲いていた所で決まる。無ければ {@code null}
+ * @param lastBloom         最後に咲いた時の記録（設計書 4.5.4）。株だけが持つ。無ければ {@code null}
  */
-public record GenomeData(int format, Genome genome, int visibleGeneration, int totalGeneration, long plantId, Ancestors ancestors) {
-	/** 今の版。 */
+public record GenomeData(int format, Genome genome, int visibleGeneration, int totalGeneration, long plantId, Ancestors ancestors,
+						 int inbreeding, Lineage lineage, LandStreak landStreak, LastBloom lastBloom) {
+	/** 今の版。段階4で足した項目（{@code inbreeding} など）は省略可能なので、版は上げない。 */
 	public static final int FORMAT = 1;
 
 	public static final Codec<Genome> GENOME_CODEC = Codec.STRING.comapFlatMap(GenomeData::parse, GenomeNotation::format);
@@ -47,14 +56,39 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 	).apply(i, (f, m, ff, fm, mf, mm) -> new Ancestors(f.orElse(null), m.orElse(null),
 			ff.orElse(null), fm.orElse(null), mf.orElse(null), mm.orElse(null))));
 
+	public static final Codec<Lineage.Entry> LINEAGE_ENTRY_CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.LONG.fieldOf("id").forGetter(Lineage.Entry::id),
+			Codec.STRING.optionalFieldOf("biome", "").forGetter(Lineage.Entry::biome),
+			Codec.DOUBLE.fieldOf("share").forGetter(Lineage.Entry::share)
+	).apply(i, Lineage.Entry::new));
+
+	public static final Codec<Lineage> LINEAGE_CODEC = LINEAGE_ENTRY_CODEC.listOf().xmap(Lineage::new, Lineage::entries);
+
+	public static final Codec<LandStreak> LAND_STREAK_CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.STRING.fieldOf("biome").forGetter(LandStreak::biome),
+			Codec.INT.optionalFieldOf("visible", 0).forGetter(LandStreak::visible),
+			Codec.INT.optionalFieldOf("total", 0).forGetter(LandStreak::total)
+	).apply(i, LandStreak::new));
+
+	public static final Codec<LastBloom> LAST_BLOOM_CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.STRING.fieldOf("biome").forGetter(LastBloom::biome),
+			Codec.INT.optionalFieldOf("fitness", 0).forGetter(LastBloom::fitness),
+			LAND_STREAK_CODEC.optionalFieldOf("streak").forGetter(b -> Optional.of(b.streak()))
+	).apply(i, (biome, fitness, streak) -> new LastBloom(biome, fitness, streak.orElse(null))));
+
 	public static final Codec<GenomeData> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("format", FORMAT).forGetter(GenomeData::format),
 			GENOME_CODEC.fieldOf("chromosomes").forGetter(GenomeData::genome),
 			Codec.INT.optionalFieldOf("visible_generation", 0).forGetter(GenomeData::visibleGeneration),
 			Codec.INT.optionalFieldOf("total_generation", 0).forGetter(GenomeData::totalGeneration),
 			Codec.LONG.optionalFieldOf("plant_id", 0L).forGetter(GenomeData::plantId),
-			ANCESTORS_CODEC.optionalFieldOf("ancestors", Ancestors.NONE).forGetter(GenomeData::ancestors)
-	).apply(i, GenomeData::new));
+			ANCESTORS_CODEC.optionalFieldOf("ancestors", Ancestors.NONE).forGetter(GenomeData::ancestors),
+			Codec.INT.optionalFieldOf("inbreeding", 0).forGetter(GenomeData::inbreeding),
+			LINEAGE_CODEC.optionalFieldOf("lineage", Lineage.NONE).forGetter(GenomeData::lineage),
+			LAND_STREAK_CODEC.optionalFieldOf("land_streak").forGetter(g -> Optional.ofNullable(g.landStreak())),
+			LAST_BLOOM_CODEC.optionalFieldOf("last_bloom").forGetter(g -> Optional.ofNullable(g.lastBloom()))
+	).apply(i, (format, genome, visible, total, plantId, ancestors, inbreeding, lineage, streak, bloom) ->
+			new GenomeData(format, genome, visible, total, plantId, ancestors, inbreeding, lineage, streak.orElse(null), bloom.orElse(null))));
 
 	public static final StreamCodec<ByteBuf, GenomeData> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
@@ -63,14 +97,16 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 		visibleGeneration = Math.max(0, visibleGeneration);
 		totalGeneration = Math.max(visibleGeneration, totalGeneration);
 		if (ancestors == null) ancestors = Ancestors.NONE;
+		inbreeding = Math.max(0, Math.min(100, inbreeding));
+		if (lineage == null) lineage = Lineage.NONE;
 	}
 
-	public GenomeData(int format, Genome genome, int visibleGeneration, int totalGeneration) {
-		this(format, genome, visibleGeneration, totalGeneration, 0L, Ancestors.NONE);
+	public GenomeData(int format, Genome genome, int visibleGeneration, int totalGeneration, long plantId, Ancestors ancestors) {
+		this(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, 0, Lineage.NONE, null, null);
 	}
 
 	public static GenomeData of(Genome genome) {
-		return new GenomeData(FORMAT, genome, 0, 0);
+		return new GenomeData(FORMAT, genome, 0, 0, 0L, Ancestors.NONE);
 	}
 
 	public boolean hasPlantId() {
@@ -78,12 +114,27 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 	}
 
 	public GenomeData withPlantId(long id) {
-		return new GenomeData(format, genome, visibleGeneration, totalGeneration, id, ancestors);
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, id, ancestors, inbreeding, lineage, landStreak, lastBloom);
 	}
 
-	/** 種にする時：株の番号を外す（親が同じで遺伝子も同じ種が重なるように）。 */
-	public GenomeData withoutPlantId() {
-		return withPlantId(0L);
+	public GenomeData withLineage(Lineage lineage) {
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, inbreeding, lineage, landStreak, lastBloom);
+	}
+
+	public GenomeData withLastBloom(LastBloom lastBloom) {
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, inbreeding, lineage, landStreak, lastBloom);
+	}
+
+	/**
+	 * 種にする時：株の番号と咲いた所の記録を外す（株だけが持つもの。親が同じで遺伝子も同じ種が重なるように）。
+	 */
+	public GenomeData asSeed() {
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, 0L, ancestors, inbreeding, lineage, landStreak, null);
+	}
+
+	/** 血の近さを比べる時の1株（設計書 4.7.1）。 */
+	public Kinship.Relative relative() {
+		return new Kinship.Relative(plantId, ancestors);
 	}
 
 	private static MapCodec<Optional<Ancestor>> ancestorField(String name) {

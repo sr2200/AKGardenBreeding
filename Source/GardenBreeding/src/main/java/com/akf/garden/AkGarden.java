@@ -1,6 +1,7 @@
 package com.akf.garden;
 
 import com.akf.garden.command.GardenCommand;
+import com.akf.garden.data.GardenData;
 import com.akf.garden.registry.ModBlockEntities;
 import com.akf.garden.registry.ModBlocks;
 import com.akf.garden.registry.ModCreativeTab;
@@ -26,6 +27,7 @@ public class AkGarden implements ModInitializer {
 		ModBlockEntities.init();
 		ModStrains.init();
 		ModCreativeTab.init();
+		GardenData.init();
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> GardenCommand.register(dispatcher));
 		LOGGER.info("AK Garden Breeding loaded");
 	}

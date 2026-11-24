@@ -190,7 +190,21 @@ const tulipSeedPod = art('tulip_seed_pod', {
 	7: '.......bb.......',
 }, SEED);
 
+const tulipWithered = art('tulip_withered', {
+	6: '.........bb.....',
+	7: '........bBBb....',
+	8: '.......d.bb.....',
+	9: '.......d........',
+	10: '..w....d........',
+	11: '...ww..d...wd...',
+	12: '....wWwd..wW....',
+	13: '.....wWdwwW.....',
+	14: '......wdWw......',
+	15: '......wddd......',
+}, {d: '6b5a2e', w: '7d6a3a', W: '5e4e28', b: '6e4a2c', B: '54371f'});
+
 writeTexture('block', 'tulip_stem', tulipStem);
+writeTexture('block', 'tulip_withered', tulipWithered);
 writeTexture('block', 'tulip_sprout', tulipSprout);
 writeTexture('block', 'tulip_bud', tulipBud);
 writeTexture('block', 'tulip_petals_single', tulipSingle);
@@ -207,6 +221,32 @@ writeTexture('block', 'flowerbed_soil_side', noise('flowerbed_soil_side', 11, (x
 	if (y < 3) return r < 0.5 ? '5b3d24' : '52371f';
 	if (y === 3) return r < 0.5 ? '442d1a' : '5b3d24';
 	return r < 0.25 ? '8a6242' : r < 0.6 ? '79553a' : r < 0.9 ? '6b4a31' : '96714f';
+}));
+// Moist soil: darker, with a few wet glints. Sandy soil: lighter, with sand grains.
+writeTexture('block', 'moist_flowerbed_soil_top', noise('moist_flowerbed_soil_top', 13, (x, y, r) => {
+	if (y % 4 === 3) return r < 0.5 ? '25170c' : '2d1d10';
+	return r < 0.05 ? '6a6f78' : r < 0.3 ? '4a3019' : r < 0.7 ? '3d2714' : r < 0.95 ? '352211' : '57391f';
+}));
+writeTexture('block', 'moist_flowerbed_soil_side', noise('moist_flowerbed_soil_side', 17, (x, y, r) => {
+	if (y < 3) return r < 0.5 ? '3d2714' : '352211';
+	if (y === 3) return r < 0.5 ? '2d1d10' : '3d2714';
+	return r < 0.25 ? '6b4a31' : r < 0.6 ? '5e4029' : r < 0.9 ? '523823' : '7a573a';
+}));
+writeTexture('block', 'sandy_flowerbed_soil_top', noise('sandy_flowerbed_soil_top', 19, (x, y, r) => {
+	if (y % 4 === 3) return r < 0.5 ? '5b4127' : '6a4d2f';
+	return r < 0.35 ? 'd8c48e' : r < 0.5 ? 'c9b27a' : r < 0.8 ? '7a5a34' : '6e4a2c';
+}));
+writeTexture('block', 'sandy_flowerbed_soil_side', noise('sandy_flowerbed_soil_side', 23, (x, y, r) => {
+	if (y < 3) return r < 0.4 ? 'd8c48e' : r < 0.7 ? '7a5a34' : '6e4a2c';
+	if (y === 3) return r < 0.5 ? '5b4127' : '7a5a34';
+	return r < 0.25 ? 'b89a6a' : r < 0.6 ? '8a6242' : r < 0.9 ? '79553a' : 'c9b27a';
+}));
+// Mulch spread on top: leafy flakes over the soil (drawn as an overlay layer above the top face).
+writeTexture('block', 'flowerbed_mulch', noise('flowerbed_mulch', 29, (x, y, r) => {
+	if (r < 0.18) return '6b8a3a';
+	if (r < 0.4) return '7a5230';
+	if (r < 0.55) return '4a3020';
+	return CLEAR;
 }));
 
 writeTexture('item', 'tulip_plant_base', art('tulip_plant_base', {
@@ -331,6 +371,7 @@ const stateVariants = {};
 const key = (stage, size, dbl, pic) => `double=${dbl},picotee=${pic},size=${size},stage=${stage}`;
 
 blockModel('tulip_sprout', T('tulip_sprout'), [['sprout', T('tulip_sprout'), 0.85, false]]);
+blockModel('tulip_withered', T('tulip_withered'), [['withered', T('tulip_withered'), 0.85, false]]);
 for (const [size, scale] of Object.entries(SIZES)) {
 	blockModel(`tulip_bud_${size}`, T('tulip_stem'), [['stem', T('tulip_stem'), scale, false], ['bud', T('tulip_bud'), scale, true]]);
 	blockModel(`tulip_seed_${size}`, T('tulip_stem'), [['stem', T('tulip_stem'), scale, false], ['pod', T('tulip_seed_pod'), scale, false]]);
@@ -349,16 +390,39 @@ for (const [size, scale] of Object.entries(SIZES)) {
 			stateVariants[key('bud', size, dbl, pic)] = {model: `${NS}:block/tulip_bud_${size}`};
 			stateVariants[key('bloom', size, dbl, pic)] = {model: `${NS}:block/tulip_bloom_${size}_${form}_${pattern}`};
 			stateVariants[key('seed', size, dbl, pic)] = {model: `${NS}:block/tulip_seed_${size}`};
+			stateVariants[key('withered', size, dbl, pic)] = {model: `${NS}:block/tulip_withered`};
 		}
 	}
 }
 writeJson('blockstates/tulip.json', {variants: stateVariants});
 
-writeJson('models/block/flowerbed_soil.json', {
-	parent: 'minecraft:block/cube_bottom_top',
-	textures: {top: T('flowerbed_soil_top'), side: T('flowerbed_soil_side'), bottom: 'minecraft:block/dirt'},
-});
-writeJson('blockstates/flowerbed_soil.json', {variants: {'': {model: `${NS}:block/flowerbed_soil`}}});
+/** A soil block, and the same with mulch spread on top (an overlay a little above the top face). */
+function soilModels(name) {
+	const textures = {top: T(`${name}_top`), side: T(`${name}_side`), bottom: 'minecraft:block/dirt'};
+	writeJson(`models/block/${name}.json`, {parent: 'minecraft:block/cube_bottom_top', textures});
+	const cube = {from: [0, 0, 0], to: [16, 16, 16], faces: {
+		down: {uv: [0, 0, 16, 16], texture: '#bottom', cullface: 'down'},
+		up: {uv: [0, 0, 16, 16], texture: '#top', cullface: 'up'},
+		north: {uv: [0, 0, 16, 16], texture: '#side', cullface: 'north'},
+		south: {uv: [0, 0, 16, 16], texture: '#side', cullface: 'south'},
+		west: {uv: [0, 0, 16, 16], texture: '#side', cullface: 'west'},
+		east: {uv: [0, 0, 16, 16], texture: '#side', cullface: 'east'},
+	}};
+	const mulch = {from: [0, 16, 0], to: [16, 16.05, 16], faces: {up: {uv: [0, 0, 16, 16], texture: '#mulch', cullface: 'up'}}};
+	writeJson(`models/block/${name}_mulched.json`, {
+		parent: 'minecraft:block/block',
+		textures: {...textures, mulch: T('flowerbed_mulch'), particle: T(`${name}_side`)},
+		elements: [cube, mulch],
+	});
+	const variants = {};
+	for (let m = 0; m <= MULCH_BLOOMS; m++) variants[`mulch=${m}`] = {model: `${NS}:block/${name}${m > 0 ? '_mulched' : ''}`};
+	writeJson(`blockstates/${name}.json`, {variants});
+	writeJson(`items/${name}.json`, {model: {type: 'minecraft:model', model: `${NS}:block/${name}`}});
+}
+
+/** Must match GardenRules.MULCH_BLOOMS (the highest value of the soil's "mulch" property). */
+const MULCH_BLOOMS = 3;
+for (const name of ['flowerbed_soil', 'moist_flowerbed_soil', 'sandy_flowerbed_soil']) soilModels(name);
 
 // ---- item models
 
@@ -390,6 +454,5 @@ writeJson('items/pollinator_brush.json', {model: {
 }});
 itemModel('seed_pouch', [`${NS}:item/seed_pouch`], false);
 itemModel('mulch', [`${NS}:item/mulch`], false);
-writeJson('items/flowerbed_soil.json', {model: {type: 'minecraft:model', model: `${NS}:block/flowerbed_soil`}});
 
 console.log('assets written to ' + ASSETS);

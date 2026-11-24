@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "mulch=0": {
+      "model": "ak_garden:block/moist_flowerbed_soil"
+    },
+    "mulch=1": {
+      "model": "ak_garden:block/moist_flowerbed_soil_mulched"
+    },
+    "mulch=2": {
+      "model": "ak_garden:block/moist_flowerbed_soil_mulched"
+    },
+    "mulch=3": {
+      "model": "ak_garden:block/moist_flowerbed_soil_mulched"
+    }
+  }
+}

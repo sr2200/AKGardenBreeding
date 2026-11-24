@@ -17,5 +17,6 @@ public class AkGardenClient implements ClientModInitializer {
 			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), strain.block());
 		}
 		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("flower_color"), FlowerItemTint.CODEC);
+		BrushKinshipHint.init();
 	}
 }

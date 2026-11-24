@@ -1,9 +1,15 @@
 package com.akf.garden.block;
 
+import com.akf.garden.breeding.FlowerFitness;
+import com.akf.garden.breeding.GardenRules;
+import com.akf.garden.breeding.NaturalCrossing;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.Traits.Form;
 import com.akf.garden.core.appearance.Traits.Pattern;
+import com.akf.garden.core.fitness.Fitness;
+import com.akf.garden.core.fitness.FitnessEffect;
+import com.akf.garden.registry.ModItems;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
 import net.minecraft.ChatFormatting;
@@ -48,9 +54,6 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	public static final EnumProperty<FlowerSize> SIZE = EnumProperty.create("size", FlowerSize.class);
 	public static final BooleanProperty DOUBLE = BooleanProperty.create("double");
 	public static final BooleanProperty PICOTEE = BooleanProperty.create("picotee");
-
-	/** 育つ段が1つ進む確率（ランダムティック1回あたり 1/N）。芽から咲くまでがゲームの約1日。設定にするのは段階10。 */
-	public static final int GROWTH_ONE_IN = 9;
 
 	private static final VoxelShape SPROUT_SHAPE = Block.box(5, 0, 5, 11, 6, 11);
 	private static final VoxelShape BUD_SHAPE = Block.box(5, 0, 5, 11, 11, 11);
@@ -100,7 +103,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return switch (state.getValue(STAGE)) {
 			case SPROUT -> SPROUT_SHAPE;
-			case BUD -> BUD_SHAPE;
+			case BUD, WITHERED -> BUD_SHAPE;
 			default -> BLOOM_SHAPE;
 		};
 	}
@@ -110,18 +113,40 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		return new BreedFlowerBlockEntity(pos, state);
 	}
 
-	/** 芽・つぼみは育ち、受粉した「咲き」は「種」になる。「咲き」は受粉したかをブロックエンティティで見る。 */
+	/** 芽・つぼみは育ち、受粉した「咲き」は「種」になり、受粉していない「咲き」は自然な掛け合わせをする。 */
 	@Override
 	protected boolean isRandomlyTicking(BlockState state) {
-		return state.getValue(STAGE) != FlowerStage.SEED;
+		FlowerStage stage = state.getValue(STAGE);
+		return stage != FlowerStage.SEED && stage != FlowerStage.WITHERED;
 	}
 
+	/**
+	 * ランダムティック（設計書 4.5.3・5.6）：
+	 * <ol>
+	 *   <li>とても合わない花（適合度 20 未満）は、まれに枯れる</li>
+	 *   <li>受粉していない「咲き」は、自然な掛け合わせを試す</li>
+	 *   <li>ほかは、適合度と腐葉土で決まる確率で1段進む（受粉した「咲き」は「種」に）</li>
+	 * </ol>
+	 */
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		if (random.nextInt(GROWTH_ONE_IN) != 0) return;
-		if (state.getValue(STAGE).isGrowing()) {
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) return;
+		FlowerStage stage = state.getValue(STAGE);
+		Fitness fitness = FlowerFitness.of(level, pos, flower);
+		if (GardenRules.WITHER && fitness.value() < 20 && random.nextInt(GardenRules.WITHER_ONE_IN) == 0) {
+			FlowerActions.wither(level, pos);
+			return;
+		}
+		if (stage == FlowerStage.BLOOM && flower.pollen() == null) {
+			NaturalCrossing.onRandomTick(level, pos, random);
+			return;
+		}
+		double chance = FitnessEffect.growthMultiplier(fitness.value())
+				* FlowerbedSoilBlock.growthMultiplier(level.getBlockState(pos.below())) / GardenRules.GROWTH_ONE_IN;
+		if (random.nextDouble() >= chance) return;
+		if (stage.isGrowing()) {
 			FlowerActions.grow(level, pos);
-		} else if (state.getValue(STAGE) == FlowerStage.BLOOM) {
+		} else if (stage == FlowerStage.BLOOM) {
 			FlowerActions.ripen(level, pos);
 		}
 	}
@@ -141,9 +166,12 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** 「咲き」の段でハサミを使うと切り花が取れる（設計書 5.1.1）。 */
+	/** 「咲き」の段でハサミを使うと切り花が取れる（設計書 5.1.1）。腐葉土を使うと、下の花壇の土にまく。 */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (stack.is(ModItems.MULCH)) {
+			return FlowerbedSoilBlock.spreadMulch(level, pos.below(), player, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+		}
 		if (!stack.is(Items.SHEARS) || state.getValue(STAGE) != FlowerStage.BLOOM) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel serverLevel) {
 			ItemStack cut = FlowerActions.cut(serverLevel, pos);
@@ -155,7 +183,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** 手で壊した時も、遺伝子はそのまま株（芽なら種）として落ちる。「種」の段なら、できていた種も落ちる。 */
+	/** 手で壊した時も、遺伝子はそのまま株（芽なら種）として落ちる。「種」の段なら、できていた種も落ちる。枯れた花は腐葉土。 */
 	@Override
 	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
 		BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
@@ -163,14 +191,16 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		if (be instanceof BreedFlowerBlockEntity flower) {
 			ItemStack drop = FlowerActions.itemFor(this, state, flower.genome());
 			if (!drop.isEmpty()) drops.add(drop);
-			if (state.getValue(STAGE) == FlowerStage.SEED) drops.addAll(FlowerActions.seedsOf(this, flower, params.getLevel()));
+			if (state.getValue(STAGE) == FlowerStage.SEED) {
+				drops.addAll(FlowerActions.seedsOf(this, flower, params.getLevel(), BlockPos.containing(params.getParameter(LootContextParams.ORIGIN))));
+			}
 		}
 		return drops;
 	}
 
 	@Override
 	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
-		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) {
+		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower && state.getValue(STAGE).isAlive()) {
 			ItemStack item = FlowerActions.itemFor(this, state.setValue(STAGE, FlowerStage.BUD), flower.genome());
 			if (!item.isEmpty()) return item;
 		}

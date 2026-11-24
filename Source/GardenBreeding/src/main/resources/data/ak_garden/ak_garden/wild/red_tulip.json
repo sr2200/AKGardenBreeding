@@ -1,0 +1,7 @@
+{
+  "blocks": ["minecraft:red_tulip"],
+  "strain": "tulip",
+  "genes": "RybD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

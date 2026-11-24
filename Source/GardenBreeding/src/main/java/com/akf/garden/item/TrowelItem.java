@@ -5,6 +5,7 @@ import com.akf.garden.block.FlowerActions;
 import com.akf.garden.breeding.Randoms;
 import com.akf.garden.breeding.WildFlowers;
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.strain.Strain;
 import net.minecraft.ChatFormatting;
@@ -45,17 +46,17 @@ public class TrowelItem extends Item {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		// どの花が株にできるかはデータパック（wild）で決まり、サーバーでだけ分かる
 		WildFlowers.Wild wild = WildFlowers.of(state.getBlock());
+		if (!(level instanceof ServerLevel serverLevel)) return state.is(BlockTags.FLOWERS) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		if (wild != null) {
-			if (level instanceof ServerLevel serverLevel) {
-				ItemStack item = digWild(serverLevel, pos, wild);
-				if (item.isEmpty()) return InteractionResult.FAIL;
-				finish(level, pos, player, item);
-			}
+			ItemStack item = digWild(serverLevel, pos, wild);
+			if (item.isEmpty()) return InteractionResult.FAIL;
+			finish(level, pos, player, item);
 			return InteractionResult.SUCCESS;
 		}
 		if (state.is(BlockTags.FLOWERS)) {
-			if (player != null && !level.isClientSide()) {
+			if (player != null) {
 				player.sendOverlayMessage(Component.translatable("message.ak_garden.not_a_strain").withStyle(ChatFormatting.YELLOW));
 			}
 			return InteractionResult.FAIL;
@@ -63,11 +64,12 @@ public class TrowelItem extends Item {
 		return InteractionResult.PASS;
 	}
 
-	/** 野生の花を掘って株にする（ブロックは消える）。 */
+	/** 野生の花を掘って株にする（ブロックは消える）。適応の遺伝子は、咲いていた所の環境に合わせる（設計書 4.2.3）。 */
 	public static ItemStack digWild(ServerLevel level, BlockPos pos, WildFlowers.Wild wild) {
 		Strain strain = wild.strainOrNull();
 		if (strain == null) return ItemStack.EMPTY;
-		GenomeData genome = WildFlowers.create(wild, Randoms.of(level.getRandom()));
+		GenomeData genome = WildFlowers.create(wild, EnvironmentReader.read(level, pos), EnvironmentReader.biomeId(level, pos),
+				Randoms.of(level.getRandom()));
 		ItemStack item = new ItemStack(strain.plant());
 		item.set(ModDataComponents.GENOME, genome);
 		level.removeBlock(pos, false);

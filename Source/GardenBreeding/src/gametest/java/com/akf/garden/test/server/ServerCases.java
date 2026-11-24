@@ -6,13 +6,19 @@ import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerSize;
 import com.akf.garden.block.FlowerStage;
+import com.akf.garden.block.FlowerbedSoilBlock;
+import com.akf.garden.breeding.NaturalCrossing;
+import com.akf.garden.breeding.Randoms;
 import com.akf.garden.breeding.WildFlowers;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.fitness.Adaptation;
+import com.akf.garden.core.fitness.Environment;
 import com.akf.garden.core.genome.GenomeNotation;
 import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
+import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.item.TrowelItem;
 import com.akf.garden.registry.ModBlocks;
 import com.akf.garden.registry.ModDataComponents;
@@ -65,6 +71,24 @@ public final class ServerCases {
 					Phenotype p = Phenotype.of(genome.genome());
 					check(p.hasRed() && p.hasYellow() && !p.hasBlue(), "wild orange tulip is not orange: " + genome.genome());
 					check(level.getBlockState(ground.above()).isAir(), "the wild tulip is still there");
+					check(!genome.lineage().isEmpty(), "a wild plant has no lineage");
+					Environment env = EnvironmentReader.read(level, ground.above());
+					for (Adaptation a : Adaptation.values()) {
+						check(Math.abs(genome.genome().sum(a.locus()) - env.need(a)) <= 1, a + " does not fit where it grew: " + genome.genome());
+					}
+				}),
+				new ServerCase("soil-changes-moisture", ServerCases::soilChangesMoisture),
+				new ServerCase("self-pollination-inbreeding", ServerCases::selfPollinationInbreeding),
+				new ServerCase("aging-withers-to-mulch", ServerCases::agingWithers),
+				new ServerCase("mulch-wears-off", ServerCases::mulchWearsOff),
+				new ServerCase("natural-crossing-plants-sprout", ServerCases::naturalCrossing),
+				new ServerCase("bloom-records-last-bloom", helper -> {
+					BlockPos pos = bloomingFlower(helper, new BlockPos(7, 1, 5), "RybD-SLlPn-000001");
+					GenomeData genome = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).genome();
+					check(genome.lastBloom() != null, "no last bloom");
+					check(genome.lastBloom().biome().equals(EnvironmentReader.biomeId(helper.getLevel(), pos)), "wrong biome " + genome.lastBloom());
+					check(genome.lastBloom().streak().visible() == 1, "streak " + genome.lastBloom().streak());
+					check(helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).fitness() >= 0, "fitness was not worked out");
 				}));
 	}
 
@@ -81,7 +105,7 @@ public final class ServerCases {
 		check(state.getValue(BreedFlowerBlock.PICOTEE), "not picotee");
 		GenomeData planted = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).genome();
 		check(planted.hasPlantId(), "planting did not give a plant id");
-		check(genome.equals(planted.withoutPlantId()), "block entity lost the genome");
+		check(genome.equals(planted.withPlantId(0L).withLastBloom(null)), "block entity lost the genome");
 
 		FlowerActions.grow(level, pos);
 		FlowerActions.grow(level, pos);
@@ -140,6 +164,85 @@ public final class ServerCases {
 		check(genome.equals(plant.get(ModDataComponents.GENOME)), "the cutting has another genome or plant id");
 		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "not back to sprout");
 		check(FlowerActions.graft(level, pos).isEmpty(), "a sprout could be grafted");
+	}
+
+	/** 湿った土は湿りを、砂の混じった土は乾きを上げる（設計書 4.5.1）。 */
+	private static void soilChangesMoisture(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos normal = helper.absolutePos(new BlockPos(1, 1, 5));
+		BlockPos moist = helper.absolutePos(new BlockPos(3, 1, 5));
+		BlockPos sandy = helper.absolutePos(new BlockPos(5, 1, 5));
+		level.setBlockAndUpdate(normal, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		level.setBlockAndUpdate(moist, ModBlocks.MOIST_FLOWERBED_SOIL.defaultBlockState());
+		level.setBlockAndUpdate(sandy, ModBlocks.SANDY_FLOWERBED_SOIL.defaultBlockState());
+		Environment n = EnvironmentReader.read(level, normal.above());
+		Environment m = EnvironmentReader.read(level, moist.above());
+		Environment s = EnvironmentReader.read(level, sandy.above());
+		check(m.wet() - m.dry() > n.wet() - n.dry(), "moist soil is not wetter: " + m + " vs " + n);
+		check(s.dry() - s.wet() > n.dry() - n.wet(), "sandy soil is not drier: " + s + " vs " + n);
+	}
+
+	/** 自家受粉の種は近交 50 で、家系は親と同じ（設計書 4.7）。 */
+	private static void selfPollinationInbreeding(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = bloomingFlower(helper, new BlockPos(7, 1, 1), "RybD-SLlPn-111111");
+		PollenData pollen = Objects.requireNonNull(FlowerActions.takePollen(level, pos), "no pollen");
+		check(FlowerActions.pollinate(level, pos, pollen) == FlowerActions.PollinateResult.OK, "could not self-pollinate");
+		check(FlowerActions.ripen(level, pos), "did not ripen");
+		List<ItemStack> seeds = FlowerActions.harvestSeeds(level, pos);
+		check(!seeds.isEmpty(), "no seeds");
+		for (ItemStack stack : seeds) {
+			GenomeData seed = Objects.requireNonNull(stack.get(ModDataComponents.GENOME), "seed without genome");
+			check(seed.inbreeding() == 50, "self-pollinated seed has inbreeding " + seed.inbreeding());
+			check(seed.lastBloom() == null, "a seed has a last bloom");
+			check(seed.landStreak() != null && seed.landStreak().visible() == 1, "land streak " + seed.landStreak());
+		}
+	}
+
+	/** 種を3回付けると枯れ、枯れた花を掘ると腐葉土になる（設計書 5.1.1）。 */
+	private static void agingWithers(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = bloomingFlower(helper, new BlockPos(1, 1, 7), "RybD-SLlPn-111111");
+		for (int round = 1; round <= 3; round++) {
+			PollenData pollen = Objects.requireNonNull(FlowerActions.takePollen(level, pos), "no pollen in round " + round);
+			check(FlowerActions.pollinate(level, pos, pollen) == FlowerActions.PollinateResult.OK, "could not pollinate in round " + round);
+			check(FlowerActions.ripen(level, pos), "did not ripen in round " + round);
+			FlowerActions.harvestSeeds(level, pos);
+		}
+		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.WITHERED, "not withered after 3 rounds");
+		check(FlowerActions.takePollen(level, pos) == null, "a withered flower gave pollen");
+		ItemStack dug = FlowerActions.dig(level, pos);
+		check(dug.is(ModItems.MULCH), "a withered flower gave " + dug);
+	}
+
+	/** 腐葉土をまくと、上の花が咲くたびに 1 減る。 */
+	private static void mulchWearsOff(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos soil = helper.absolutePos(new BlockPos(3, 1, 7));
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		check(FlowerbedSoilBlock.spreadMulch(level, soil, null, new ItemStack(ModItems.MULCH)), "could not spread mulch");
+		check(level.getBlockState(soil).getValue(FlowerbedSoilBlock.MULCH) == 3, "mulch " + level.getBlockState(soil).getValue(FlowerbedSoilBlock.MULCH));
+		check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")), FlowerStage.BUD, null),
+				"could not plant");
+		check(FlowerActions.grow(level, soil.above()), "did not bloom");
+		check(level.getBlockState(soil).getValue(FlowerbedSoilBlock.MULCH) == 2, "mulch was not used");
+	}
+
+	/** 咲いた花が2つと空いた花壇の土があると、自然な掛け合わせで芽が植わる（設計書 5.6）。ほかのケースの花と混ざらないよう、高い所に置く。 */
+	private static void naturalCrossing(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos mother = bloomingFlower(helper, new BlockPos(1, 5, 1), "RybD-SLlPn-000001");
+		bloomingFlower(helper, new BlockPos(2, 5, 1), "rybD-SLlPn-000001");
+		BlockPos empty = helper.absolutePos(new BlockPos(3, 5, 1));
+		level.setBlockAndUpdate(empty, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		boolean crossed = false;
+		for (int i = 0; i < 20 && !crossed; i++) crossed = NaturalCrossing.cross(level, mother, Randoms.of(level.getRandom()));
+		check(crossed, "natural crossing never planted a seed");
+		BlockState sprout = level.getBlockState(empty.above());
+		check(sprout.getBlock() == ModBlocks.TULIP && sprout.getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "no sprout: " + sprout);
+		GenomeData child = helper.getBlockEntity(empty.above(), BreedFlowerBlockEntity.class).genome();
+		check(child.visibleGeneration() == 1 && child.ancestors().mother() != null, "the sprout is not a child: " + child);
+		check(helper.getBlockEntity(mother, BreedFlowerBlockEntity.class).seedRounds() == 1, "the mother did not count a seed round");
 	}
 
 	private static BlockPos bloomingFlower(GameTestHelper helper, BlockPos relative, String genome) {

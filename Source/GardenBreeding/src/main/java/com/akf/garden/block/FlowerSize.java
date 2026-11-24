@@ -18,6 +18,14 @@ public enum FlowerSize implements StringRepresentable {
 		return name;
 	}
 
+	public Size size() {
+		return switch (this) {
+			case SMALL -> Size.SMALL;
+			case MEDIUM -> Size.MEDIUM;
+			case LARGE -> Size.LARGE;
+		};
+	}
+
 	public static FlowerSize of(Size size) {
 		return switch (size) {
 			case SMALL -> SMALL;

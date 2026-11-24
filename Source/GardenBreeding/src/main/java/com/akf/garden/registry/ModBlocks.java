@@ -3,6 +3,7 @@ package com.akf.garden.registry;
 import com.akf.garden.AkGarden;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.FlowerbedSoilBlock;
+import com.akf.garden.core.fitness.Environment;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -20,14 +21,21 @@ public final class ModBlocks {
 	public static final BreedFlowerBlock TULIP = registerBlock("tulip", new BreedFlowerBlock("tulip", flowerProperties("tulip")));
 
 	/** 花壇の土（設計書 5.1）。 */
-	public static final FlowerbedSoilBlock FLOWERBED_SOIL = register("flowerbed_soil",
-			new FlowerbedSoilBlock(BlockBehaviour.Properties.of()
-					.setId(blockKey("flowerbed_soil"))
-					.mapColor(MapColor.DIRT)
-					.strength(0.5f)
-					.sound(SoundType.ROOTED_DIRT)));
+	public static final FlowerbedSoilBlock FLOWERBED_SOIL = soil("flowerbed_soil", Environment.Soil.NORMAL, MapColor.DIRT);
+	/** 湿った土：湿りの環境の値が上がる（設計書 4.5.1）。 */
+	public static final FlowerbedSoilBlock MOIST_FLOWERBED_SOIL = soil("moist_flowerbed_soil", Environment.Soil.MOIST, MapColor.TERRACOTTA_BROWN);
+	/** 砂の混じった土：乾きの環境の値が上がる（設計書 4.5.1）。 */
+	public static final FlowerbedSoilBlock SANDY_FLOWERBED_SOIL = soil("sandy_flowerbed_soil", Environment.Soil.SANDY, MapColor.SAND);
 
 	private ModBlocks() {
+	}
+
+	private static FlowerbedSoilBlock soil(String name, Environment.Soil soil, MapColor color) {
+		return register(name, new FlowerbedSoilBlock(soil, BlockBehaviour.Properties.of()
+				.setId(blockKey(name))
+				.mapColor(color)
+				.strength(0.5f)
+				.sound(SoundType.ROOTED_DIRT)));
 	}
 
 	private static BlockBehaviour.Properties flowerProperties(String name) {

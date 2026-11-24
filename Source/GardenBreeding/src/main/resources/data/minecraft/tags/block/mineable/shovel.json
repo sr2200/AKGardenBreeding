@@ -1,5 +1,7 @@
 {
   "values": [
-    "ak_garden:flowerbed_soil"
+    "ak_garden:flowerbed_soil",
+    "ak_garden:moist_flowerbed_soil",
+    "ak_garden:sandy_flowerbed_soil"
   ]
 }

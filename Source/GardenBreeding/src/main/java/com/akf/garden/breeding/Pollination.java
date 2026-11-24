@@ -5,20 +5,30 @@ import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.fitness.FitnessEffect;
+import com.akf.garden.core.fitness.LandStreak;
 import com.akf.garden.core.genome.Genome;
 import com.akf.garden.core.inherit.Breeding;
-import com.akf.garden.core.inherit.CrossoverSettings;
 import com.akf.garden.core.inherit.MutationRates;
 import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
+import com.akf.garden.core.kinship.Kinship;
+import com.akf.garden.core.kinship.Lineage;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
- * 受粉で種を作る（設計書 4.3・4.4・5.5）。受粉の筆の裏の世代は 0 なので、父と母から1回ずつ掛け合わせる。
- * 交叉・突然変異の確率は既定の値（設定にするのは段階10）。種の数は母の適合度で決まる（適合度は段階4。それまでは「合う」の値）。
+ * 掛け合わせで種を作る（設計書 4.3〜4.7・5.5・5.6）。受粉の筆も自然な掛け合わせも、ここで種の遺伝子を作る。
+ * 裏の世代は 0（自然な掛け合わせの裏の世代は段階5）。
+ *
+ * <ul>
+ *   <li>種の数：母の適合度（設計書 4.5.3）から、近交で弱った分（設計書 4.7.2）を引く</li>
+ *   <li>変異の確率：母の適合度が低いと上がる（設計書 4.4.2）</li>
+ *   <li>近交：父と母の血の近さから出す（設計書 4.7.1）</li>
+ *   <li>家系：両親の半分ずつ（設計書 4.7.3）</li>
+ *   <li>土地の続き：母が {@code motherBiome} で咲いていた分を足す（設計書 4.5.5）</li>
+ * </ul>
  */
 public final class Pollination {
 	private Pollination() {
@@ -31,21 +41,33 @@ public final class Pollination {
 	 * @param father        父（花粉を出した花）
 	 * @param mother        母（花粉を受けた花）
 	 * @param motherFitness 母の適合度（0〜100）
+	 * @param motherBiome   母が咲いているバイオーム
 	 */
-	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, RandomGenerator random) {
-		int count = FitnessEffect.seedCount(motherFitness, random);
+	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
+										 RandomGenerator random) {
+		int count = FitnessEffect.seedCount(motherFitness, GardenRules.INBREEDING.seedPenalty(mother.inbreeding()), random);
+		List<GenomeData> out = new ArrayList<>(count);
+		if (count == 0) return out;
 		// 変わり咲きとして咲いた親からは、見た目に出た所の変異の印を外して渡す（設計書 4.4.1）
 		Genome fatherGenome = Phenotype.withoutExpressedMarks(father.genome());
 		Genome motherGenome = Phenotype.withoutExpressedMarks(mother.genome());
 		Ancestors ancestors = Ancestors.ofChild(ancestorOf(strain, father), father.ancestors(), ancestorOf(strain, mother), mother.ancestors());
 		int visible = Math.max(father.visibleGeneration(), mother.visibleGeneration()) + 1;
 		int total = Math.max(father.totalGeneration(), mother.totalGeneration()) + 1;
-		List<GenomeData> out = new ArrayList<>(count);
+		int inbreeding = Kinship.childInbreeding(kinship(father, mother), father.inbreeding(), mother.inbreeding());
+		Lineage lineage = Lineage.child(father.lineage(), mother.lineage());
+		LandStreak streak = LandStreak.bloomedIn(mother.landStreak(), motherBiome);
+		MutationRates rates = GardenRules.MUTATION.scaled(GardenRules.MUTATION_BOOST.multiplier(motherFitness, false));
 		for (int i = 0; i < count; i++) {
-			Genome child = Breeding.child(fatherGenome, motherGenome, CrossoverSettings.DEFAULT, MutationRates.DEFAULT, random);
-			out.add(new GenomeData(GenomeData.FORMAT, child, visible, total, 0L, ancestors));
+			Genome child = Breeding.child(fatherGenome, motherGenome, GardenRules.CROSSOVER, rates, random);
+			out.add(new GenomeData(GenomeData.FORMAT, child, visible, total, 0L, ancestors, inbreeding, lineage, streak, null));
 		}
 		return out;
+	}
+
+	/** 2株の血の近さ（0〜100、設計書 4.7.1）。 */
+	public static int kinship(GenomeData a, GenomeData b) {
+		return Kinship.of(a.relative(), b.relative());
 	}
 
 	/** 先祖の記録にする1株（株の番号・見た目のキー・変わり咲きか）。 */

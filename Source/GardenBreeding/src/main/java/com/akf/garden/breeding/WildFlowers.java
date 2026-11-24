@@ -1,85 +1,112 @@
 package com.akf.garden.breeding;
 
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.fitness.Environment;
 import com.akf.garden.core.genome.Genome;
 import com.akf.garden.core.genome.GenomeNotation;
 import com.akf.garden.core.genome.Haplotype;
-import com.akf.garden.core.genome.Locus;
+import com.akf.garden.core.genome.WildGenes;
+import com.akf.garden.core.kinship.Lineage;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
 
 /**
- * 野生の花（設計書 4.2.3）：どのバニラの花がどの系統になり、どんな遺伝子を持つか。
- * 段階2ではチューリップ形だけをコードに持つ。データパック {@code wild} への移し替えと、バイオームごとの適応の遺伝子は段階4。
+ * 野生の花（設計書 4.2.3・9章）：どのバニラの花がどの系統になり、どんな見た目の遺伝子を持つか。データパック
+ * {@code data/<名前空間>/ak_garden/wild/*.json} から読み（{@link com.akf.garden.data.GardenData}）、{@code /reload} で読み直す。
+ * 適応の遺伝子は、掘った所の環境に合わせて決める（{@link WildGenes}）。
  */
 public final class WildFlowers {
 	/**
-	 * @param strain 系統の名前
-	 * @param base   見た目どおりの1組（もう1組はここから、見た目を変えない弱い遺伝子を混ぜて作る）
+	 * 野生の花1種類。
+	 *
+	 * @param strain          系統の名前
+	 * @param base            見た目どおりの1組（適応の遺伝子は掘った所で決めるので、ここでは 0）
+	 * @param hardiness       丈夫さ（1組あたり 0〜3。既定 1）
+	 * @param hiddenRecessive 隠れた弱い遺伝子（見た目に出ない r・s・p など）を持つ確率（既定 0.35）
 	 */
-	public record Wild(String strain, Haplotype base) {
+	public record Wild(String strain, Haplotype base, int hardiness, double hiddenRecessive) {
 		public Strain strainOrNull() {
 			return ModStrains.byId(strain);
 		}
 	}
 
-	/** 隠れた弱い遺伝子（見た目に出ない r・s・p など）を持つ確率。 */
-	private static final double HIDDEN_RECESSIVE = 0.35;
+	/**
+	 * データパックの1ファイル。
+	 *
+	 * <pre>
+	 * { "blocks": ["minecraft:red_tulip"], "strain": "tulip", "genes": "RybD-SLlPn", "hardiness": 1, "hidden_recessive": 0.35 }
+	 * </pre>
+	 * {@code genes} は色の染色体と形の染色体（1組。{@link GenomeNotation} の書き方から適応の染色体を除いたもの）。
+	 */
+	public record Definition(List<Identifier> blocks, String strain, Haplotype genes, int hardiness, double hiddenRecessive) {
+		public static final Codec<Haplotype> APPEARANCE_CODEC = Codec.STRING.comapFlatMap(Definition::parseAppearance, Definition::formatAppearance);
 
-	private static final Map<Block, Wild> WILD = new LinkedHashMap<>();
+		public static final Codec<Definition> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.listOf().fieldOf("blocks").forGetter(Definition::blocks),
+				Codec.STRING.fieldOf("strain").forGetter(Definition::strain),
+				APPEARANCE_CODEC.fieldOf("genes").forGetter(Definition::genes),
+				Codec.intRange(0, 3).optionalFieldOf("hardiness", 1).forGetter(Definition::hardiness),
+				Codec.doubleRange(0, 1).optionalFieldOf("hidden_recessive", 0.35).forGetter(Definition::hiddenRecessive)
+		).apply(i, Definition::new));
 
-	static {
-		// 赤：赤の色素・濃い、橙：赤＋黄、白：色素なし、桃：赤・淡い。適応は段階4でバイオームから決める。
-		add(Blocks.RED_TULIP, "tulip", "RybD-SLlPn-111111");
-		add(Blocks.ORANGE_TULIP, "tulip", "RYbD-SLlPn-111111");
-		add(Blocks.WHITE_TULIP, "tulip", "rybD-SLlPn-111111");
-		add(Blocks.PINK_TULIP, "tulip", "Rybd-SLlPn-111111");
+		private static DataResult<Haplotype> parseAppearance(String text) {
+			try {
+				return DataResult.success(GenomeNotation.parseHaplotype(text.trim() + "-000000"));
+			} catch (IllegalArgumentException e) {
+				return DataResult.error(e::getMessage);
+			}
+		}
+
+		private static String formatAppearance(Haplotype h) {
+			String full = GenomeNotation.format(h);
+			return full.substring(0, full.lastIndexOf('-'));
+		}
+
+		public Wild toWild() {
+			return new Wild(strain, genes, hardiness, hiddenRecessive);
+		}
 	}
+
+	private static volatile Map<Block, Wild> wild = Map.of();
 
 	private WildFlowers() {
 	}
 
-	private static void add(Block block, String strain, String base) {
-		WILD.put(block, new Wild(strain, GenomeNotation.parseHaplotype(base)));
+	/** データパックを読んだあとに入れ替える。 */
+	public static void replace(Map<Block, Wild> loaded) {
+		wild = Collections.unmodifiableMap(new LinkedHashMap<>(loaded));
 	}
 
-	/** そのブロックが株にできる野生の花なら、その情報。できなければ {@code null}。 */
+	/** そのブロックが株にできる野生の花なら、その情報。できなければ {@code null}。サーバーでだけ分かる。 */
 	public static Wild of(Block block) {
-		return WILD.get(block);
+		return wild.get(block);
 	}
 
 	public static Map<Block, Wild> all() {
-		return java.util.Collections.unmodifiableMap(WILD);
+		return wild;
 	}
 
 	/**
-	 * 野生の花を掘った時の遺伝子。1組は見た目どおり、もう1組はところどころ弱い遺伝子に替える（見た目は変わらない。
-	 * 大きさだけは足し算なので、株ごとに少し違う）。これで「両親に無い色や形が孫で出る」ことがある。
+	 * 野生の花を掘った時の遺伝子（設計書 4.2.3）。見た目は1組が見た目どおり、もう1組はところどころ弱い遺伝子に替え、
+	 * 適応は掘った所の環境に合わせる。家系の印を新しく1つ付ける（もとのバイオームつき、設計書 4.7.3）。
 	 */
-	public static GenomeData create(Wild wild, RandomGenerator random) {
-		Haplotype base = wild.base();
-		Haplotype.Builder other = new Haplotype.Builder(base);
-		for (Locus locus : Locus.values()) {
-			if (locus == Locus.SIZE1 || locus == Locus.SIZE2) {
-				other.set(locus, random.nextBoolean() ? 1 : 0);
-			} else if (locus.kind() == com.akf.garden.core.genome.GeneKind.BINARY && locus != Locus.DEPTH
-					&& base.get(locus) == 1 && random.nextDouble() < HIDDEN_RECESSIVE) {
-				other.set(locus, 0);
-			}
-		}
-		Haplotype second = other.build();
-		Genome genome = random.nextBoolean() ? new Genome(base, second) : new Genome(second, base);
-		return GenomeData.of(genome);
-	}
-
-	/** 見た目どおりの純系（クリエイティブのタブ・確かめ用）。 */
-	public static GenomeData pure(Wild wild) {
-		return GenomeData.of(Genome.homozygous(wild.base()));
+	public static GenomeData create(Wild wild, Environment environment, String biome, RandomGenerator random) {
+		Genome genome = WildGenes.create(wild.base(), environment, wild.hardiness(), wild.hiddenRecessive(), random);
+		long lineageId;
+		do {
+			lineageId = random.nextLong();
+		} while (lineageId == 0L);
+		return GenomeData.of(genome).withLineage(Lineage.wild(lineageId, biome));
 	}
 }

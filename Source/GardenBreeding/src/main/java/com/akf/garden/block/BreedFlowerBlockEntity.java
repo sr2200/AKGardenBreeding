@@ -4,6 +4,9 @@ import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.fitness.Fitness;
+import com.akf.garden.core.fitness.FitnessClass;
+import com.akf.garden.core.fitness.FitnessEffect;
 import com.akf.garden.registry.ModBlockEntities;
 import net.fabricmc.fabric.api.blockgetter.v2.RenderDataBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -22,14 +25,22 @@ import net.minecraft.world.level.storage.ValueOutput;
 import java.util.UUID;
 
 /**
- * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）、受粉した時の父（{@code pollen}）を持つ。
- * 遺伝子は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色。
+ * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）、受粉した時の父（{@code pollen}）、
+ * 種を付けた回数（{@code seed_rounds}）、最後に出した適合度（{@code fitness}）を持つ。
+ * 遺伝子と適合度は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色。
  */
 public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlockEntity {
 	private GenomeData genome;
 	private UUID owner;
 	/** 受粉した時の父の情報（設計書 10章）。受粉していなければ {@code null}。 */
 	private PollenData pollen;
+	/** 種を付けた回数（株の老い、設計書 5.1.1）。 */
+	private int seedRounds;
+	/** 最後に出した適合度（0〜100）。まだ出していなければ {@code -1}。 */
+	private int fitness = -1;
+	/** 覚えている適合度（理由つき）と、出した時刻。保存しない（読み込んだあとは読み直す）。 */
+	private Fitness cachedFitness;
+	private long cachedAt;
 	/** 花びらの色（0xRRGGBB）。遺伝子が無い時は {@code -1}。 */
 	private int petalColor = -1;
 
@@ -49,11 +60,15 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 	public void setData(GenomeData genome, UUID owner) {
 		this.genome = genome;
 		this.owner = owner;
+		cachedFitness = null;
 		updateColor();
 		setChanged();
-		if (level != null && !level.isClientSide()) {
-			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-		}
+		sync();
+	}
+
+	/** 遺伝子だけを入れ替える（咲いた所の記録を足す時など）。 */
+	public void setGenome(GenomeData genome) {
+		setData(genome, owner);
 	}
 
 	public PollenData pollen() {
@@ -66,8 +81,53 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		setChanged();
 	}
 
+	public int seedRounds() {
+		return seedRounds;
+	}
+
+	public void setSeedRounds(int seedRounds) {
+		this.seedRounds = Math.max(0, seedRounds);
+		setChanged();
+	}
+
+	/** 最後に出した適合度。まだなら {@code -1}。 */
+	public int fitness() {
+		return fitness;
+	}
+
+	/** 覚えている適合度。{@code now} の時刻で古くなっていれば {@code null}。 */
+	public Fitness cachedFitness(long now, int maxAge) {
+		return cachedFitness != null && now - cachedAt < maxAge && now >= cachedAt ? cachedFitness : null;
+	}
+
+	/** 適合度を覚える。段（よく合う・合わないなど）が変わって色が変わる時だけ、クライアントに知らせる。 */
+	public void rememberFitness(Fitness value, long now) {
+		cachedFitness = value;
+		cachedAt = now;
+		boolean classChanged = fitness < 0 || FitnessClass.of(fitness) != value.fitnessClass();
+		if (fitness != value.value()) {
+			fitness = value.value();
+			setChanged();
+		}
+		if (classChanged) {
+			updateColor();
+			sync();
+		}
+	}
+
+	private void sync() {
+		if (level != null && !level.isClientSide()) {
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
 	private void updateColor() {
-		petalColor = genome == null ? -1 : ColorMap.DEFAULT.rgb(Phenotype.of(genome.genome()));
+		if (genome == null) {
+			petalColor = -1;
+			return;
+		}
+		int rgb = ColorMap.DEFAULT.rgb(Phenotype.of(genome.genome()));
+		petalColor = fitness < 0 ? rgb : FitnessEffect.tint(rgb, fitness);
 	}
 
 	@Override
@@ -81,6 +141,9 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		genome = input.read("genome", GenomeData.CODEC).orElse(null);
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
 		pollen = input.read("pollen", PollenData.CODEC).orElse(null);
+		seedRounds = input.getIntOr("seed_rounds", 0);
+		fitness = input.getIntOr("fitness", -1);
+		cachedFitness = null;
 		int before = petalColor;
 		updateColor();
 		// クライアントで遺伝子が届いた時：色が変わったら描き直す
@@ -95,6 +158,8 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		if (genome != null) output.store("genome", GenomeData.CODEC, genome);
 		if (owner != null) output.store("owner", UUIDUtil.CODEC, owner);
 		if (pollen != null) output.store("pollen", PollenData.CODEC, pollen);
+		if (seedRounds > 0) output.putInt("seed_rounds", seedRounds);
+		if (fitness >= 0) output.putInt("fitness", fitness);
 	}
 
 	@Override
