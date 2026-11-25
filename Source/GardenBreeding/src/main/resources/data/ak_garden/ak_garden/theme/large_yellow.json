@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.large_yellow",
+    "fallback": "A large yellow flower"
+  },
+  "goal": {
+    "color": "yellow",
+    "size": "large"
+  },
+  "difficulty": 1
+}

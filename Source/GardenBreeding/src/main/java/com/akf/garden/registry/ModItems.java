@@ -8,6 +8,7 @@ import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.item.GraftShearsItem;
 import com.akf.garden.item.MagnifierItem;
 import com.akf.garden.item.PollinatorBrushItem;
+import com.akf.garden.item.RibbonItem;
 import com.akf.garden.item.SeedPouchItem;
 import com.akf.garden.item.TrowelItem;
 import net.minecraft.core.Registry;
@@ -52,6 +53,12 @@ public final class ModItems {
 	public static final AlmanacItem ALMANAC = register("almanac", AlmanacItem::new, 1);
 	/** 虫めがね（設計書 6.3）。 */
 	public static final MagnifierItem MAGNIFIER = register("magnifier", MagnifierItem::new, 1);
+
+	/** 品評会のリボン（設計書 7.5）。 */
+	public static final RibbonItem GOLD_RIBBON = register("gold_ribbon", RibbonItem::new, 16);
+	public static final RibbonItem SILVER_RIBBON = register("silver_ribbon", RibbonItem::new, 16);
+	public static final RibbonItem BRONZE_RIBBON = register("bronze_ribbon", RibbonItem::new, 16);
+	public static final RibbonItem EFFORT_RIBBON = register("effort_ribbon", RibbonItem::new, 16);
 
 	private ModItems() {
 	}

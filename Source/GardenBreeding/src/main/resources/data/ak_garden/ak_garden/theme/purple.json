@@ -1,0 +1,10 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.purple",
+    "fallback": "A purple flower"
+  },
+  "goal": {
+    "color": "purple"
+  },
+  "difficulty": 2
+}

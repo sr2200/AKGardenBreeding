@@ -21,7 +21,7 @@ import java.util.Optional;
 
 /**
  * データパックの読み込み（設計書 9章）。サーバーの起動時と {@code /reload} で読む。
- * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。{@code wild}（野生の花）と {@code variety}（名前付き品種）。
+ * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。{@code wild}（野生の花）・{@code variety}（名前付き品種）・{@code theme}（品評会のお題）。
  */
 public final class GardenData {
 	private GardenData() {
@@ -30,6 +30,7 @@ public final class GardenData {
 	public static void init() {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("wild"), new Wild());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("variety"), new Variety());
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("theme"), new Theme());
 	}
 
 	/** 野生の花（{@code ak_garden/wild}）。同じブロックが2つのファイルにあれば、名前の順で後のファイルを使う。 */
@@ -76,6 +77,21 @@ public final class GardenData {
 			});
 			NamedVarieties.replace(list);
 			AkGarden.LOGGER.info("Loaded {} named varieties", list.size());
+		}
+	}
+
+	/** 品評会のお題（{@code ak_garden/theme}）。 */
+	private static final class Theme extends SimpleJsonResourceReloadListener<ShowThemes.Definition> {
+		Theme() {
+			super(ShowThemes.Definition.CODEC, FileToIdConverter.json(AkGarden.MOD_ID + "/theme"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, ShowThemes.Definition> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			List<ShowThemes.Theme> list = new ArrayList<>();
+			loaded.forEach((id, def) -> list.add(new ShowThemes.Theme(id, def.name(), def.goal(), def.biome().orElse(null), def.difficulty())));
+			ShowThemes.replace(list);
+			AkGarden.LOGGER.info("Loaded {} show themes", list.size());
 		}
 	}
 }

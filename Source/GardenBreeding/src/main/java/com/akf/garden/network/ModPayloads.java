@@ -14,6 +14,9 @@ public final class ModPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(VarietiesS2C.TYPE, VarietiesS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RegistryS2C.TYPE, RegistryS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AlmanacS2C.TYPE, AlmanacS2C.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShowInfoS2C.TYPE, ShowInfoS2C.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ShowActionC2S.TYPE, ShowActionC2S.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(ShowActionC2S.TYPE, (payload, context) -> payload.handle(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(GoalWriteC2S.TYPE, (payload, context) -> payload.handle(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(RegisterVarietyC2S.TYPE, (payload, context) -> payload.handle(context.player()));
 	}

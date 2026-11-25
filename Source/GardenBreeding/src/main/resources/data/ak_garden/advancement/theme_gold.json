@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:show_gold",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "theme_gold"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_garden:goal_tag"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.theme_gold.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.theme_gold.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 80
+  }
+}

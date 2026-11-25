@@ -1,0 +1,14 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.desert_orange",
+    "fallback": "An orange flower bloomed in the desert"
+  },
+  "goal": {
+    "color": "orange",
+    "strengthen": [
+      "heat"
+    ]
+  },
+  "difficulty": 3,
+  "biome": "minecraft:desert"
+}

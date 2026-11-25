@@ -4,6 +4,7 @@ import com.akf.garden.AkGarden;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.GoalData;
 import com.akf.garden.component.PollenData;
+import com.akf.garden.component.RibbonData;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.goal.Goal;
 import com.mojang.serialization.Codec;
@@ -37,6 +38,10 @@ public final class ModDataComponents {
 	/** 切り花の登録番号（登録品種の時だけ。設計書 4.8.1・5.2.1）。株・種は genome の中に持つ。 */
 	public static final DataComponentType<Integer> REGISTERED = register("registered",
 			DataComponentType.<Integer>builder().persistent(Codec.intRange(1, Integer.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
+	/** 品評会のリボン（設計書 7.5）。 */
+	public static final DataComponentType<RibbonData> RIBBON = register("ribbon",
+			DataComponentType.<RibbonData>builder().persistent(RibbonData.CODEC).networkSynchronized(RibbonData.STREAM_CODEC).build());
 
 	/** 目標の札に書いた目標（設計書 4.9）。 */
 	public static final DataComponentType<Goal> GOAL = register("goal",

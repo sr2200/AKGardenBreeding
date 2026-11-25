@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "_": "#minecraft:wooden_slabs",
+    "/": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "___",
+    " / ",
+    "PPP"
+  ],
+  "result": {
+    "id": "ak_garden:display_stand"
+  }
+}

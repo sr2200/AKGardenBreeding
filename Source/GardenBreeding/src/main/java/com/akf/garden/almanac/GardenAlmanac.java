@@ -55,6 +55,8 @@ public final class GardenAlmanac {
 	public static final String DESERT_TO_SNOW = "desert_to_snow";
 	public static final String NAMED = "named";
 	public static final String NAMED_ALL = "named_all";
+	public static final String SHOW_GOLD = "show_gold";
+	public static final String THEME_GOLD = "theme_gold";
 
 	/** 「砂漠の花を雪原で咲かせる」の家系とバイオーム（設計書 6.2）。 */
 	private static final String DESERT = "minecraft:desert";

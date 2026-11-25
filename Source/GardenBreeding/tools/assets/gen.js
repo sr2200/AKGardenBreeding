@@ -606,24 +606,25 @@ writeTexture('block', 'seed_shelf_top', noise('seed_shelf_top', 47, (x, y, r) =>
 const SIZES = {small: 0.7, medium: 0.85, large: 1.0};
 
 /** Two crossed planes (like minecraft:block/cross), scaled from the bottom middle; offset avoids z-fighting between layers. */
-function cross(texture, scale, offset, tinted) {
+function cross(texture, scale, offset, tinted, lift = 0) {
 	const half = 7.2 * scale;
-	const h = 16 * scale;
+	const h = 16 * scale + lift;
 	const face = tinted ? {uv: [0, 0, 16, 16], texture, tintindex: 0} : {uv: [0, 0, 16, 16], texture};
 	const rotation = {origin: [8, 8, 8], axis: 'y', angle: 45, rescale: true};
 	const r = (v) => Math.round(v * 1000) / 1000;
 	return [
-		{from: [r(8 - half), 0, r(8 + offset)], to: [r(8 + half), r(h), r(8 + offset)], rotation, shade_direction_override: 'up', faces: {north: face, south: face}},
-		{from: [r(8 + offset), 0, r(8 - half)], to: [r(8 + offset), r(h), r(8 + half)], rotation, shade_direction_override: 'up', faces: {west: face, east: face}},
+		{from: [r(8 - half), lift, r(8 + offset)], to: [r(8 + half), r(h), r(8 + offset)], rotation, shade_direction_override: 'up', faces: {north: face, south: face}},
+		{from: [r(8 + offset), lift, r(8 - half)], to: [r(8 + offset), r(h), r(8 + half)], rotation, shade_direction_override: 'up', faces: {west: face, east: face}},
 	];
 }
 
-function blockModel(name, particle, layers) {
+/** A model of crossed planes, one pair per layer. "lift" raises every layer (the flower shown on a display stand). */
+function blockModel(name, particle, layers, lift = 0) {
 	const textures = {particle};
 	const elements = [];
 	layers.forEach(([key, texture, scale, tinted], i) => {
 		textures[key] = texture;
-		elements.push(...cross('#' + key, scale, i * 0.02, tinted));
+		elements.push(...cross('#' + key, scale, i * 0.02, tinted, lift));
 	});
 	writeJson(`models/block/${name}.json`, {ambientocclusion: false, textures, elements});
 }
@@ -664,7 +665,18 @@ function flowerModels(strain, center) {
 		}
 	}
 	writeJson(`blockstates/${strain}.json`, {variants});
+	// The same bloom (medium) lifted onto a display stand (design 7.5).
+	for (const form of ['single', 'double']) {
+		for (const pattern of ['plain', 'picotee']) {
+			const layers = [['stem', T(`${strain}_stem`), SIZES.medium, false], ['petals', T(`${strain}_petals_${form}`), SIZES.medium, true]];
+			if (pattern === 'picotee') layers.push(['edge', T(`${strain}_picotee_${form}`), SIZES.medium, false]);
+			if (center) layers.push(['center', T(center), SIZES.medium, false]);
+			blockModel(`stand_${strain}_${form}_${pattern}`, T(`${strain}_petals_${form}`), layers, STAND_TOP);
+		}
+	}
 }
+/** Height of the display stand's top plate (the shown flower stands on it). */
+const STAND_TOP = 10;
 flowerModels('tulip', null);
 flowerModels('daisy', 'daisy_center');
 flowerModels('bell', null);
@@ -713,6 +725,89 @@ for (const [facing, y] of Object.entries(FACING_Y)) {
 writeJson('blockstates/seed_shelf.json', {variants: shelfVariants});
 writeJson('items/seed_shelf.json', {model: {type: 'minecraft:model', model: `${NS}:block/seed_shelf`}});
 
+// Display stand (design 7.5): a wooden pedestal, plus the shown flower as a multipart.
+function box(from, to, tex) {
+	const faces = {};
+	for (const d of ['down', 'up', 'north', 'south', 'west', 'east']) faces[d] = {texture: d === 'up' || d === 'down' ? '#top' : tex};
+	return {from, to, faces};
+}
+writeJson('models/block/display_stand.json', {
+	parent: 'minecraft:block/block',
+	textures: {side: 'minecraft:block/stripped_spruce_log', top: 'minecraft:block/spruce_planks', particle: 'minecraft:block/spruce_planks'},
+	elements: [box([3, 0, 3], [13, 2, 13], '#side'), box([6, 2, 6], [10, 8, 10], '#side'), box([4, 8, 4], [12, STAND_TOP, 12], '#side')],
+});
+const standParts = [{apply: {model: `${NS}:block/display_stand`}}];
+for (const strain of ['tulip', 'daisy', 'bell', 'rose']) {
+	for (const dbl of [false, true]) {
+		for (const pic of [false, true]) {
+			standParts.push({
+				when: {shown: strain, double: String(dbl), picotee: String(pic)},
+				apply: {model: `${NS}:block/stand_${strain}_${dbl ? 'double' : 'single'}_${pic ? 'picotee' : 'plain'}`},
+			});
+		}
+	}
+}
+writeJson('blockstates/display_stand.json', {multipart: standParts});
+writeJson('items/display_stand.json', {model: {type: 'minecraft:model', model: `${NS}:block/display_stand`}});
+
+// Show sign (design 7.5): a post with a board that faces the player who placed it.
+writeTexture('block', 'show_sign_front', art('show_sign_front', {
+	0: 'pppppppppppppppp',
+	1: 'pPPPPPPPPPPPPPPp',
+	2: 'pPPPPPrrrPPPPPPp',
+	3: 'pPPPPrYYYrPPPPPp',
+	4: 'pPPPPrYoYrPPPPPp',
+	5: 'pPPPPrYYYrPPPPPp',
+	6: 'pPPPPPrrrPPPPPPp',
+	7: 'pPPPPPrPrPPPPPPp',
+	8: 'pPPPPrPPPrPPPPPp',
+	9: 'pPPPPPPPPPPPPPPp',
+	10: 'pPkkkkPkkkkkPPPp',
+	11: 'pPPPPPPPPPPPPPPp',
+	12: 'pPkkkPkkkkPkkPPp',
+	13: 'pPPPPPPPPPPPPPPp',
+	14: 'pPPPPPPPPPPPPPPp',
+	15: 'pppppppppppppppp',
+}, {p: '6b4a2b', P: 'e8d8b0', r: 'c03030', Y: 'f5c518', o: 'c08a00', k: '7a6a58'}));
+writeJson('models/block/show_sign.json', {
+	parent: 'minecraft:block/block',
+	textures: {post: 'minecraft:block/stripped_spruce_log', front: T('show_sign_front'), edge: 'minecraft:block/spruce_planks',
+		particle: 'minecraft:block/spruce_planks'},
+	elements: [
+		{from: [7, 0, 7], to: [9, 8, 9], faces: {north: {texture: '#post'}, south: {texture: '#post'}, west: {texture: '#post'}, east: {texture: '#post'},
+			down: {texture: '#post'}, up: {texture: '#post'}}},
+		{from: [1, 8, 7.5], to: [15, 16, 8.5], faces: {
+			north: {uv: [0, 0, 16, 16], texture: '#front'}, south: {uv: [0, 0, 16, 16], texture: '#front'},
+			west: {texture: '#edge'}, east: {texture: '#edge'}, up: {texture: '#edge'}, down: {texture: '#edge'}}},
+	],
+});
+const signVariants = {};
+for (const [facing, y] of Object.entries(FACING_Y)) signVariants[`facing=${facing}`] = y === 0 ? {model: `${NS}:block/show_sign`} : {model: `${NS}:block/show_sign`, y};
+writeJson('blockstates/show_sign.json', {variants: signVariants});
+writeJson('items/show_sign.json', {model: {type: 'minecraft:model', model: `${NS}:block/show_sign`}});
+
+// Ribbons (design 7.5): a rosette with two tails, in the colour of the prize.
+const ribbonRows = {
+	1: '.....cCCCc......',
+	2: '....cCwwwCc.....',
+	3: '...cCwCCCwCc....',
+	4: '...CwCcccCwC....',
+	5: '...CwCcccCwC....',
+	6: '...cCwCCCwCc....',
+	7: '....cCwwwCc.....',
+	8: '.....cCCCc......',
+	9: '.....tT.Tt......',
+	10: '....tT...Tt.....',
+	11: '....tT...Tt.....',
+	12: '...tT.....Tt....',
+	13: '...tT.....Tt....',
+	14: '..tt.......tt...',
+};
+for (const [name, c, C, t, T2] of [['gold', 'c08a00', 'f5c518', 'b02828', 'e04848'], ['silver', '8a8a9a', 'd0d0e0', '2850b0', '4878e0'],
+	['bronze', '8a4a20', 'c47a3a', '2a7a3a', '48a858'], ['effort', '4a7aa8', '8ab8e0', '7a5aa8', 'a888d8']]) {
+	writeTexture('item', `${name}_ribbon`, art(`${name}_ribbon`, ribbonRows, {c, C, w: 'ffffff', t, T: T2}));
+}
+
 // ---- item models
 
 const FLOWER_TINT = [{type: `${NS}:flower_color`}];
@@ -733,6 +828,7 @@ for (const strain of ['daisy', 'bell', 'rose']) {
 	itemModel(`${strain}_seeds`, [`${NS}:item/${strain}_seeds`], false);
 }
 itemModel('sport_fertilizer', [`${NS}:item/sport_fertilizer`], false);
+for (const name of ['gold', 'silver', 'bronze', 'effort']) itemModel(`${name}_ribbon`, [`${NS}:item/${name}_ribbon`], false);
 itemModel('cut_flower', [T('tulip_petals_single'), T('tulip_stem')], true);
 itemModel('trowel', [`${NS}:item/trowel`], false);
 itemModel('graft_shears', [`${NS}:item/graft_shears`], false);

@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.deep_orange",
+    "fallback": "A deep orange flower"
+  },
+  "goal": {
+    "color": "orange",
+    "depth": "deep"
+  },
+  "difficulty": 1
+}

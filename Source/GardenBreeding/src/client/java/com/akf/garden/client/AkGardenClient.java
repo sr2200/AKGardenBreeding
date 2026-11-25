@@ -6,8 +6,10 @@ import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.network.AlmanacS2C;
 import com.akf.garden.network.RegistryS2C;
+import com.akf.garden.network.ShowInfoS2C;
 import com.akf.garden.network.SyncedRegistry;
 import com.akf.garden.network.VarietiesS2C;
+import com.akf.garden.registry.ModBlocks;
 import com.akf.garden.registry.ModMenus;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
@@ -29,6 +31,7 @@ public class AkGardenClient implements ClientModInitializer {
 		for (Strain strain : ModStrains.all()) {
 			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), strain.block());
 		}
+		BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.DISPLAY_STAND);
 		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("flower_color"), FlowerItemTint.CODEC);
 		BrushKinshipHint.init();
 		MenuScreens.register(ModMenus.BREEDING_BED, BreedingBedScreen::new);
@@ -39,6 +42,7 @@ public class AkGardenClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(RegistryS2C.TYPE, (payload, context) -> SyncedRegistry.replace(payload.entries()));
 		ClientPlayNetworking.registerGlobalReceiver(AlmanacS2C.TYPE, (payload, context) ->
 				context.client().gui.setScreen(new AlmanacScreen(payload.almanac())));
+		ClientPlayNetworking.registerGlobalReceiver(ShowInfoS2C.TYPE, (payload, context) -> context.client().gui.setScreen(new ShowScreen(payload)));
 
 		// 目標の札を使うと、クライアントで書く画面を開く（設計書 4.9）。サーバー側の使い方は何もしない。
 		UseItemCallback.EVENT.register((player, level, hand) -> {

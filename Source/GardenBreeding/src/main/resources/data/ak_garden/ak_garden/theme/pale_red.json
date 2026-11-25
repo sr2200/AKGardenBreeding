@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.pale_red",
+    "fallback": "A pale red (pink) flower"
+  },
+  "goal": {
+    "color": "red",
+    "depth": "pale"
+  },
+  "difficulty": 1
+}

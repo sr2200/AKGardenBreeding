@@ -1,6 +1,8 @@
 {
   "values": [
     "ak_garden:breeding_bed",
-    "ak_garden:seed_shelf"
+    "ak_garden:seed_shelf",
+    "ak_garden:display_stand",
+    "ak_garden:show_sign"
   ]
 }

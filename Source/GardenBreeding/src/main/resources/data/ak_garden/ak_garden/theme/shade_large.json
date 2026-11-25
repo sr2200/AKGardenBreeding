@@ -1,0 +1,13 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.shade_large",
+    "fallback": "A large flower that likes the shade"
+  },
+  "goal": {
+    "size": "large",
+    "strengthen": [
+      "shade"
+    ]
+  },
+  "difficulty": 2
+}

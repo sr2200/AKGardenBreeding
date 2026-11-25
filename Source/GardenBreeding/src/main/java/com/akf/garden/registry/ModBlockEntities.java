@@ -3,6 +3,8 @@ package com.akf.garden.registry;
 import com.akf.garden.AkGarden;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.BreedingBedBlockEntity;
+import com.akf.garden.block.DisplayStandBlockEntity;
+import com.akf.garden.block.ShowSignBlockEntity;
 import com.akf.garden.block.SeedShelfBlockEntity;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
@@ -22,6 +24,14 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<SeedShelfBlockEntity> SEED_SHELF = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("seed_shelf"),
 			FabricBlockEntityTypeBuilder.create(SeedShelfBlockEntity::new, ModBlocks.SEED_SHELF).build());
+
+	public static final BlockEntityType<DisplayStandBlockEntity> DISPLAY_STAND = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("display_stand"),
+			FabricBlockEntityTypeBuilder.create(DisplayStandBlockEntity::new, ModBlocks.DISPLAY_STAND).build());
+
+	public static final BlockEntityType<ShowSignBlockEntity> SHOW_SIGN = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("show_sign"),
+			FabricBlockEntityTypeBuilder.create(ShowSignBlockEntity::new, ModBlocks.SHOW_SIGN).build());
 
 	private ModBlockEntities() {
 	}

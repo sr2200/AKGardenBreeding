@@ -3,6 +3,8 @@ package com.akf.garden.registry;
 import com.akf.garden.AkGarden;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedingBedBlock;
+import com.akf.garden.block.DisplayStandBlock;
+import com.akf.garden.block.ShowSignBlock;
 import com.akf.garden.block.SeedShelfBlock;
 import com.akf.garden.block.FlowerbedSoilBlock;
 import com.akf.garden.core.fitness.Environment;
@@ -37,6 +39,12 @@ public final class ModBlocks {
 	public static final BreedingBedBlock BREEDING_BED = register("breeding_bed", new BreedingBedBlock(woodProperties("breeding_bed", MapColor.DIRT)));
 	/** 種の棚（設計書 5.1.4）。 */
 	public static final SeedShelfBlock SEED_SHELF = register("seed_shelf", new SeedShelfBlock(woodProperties("seed_shelf", MapColor.WOOD)));
+
+	/** 鉢植え台（設計書 7.5）。 */
+	public static final DisplayStandBlock DISPLAY_STAND = register("display_stand", new DisplayStandBlock(woodProperties("display_stand", MapColor.WOOD)
+			.noOcclusion().lightLevel(DisplayStandBlock::lightOf)));
+	/** 品評会の看板（設計書 7.5）。 */
+	public static final ShowSignBlock SHOW_SIGN = register("show_sign", new ShowSignBlock(woodProperties("show_sign", MapColor.WOOD).noOcclusion()));
 
 	private ModBlocks() {
 	}

@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.purple_picotee",
+    "fallback": "A purple flower with a picotee edge"
+  },
+  "goal": {
+    "color": "purple",
+    "pattern": "picotee"
+  },
+  "difficulty": 3
+}

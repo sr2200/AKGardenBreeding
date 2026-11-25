@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.small_green",
+    "fallback": "A small green flower"
+  },
+  "goal": {
+    "color": "green",
+    "size": "small"
+  },
+  "difficulty": 3
+}

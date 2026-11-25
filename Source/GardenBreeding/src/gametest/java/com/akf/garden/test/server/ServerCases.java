@@ -41,6 +41,13 @@ import com.akf.garden.core.appearance.VarietyCondition;
 import com.akf.garden.registry.ModStrains;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import com.akf.garden.block.DisplayStandBlock;
+import com.akf.garden.block.DisplayStandBlockEntity;
+import com.akf.garden.block.ShowSignBlockEntity;
+import com.akf.garden.data.ShowThemes;
+import com.akf.garden.show.GardenShow;
+import com.akf.garden.show.ShowJudge;
+import com.akf.garden.state.ShowState;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -133,7 +140,10 @@ public final class ServerCases {
 					check(moon != null && !moon.condition().isEmpty(), "moon_white has no condition");
 					check(!moon.condition().test(new VarietyCondition.Facts(false, false, false, false, false, "minecraft:plains")),
 							"moon_white matched by day");
-				}));
+				}),
+				new ServerCase("themes-loaded", helper -> check(!ShowThemes.all().isEmpty(), "no show themes")),
+				new ServerCase("display-stand-shows-plant", ServerCases::displayStandShowsPlant),
+				new ServerCase("show-entry-and-ribbon", ServerCases::showEntryAndRibbon));
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -448,6 +458,50 @@ public final class ServerCases {
 		FlowerActions.grow(level, soil.above());
 		check(level.getBlockState(soil.above()).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "not in bloom");
 		return soil.above();
+	}
+
+	/** 鉢植え台に株を置くと見た目がブロックステートに出て、取り出すと空に戻る（設計書 7.5）。 */
+	private static void displayStandShowsPlant(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(new BlockPos(2, 6, 2));
+		level.setBlockAndUpdate(pos, ModBlocks.DISPLAY_STAND.defaultBlockState());
+		DisplayStandBlock.place(level, pos, plant("RybD-sLlpn-000001"));
+		BlockState state = level.getBlockState(pos);
+		check(state.getValue(DisplayStandBlock.SHOWN) == DisplayStandBlock.Shown.TULIP, "shown " + state.getValue(DisplayStandBlock.SHOWN));
+		check(state.getValue(DisplayStandBlock.DOUBLE) && state.getValue(DisplayStandBlock.PICOTEE), "the stand does not show the look");
+		DisplayStandBlockEntity stand = helper.getBlockEntity(pos, DisplayStandBlockEntity.class);
+		check(stand.genome() != null, "the stand lost the plant");
+		check(ShowJudge.single(stand) > 0, "the single plant has no score");
+		DisplayStandBlock.place(level, pos, ItemStack.EMPTY);
+		check(level.getBlockState(pos).getValue(DisplayStandBlock.SHOWN) == DisplayStandBlock.Shown.NONE, "the stand is not empty");
+	}
+
+	/** 看板の持ち主が一株の部に申し込み、結果を出すとリボンをもらう（設計書 7.2・7.4）。 */
+	private static void showEntryAndRibbon(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos sign = helper.absolutePos(new BlockPos(4, 6, 4));
+		level.setBlockAndUpdate(sign, ModBlocks.SHOW_SIGN.defaultBlockState());
+		helper.getBlockEntity(sign, ShowSignBlockEntity.class).setOwner(player.getUUID());
+		GardenShow.registerSign(player, sign);
+		check(GardenShow.isActive(level, sign, player.getUUID()), "the sign is not active");
+		BlockPos standPos = helper.absolutePos(new BlockPos(5, 6, 4));
+		level.setBlockAndUpdate(standPos, ModBlocks.DISPLAY_STAND.defaultBlockState());
+		DisplayStandBlock.place(level, standPos, plant("RyBD-sLLpn-000001"));
+		player.teleportTo(sign.getX() + 0.5, sign.getY(), sign.getZ() + 1.5);
+		GardenShow.tick(level.getServer());
+		GardenShow.action(player, sign, "single", standPos);
+		ShowState state = ShowState.get(level.getServer());
+		ShowState.Entry entry = state.entry(player.getUUID(), "single");
+		check(entry != null && entry.score() > 0, "no single entry: " + state.entries());
+		int show = state.show();
+		GardenShow.judgeNow(level.getServer());
+		check(state.show() > show, "the show did not move on");
+		check(state.entry(player.getUUID(), "single") == null, "the entry is still there");
+		boolean ribbon = false;
+		for (ItemStack stack : player.getInventory()) ribbon |= stack.get(ModDataComponents.RIBBON) != null;
+		check(ribbon, "no ribbon was given");
+		check(!state.lastResults(player.getUUID()).isEmpty(), "no last results");
 	}
 
 	private static ItemStack plant(String genome) {

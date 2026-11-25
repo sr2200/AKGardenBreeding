@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.white_picotee",
+    "fallback": "A white flower with a picotee edge"
+  },
+  "goal": {
+    "color": "white",
+    "pattern": "picotee"
+  },
+  "difficulty": 2
+}

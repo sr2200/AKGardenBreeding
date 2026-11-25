@@ -11,6 +11,7 @@ import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
 import com.akf.garden.registry.ModMenus;
 import com.akf.garden.registry.ModStrains;
+import com.akf.garden.show.GardenShow;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.resources.Identifier;
@@ -34,6 +35,7 @@ public class AkGarden implements ModInitializer {
 		GardenData.init();
 		ModPayloads.init();
 		GardenAlmanac.init();
+		GardenShow.init();
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> GardenCommand.register(dispatcher));
 		LOGGER.info("AK Garden Breeding loaded");
 	}

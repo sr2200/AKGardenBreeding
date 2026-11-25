@@ -40,6 +40,8 @@ public final class ModCreativeTab {
 					output.accept(ModItems.GOAL_TAG);
 					output.accept(ModBlocks.BREEDING_BED);
 					output.accept(ModBlocks.SEED_SHELF);
+					output.accept(ModBlocks.DISPLAY_STAND);
+					output.accept(ModBlocks.SHOW_SIGN);
 					for (Strain strain : ModStrains.all()) {
 						for (String sample : strain.samples()) {
 							GenomeData genome = GenomeData.of(GenomeNotation.parseGenome(sample));

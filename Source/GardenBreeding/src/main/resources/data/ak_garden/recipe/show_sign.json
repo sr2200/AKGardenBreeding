@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "F": "#minecraft:small_flowers",
+    "/": "minecraft:stick"
+  },
+  "pattern": [
+    "PPP",
+    "PFP",
+    " / "
+  ],
+  "result": {
+    "id": "ak_garden:show_sign"
+  }
+}

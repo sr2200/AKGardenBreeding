@@ -1,0 +1,12 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.pale_yellow_double",
+    "fallback": "A pale yellow double flower"
+  },
+  "goal": {
+    "color": "yellow",
+    "depth": "pale",
+    "form": "double"
+  },
+  "difficulty": 2
+}

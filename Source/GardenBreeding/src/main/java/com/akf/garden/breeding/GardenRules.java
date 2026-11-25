@@ -47,6 +47,16 @@ public final class GardenRules {
 	/** 育種の苗床で、1世代に掛かる時間（ティック。既定 8000 ＝ ゲームの 1/3 日）。 */
 	public static final int BED_TICKS_PER_GENERATION = 8000;
 
+	// ---- 品評会（設計書 7章）
+	/** 品評会の間隔（ゲームの日。既定 7）。 */
+	public static final int SHOW_INTERVAL_DAYS = 7;
+	/** 庭の部で見る、看板からの横の半径（既定 8）。 */
+	public static final int SHOW_GARDEN_RADIUS = 8;
+	/** 庭の部で見る、看板からの上下（既定 3）。 */
+	public static final int SHOW_GARDEN_HEIGHT = 3;
+	/** 鉢植え台を出せる、看板からの距離（既定 8）。 */
+	public static final int SHOW_STAND_RANGE = 8;
+
 	// ---- 近い血
 	public static final InbreedingEffect INBREEDING = InbreedingEffect.DEFAULT;
 

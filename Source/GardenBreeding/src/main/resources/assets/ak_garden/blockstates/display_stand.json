@@ -1,0 +1,169 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ak_garden:block/display_stand"
+      }
+    },
+    {
+      "when": {
+        "shown": "tulip",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_tulip_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "tulip",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_tulip_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "tulip",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_tulip_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "tulip",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_tulip_double_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "daisy",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_daisy_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "daisy",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_daisy_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "daisy",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_daisy_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "daisy",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_daisy_double_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "bell",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_bell_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "bell",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_bell_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "bell",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_bell_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "bell",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_bell_double_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "rose",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_rose_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "rose",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_rose_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "rose",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_rose_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "rose",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_rose_double_picotee"
+      }
+    }
+  ]
+}

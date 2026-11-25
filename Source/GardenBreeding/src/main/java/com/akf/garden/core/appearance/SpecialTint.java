@@ -55,6 +55,11 @@ public final class SpecialTint {
 		return (z >>> 40) / (float) (1L << 24);
 	}
 
+	/** 色相（0〜1）。灰色は 0。 */
+	public static float hue(int rgb) {
+		return hsv(rgb)[0];
+	}
+
 	static float[] hsv(int rgb) {
 		float r = (rgb >> 16 & 0xFF) / 255f, g = (rgb >> 8 & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
 		float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));

@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.snowy_blue",
+    "fallback": "A blue flower bloomed on the snowy plains"
+  },
+  "goal": {
+    "color": "blue"
+  },
+  "difficulty": 3,
+  "biome": "minecraft:snowy_plains"
+}

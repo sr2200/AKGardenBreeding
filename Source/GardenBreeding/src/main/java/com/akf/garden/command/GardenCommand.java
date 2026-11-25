@@ -27,6 +27,9 @@ import com.akf.garden.item.FlowerText;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.state.RegistryState;
+import com.akf.garden.state.ShowState;
+import com.akf.garden.show.GardenShow;
+import com.akf.garden.data.ShowThemes;
 import com.akf.garden.strain.Strain;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -57,6 +60,7 @@ import net.minecraft.world.phys.HitResult;
  *   /akgarden bed finish                         見ている育種の苗床の世代を、すぐ最後まで進める
  *   /akgarden almanac fill|clear [プレイヤー]      図鑑を埋める・消す
  *   /akgarden registry list|remove &lt;登録番号&gt;     登録品種の一覧・名簿から消す
+ *   /akgarden show judge|info|theme &lt;お題&gt;        品評会の結果をすぐ出す・今の回を見る・お題を変える
  * </pre>
  */
 public final class GardenCommand {
@@ -98,7 +102,50 @@ public final class GardenCommand {
 								.executes(GardenCommand::registryList))
 						.then(Commands.literal("remove")
 								.then(Commands.argument("id", IntegerArgumentType.integer(1))
-										.executes(GardenCommand::registryRemove)))));
+										.executes(GardenCommand::registryRemove))))
+				.then(Commands.literal("show")
+						.then(Commands.literal("judge")
+								.executes(GardenCommand::showJudge))
+						.then(Commands.literal("info")
+								.executes(GardenCommand::showInfo))
+						.then(Commands.literal("theme")
+								.then(Commands.argument("theme", StringArgumentType.greedyString())
+										.suggests((c, b) -> SharedSuggestionProvider.suggest(ShowThemes.all().stream().map(t -> t.id().toString()), b))
+										.executes(GardenCommand::showTheme)))));
+	}
+
+	private static int showJudge(CommandContext<CommandSourceStack> c) {
+		GardenShow.judgeNow(c.getSource().getServer());
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.show.judged", ShowState.get(c.getSource().getServer()).show() + 1), true);
+		return 1;
+	}
+
+	private static int showInfo(CommandContext<CommandSourceStack> c) {
+		var server = c.getSource().getServer();
+		GardenShow.tick(server);
+		ShowState state = ShowState.get(server);
+		ShowThemes.Theme theme = GardenShow.currentTheme(server);
+		Component themeName = theme == null ? Component.translatable("show.ak_garden.no_theme") : theme.name();
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.show.info", state.show() + 1, themeName,
+				GardenShow.daysLeft(state.show(), GardenAlmanac.day(server)), state.entries().size()), false);
+		for (ShowState.Entry e : state.entries()) {
+			c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.show.entry", e.name(),
+					Component.translatable("show.ak_garden.division." + e.division()), e.score()), false);
+		}
+		return 1;
+	}
+
+	private static int showTheme(CommandContext<CommandSourceStack> c) {
+		String id = StringArgumentType.getString(c, "theme");
+		ShowThemes.Theme theme = ShowThemes.byId(id);
+		if (theme == null) {
+			c.getSource().sendFailure(Component.translatable("command.ak_garden.show.unknown_theme", id));
+			return 0;
+		}
+		GardenShow.tick(c.getSource().getServer());
+		ShowState.get(c.getSource().getServer()).setTheme(id);
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.show.theme_set", theme.name()), true);
+		return 1;
 	}
 
 	private static int almanac(CommandContext<CommandSourceStack> c, boolean fill, ServerPlayer target) {

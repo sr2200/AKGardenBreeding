@@ -1,0 +1,10 @@
+{
+  "name": {
+    "translate": "theme.ak_garden.double_any",
+    "fallback": "A double flower"
+  },
+  "goal": {
+    "form": "double"
+  },
+  "difficulty": 1
+}
