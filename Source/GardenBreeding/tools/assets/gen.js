@@ -381,8 +381,12 @@ for (const [strain, single, dbl, side] of [['daisy', daisySingle, daisyDouble, '
 const ITEM_PETALS = {tulip: tulipSingle, daisy: daisySingle, bell: bellSingle, rose: roseSingle};
 for (const [strain, pic] of Object.entries(ITEM_PETALS)) writeTexture('item', `${strain}_plant_petals`, pic);
 writeTexture('item', 'daisy_plant_center', daisyCenter);
-writeTexture('item', 'cut_flower_petals', tulipSingle);
-writeTexture('item', 'cut_flower_stem', tulipStem);
+// Cut flowers: each strain's single bloom on its own stem (the item model picks it by the strain of ak_garden:variety).
+const CUT = {tulip: [tulipSingle, tulipStem], daisy: [daisySingle, daisyStem], bell: [bellSingle, bellStem], rose: [roseSingle, roseStem]};
+for (const [strain, [petals, stem]] of Object.entries(CUT)) {
+	writeTexture('item', `cut_${strain}_petals`, petals);
+	writeTexture('item', `cut_${strain}_stem`, stem);
+}
 
 writeTexture('block', 'flowerbed_soil_top', noise('flowerbed_soil_top', 7, (x, y, r) => {
 	if (y % 4 === 3) return r < 0.5 ? '3b2716' : '442d1a';
@@ -861,7 +865,23 @@ for (const strain of ['daisy', 'bell', 'rose']) {
 }
 itemModel('sport_fertilizer', [`${NS}:item/sport_fertilizer`], false);
 for (const name of ['gold', 'silver', 'bronze', 'effort']) itemModel(`${name}_ribbon`, [`${NS}:item/${name}_ribbon`], false);
-itemModel('cut_flower', [`${NS}:item/cut_flower_petals`, `${NS}:item/cut_flower_stem`], true);
+// Cut flower: one item, a picture per strain chosen by "ak_garden:strain" (the strain of its variety key). Tulip when unknown.
+const cutModels = {};
+for (const strain of Object.keys(CUT)) {
+	const layers = [`${NS}:item/cut_${strain}_petals`];
+	if (strain === 'daisy') layers.push(`${NS}:item/daisy_plant_center`);
+	layers.push(`${NS}:item/cut_${strain}_stem`);
+	const textures = {};
+	layers.forEach((t, i) => (textures['layer' + i] = t));
+	writeJson(`models/item/cut_flower_${strain}.json`, {parent: 'minecraft:item/generated', textures});
+	cutModels[strain] = {type: 'minecraft:model', model: `${NS}:item/cut_flower_${strain}`, tints: FLOWER_TINT};
+}
+writeJson('items/cut_flower.json', {model: {
+	type: 'minecraft:select',
+	property: `${NS}:strain`,
+	cases: Object.entries(cutModels).filter(([s]) => s !== 'tulip').map(([s, model]) => ({when: s, model})),
+	fallback: cutModels.tulip,
+}});
 itemModel('trowel', [`${NS}:item/trowel`], false);
 itemModel('graft_shears', [`${NS}:item/graft_shears`], false);
 // The brush shows pollen on its tip while it holds some (ak_garden:pollen).

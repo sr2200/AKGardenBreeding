@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ak_garden:item/cut_daisy_petals",
+    "layer1": "ak_garden:item/daisy_plant_center",
+    "layer2": "ak_garden:item/cut_daisy_stem"
+  }
+}

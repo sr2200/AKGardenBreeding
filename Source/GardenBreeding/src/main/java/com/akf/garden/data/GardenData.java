@@ -21,16 +21,38 @@ import java.util.Optional;
 
 /**
  * データパックの読み込み（設計書 9章）。サーバーの起動時と {@code /reload} で読む。
- * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。{@code wild}（野生の花）・{@code variety}（名前付き品種）・{@code theme}（品評会のお題）。
+ * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。{@code strain}（系統ごとの決まり）・{@code wild}（野生の花）・{@code variety}（名前付き品種）・{@code theme}（品評会のお題）。
  */
 public final class GardenData {
 	private GardenData() {
 	}
 
 	public static void init() {
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("strain"), new Strain());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("wild"), new Wild());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("variety"), new Variety());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("theme"), new Theme());
+	}
+
+	/** 系統ごとの決まり（{@code ak_garden/strain}）。ファイルの名前が系統の名前。知らない系統は飛ばす。 */
+	private static final class Strain extends SimpleJsonResourceReloadListener<StrainRules.Definition> {
+		Strain() {
+			super(StrainRules.Definition.CODEC, FileToIdConverter.json(AkGarden.MOD_ID + "/strain"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, StrainRules.Definition> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			Map<String, StrainRules.Definition> rules = new LinkedHashMap<>();
+			loaded.keySet().stream().sorted().forEach(id -> {
+				if (ModStrains.byId(id.getPath()) == null) {
+					AkGarden.LOGGER.warn("Strain rules {}: unknown strain {}, skipped", id, id.getPath());
+					return;
+				}
+				rules.put(id.getPath(), loaded.get(id));
+			});
+			StrainRules.replace(rules);
+			AkGarden.LOGGER.info("Loaded rules of {} strains", rules.size());
+		}
 	}
 
 	/** 野生の花（{@code ak_garden/wild}）。同じブロックが2つのファイルにあれば、名前の順で後のファイルを使う。 */

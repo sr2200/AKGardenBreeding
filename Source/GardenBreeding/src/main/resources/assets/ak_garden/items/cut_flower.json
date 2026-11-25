@@ -1,11 +1,53 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "ak_garden:item/cut_flower",
-    "tints": [
+    "type": "minecraft:select",
+    "property": "ak_garden:strain",
+    "cases": [
       {
-        "type": "ak_garden:flower_color"
+        "when": "daisy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/cut_flower_daisy",
+          "tints": [
+            {
+              "type": "ak_garden:flower_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "bell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/cut_flower_bell",
+          "tints": [
+            {
+              "type": "ak_garden:flower_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "rose",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/cut_flower_rose",
+          "tints": [
+            {
+              "type": "ak_garden:flower_color"
+            }
+          ]
+        }
       }
-    ]
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "ak_garden:item/cut_flower_tulip",
+      "tints": [
+        {
+          "type": "ak_garden:flower_color"
+        }
+      ]
+    }
   }
 }

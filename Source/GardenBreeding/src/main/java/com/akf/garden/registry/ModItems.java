@@ -18,19 +18,20 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 import java.util.function.Function;
 
 public final class ModItems {
 	/** チューリップ形の株と種（設計書 5.2）。 */
-	public static final GenomeItem TULIP_PLANT = register("tulip_plant", p -> new GenomeItem(ModBlocks.TULIP, false, p), 64);
-	public static final GenomeItem TULIP_SEEDS = register("tulip_seeds", p -> new GenomeItem(ModBlocks.TULIP, true, p), 64);
-	public static final GenomeItem DAISY_PLANT = register("daisy_plant", p -> new GenomeItem(ModBlocks.DAISY, false, p), 64);
-	public static final GenomeItem DAISY_SEEDS = register("daisy_seeds", p -> new GenomeItem(ModBlocks.DAISY, true, p), 64);
-	public static final GenomeItem BELL_PLANT = register("bell_plant", p -> new GenomeItem(ModBlocks.BELL, false, p), 64);
-	public static final GenomeItem BELL_SEEDS = register("bell_seeds", p -> new GenomeItem(ModBlocks.BELL, true, p), 64);
-	public static final GenomeItem ROSE_PLANT = register("rose_plant", p -> new GenomeItem(ModBlocks.ROSE, false, p), 64);
-	public static final GenomeItem ROSE_SEEDS = register("rose_seeds", p -> new GenomeItem(ModBlocks.ROSE, true, p), 64);
+	public static final GenomeItem TULIP_PLANT = register("tulip_plant", p -> new GenomeItem(ModBlocks.TULIP, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem TULIP_SEEDS = register("tulip_seeds", p -> new GenomeItem(ModBlocks.TULIP, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	public static final GenomeItem DAISY_PLANT = register("daisy_plant", p -> new GenomeItem(ModBlocks.DAISY, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem DAISY_SEEDS = register("daisy_seeds", p -> new GenomeItem(ModBlocks.DAISY, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	public static final GenomeItem BELL_PLANT = register("bell_plant", p -> new GenomeItem(ModBlocks.BELL, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem BELL_SEEDS = register("bell_seeds", p -> new GenomeItem(ModBlocks.BELL, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	public static final GenomeItem ROSE_PLANT = register("rose_plant", p -> new GenomeItem(ModBlocks.ROSE, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem ROSE_SEEDS = register("rose_seeds", p -> new GenomeItem(ModBlocks.ROSE, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
 
 	public static final TrowelItem TROWEL = register("trowel", TrowelItem::new, 1);
 	/** 受粉の筆（設計書 5.5）。受粉させるたびに耐久が減る。 */
@@ -39,7 +40,7 @@ public final class ModItems {
 	public static final GraftShearsItem GRAFT_SHEARS = register("graft_shears", p -> new GraftShearsItem(p.durability(128)), 1);
 	public static final SeedPouchItem SEED_POUCH = register("seed_pouch",
 			p -> new SeedPouchItem(p.component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)), 1);
-	public static final CutFlowerItem CUT_FLOWER = register("cut_flower", CutFlowerItem::new, 64);
+	public static final CutFlowerItem CUT_FLOWER = register("cut_flower", p -> new CutFlowerItem(p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
 	/** 腐葉土（設計書 5.2）。花壇の土の材料・まく・苗床に入れる。 */
 	public static final Item MULCH = register("mulch", Item::new, 64);
 

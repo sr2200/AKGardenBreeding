@@ -1,0 +1,37 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "ak_garden:seed_pouch"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_seeds": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ak_garden:tulip_seeds",
+              "ak_garden:daisy_seeds",
+              "ak_garden:bell_seeds",
+              "ak_garden:rose_seeds"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_seeds"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "ak_garden:seed_pouch"
+    ]
+  }
+}

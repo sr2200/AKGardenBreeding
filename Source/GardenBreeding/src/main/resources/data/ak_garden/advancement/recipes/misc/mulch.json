@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "ak_garden:mulch"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_leaf_litter": {
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:leaf_litter"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_plant": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ak_garden:tulip_plant",
+              "ak_garden:daisy_plant",
+              "ak_garden:bell_plant",
+              "ak_garden:rose_plant"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_leaf_litter",
+      "has_plant"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "ak_garden:mulch"
+    ]
+  }
+}

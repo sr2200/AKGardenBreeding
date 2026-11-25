@@ -2,6 +2,7 @@ package com.akf.garden.client;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.client.mixin.ItemTintSourcesAccessor;
+import com.akf.garden.client.mixin.SelectItemModelPropertiesAccessor;
 import com.akf.garden.config.ConfigManager;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.GoalTagItem;
@@ -36,6 +37,7 @@ public class AkGardenClient implements ClientModInitializer {
 		}
 		BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.DISPLAY_STAND);
 		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("flower_color"), FlowerItemTint.CODEC);
+		SelectItemModelPropertiesAccessor.akGarden$idMapper().put(AkGarden.id("strain"), FlowerStrainProperty.TYPE);
 		BrushKinshipHint.init();
 		MenuScreens.register(ModMenus.BREEDING_BED, BreedingBedScreen::new);
 		MenuScreens.register(ModMenus.SEED_SHELF, SeedShelfScreen::new);

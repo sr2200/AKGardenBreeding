@@ -1,5 +1,6 @@
 package com.akf.garden.breeding;
 
+import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.fitness.Environment;
@@ -33,13 +34,15 @@ public final class FlowerFitness {
 	public static Fitness refresh(ServerLevel level, BlockPos pos, BreedFlowerBlockEntity flower) {
 		GenomeData genome = flower.genome();
 		if (genome == null) return new Fitness(FitnessEffect.NEUTRAL, List.of());
-		Fitness fitness = calculate(genome, EnvironmentReader.read(level, pos));
+		String strain = flower.getBlockState().getBlock() instanceof BreedFlowerBlock block ? block.strainId() : null;
+		Fitness fitness = calculate(strain, genome, EnvironmentReader.read(level, pos));
 		flower.rememberFitness(fitness, level.getGameTime());
 		return fitness;
 	}
 
-	public static Fitness calculate(GenomeData genome, Environment environment) {
-		return FitnessCalculator.calculate(genome.genome(), environment, genome.inbreeding(), GardenRules.FITNESS_WEIGHTS,
+	/** その系統の重み（データパック {@code strain}）で出す。 */
+	public static Fitness calculate(String strain, GenomeData genome, Environment environment) {
+		return FitnessCalculator.calculate(genome.genome(), environment, genome.inbreeding(), GardenRules.fitnessWeights(strain),
 				GardenRules.INBREEDING, Set.of());
 	}
 }

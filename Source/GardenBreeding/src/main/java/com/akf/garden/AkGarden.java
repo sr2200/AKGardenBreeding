@@ -1,11 +1,13 @@
 package com.akf.garden;
 
 import com.akf.garden.almanac.GardenAlmanac;
+import com.akf.garden.block.ComposterMulch;
 import com.akf.garden.command.GardenCommand;
 import com.akf.garden.config.ConfigManager;
 import com.akf.garden.config.ServerConfig;
 import com.akf.garden.data.GardenData;
 import com.akf.garden.network.ModPayloads;
+import com.akf.garden.recipe.CutFlowerDyeRecipe;
 import com.akf.garden.registry.ModBlockEntities;
 import com.akf.garden.registry.ModBlocks;
 import com.akf.garden.registry.ModCreativeTab;
@@ -16,6 +18,8 @@ import com.akf.garden.registry.ModStrains;
 import com.akf.garden.show.GardenShow;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +44,8 @@ public class AkGarden implements ModInitializer {
 		GardenAlmanac.init();
 		GardenShow.init();
 		ServerConfig.init();
+		ComposterMulch.init();
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("cut_flower_dye"), CutFlowerDyeRecipe.SERIALIZER);
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> GardenCommand.register(dispatcher));
 		LOGGER.info("AK Garden Breeding loaded");
 	}

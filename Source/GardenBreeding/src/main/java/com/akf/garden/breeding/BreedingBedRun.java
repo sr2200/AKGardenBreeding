@@ -96,7 +96,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 			genomes.add(Phenotype.withoutExpressedMarks(p.genome()));
 			visible = Math.max(visible, p.visibleGeneration());
 			total = Math.max(total, p.totalGeneration());
-			fitnessSum += FlowerFitness.calculate(p, environment).value();
+			fitnessSum += FlowerFitness.calculate(strain, p, environment).value();
 			LastBloom bloom = p.lastBloom();
 			if (bloom != null && bloom.biome().equals(biome) && bloom.streak().biome().equals(biome) && bloom.streak().visible() > streak.visible()) {
 				streak = bloom.streak();
@@ -105,7 +105,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 		int fitness = Math.round((float) fitnessSum / parents.size());
 		GenomeData template = new GenomeData(GenomeData.FORMAT, genomes.getFirst(), visible + 1, total + 1, 0L, ancestors, inbreeding,
 				Lineage.mix(lineages), streak, null, 0, 0);
-		List<Genome> population = HiddenGenerations.firstGeneration(genomes, GardenRules.HIDDEN.population(), GardenRules.CROSSOVER,
+		List<Genome> population = HiddenGenerations.firstGeneration(genomes, GardenRules.HIDDEN.population(), GardenRules.crossover(strain),
 				rates(fitness), random);
 		int target = GardenRules.BED_BASE_GENERATIONS + Math.max(1, Math.min(GardenRules.BED_MAX_MULCH, mulch));
 		List<GenomeData> registered = new ArrayList<>();
@@ -138,7 +138,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 	/** 裏の世代の点数：苗床の場所での適合度（札の「強めたい」は減点しない）× 目標への近さ ÷ 100（設計書 4.6.2・4.9）。 */
 	public ToIntFunction<Genome> score(Goal goal, Environment environment) {
 		Goal g = goal == null ? Goal.ANY : goal;
-		ToIntFunction<Genome> fit = Pollination.fitnessScore(environment, template.inbreeding(), g.strengthen());
+		ToIntFunction<Genome> fit = Pollination.fitnessScore(strain, environment, template.inbreeding(), g.strengthen());
 		if (g.isEmpty()) return fit;
 		return genome -> fit.applyAsInt(genome) * GoalDistance.closeness(g, genome, ColorMap.DEFAULT) / 100;
 	}
@@ -153,7 +153,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 		ToIntFunction<Genome> score = score(goal, environment);
 		List<Genome> pop = population;
 		MutationRates rates = rates(fitness);
-		for (int g = done; g < to; g++) pop = HiddenGenerations.next(pop, score, GardenRules.HIDDEN, GardenRules.CROSSOVER, rates, random);
+		for (int g = done; g < to; g++) pop = HiddenGenerations.next(pop, score, GardenRules.HIDDEN, GardenRules.crossover(strain), rates, random);
 		return new BreedingBedRun(strain, pop, to, target, started, template, fitness, registered);
 	}
 

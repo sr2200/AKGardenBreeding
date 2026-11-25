@@ -147,7 +147,15 @@ public final class ServerCases {
 				new ServerCase("show-entry-and-ribbon", ServerCases::showEntryAndRibbon),
 				new ServerCase("trade-data-parses", ServerCases::tradeDataParses),
 				new ServerCase("config-applies", ServerCases::configApplies),
-				new ServerCase("protect-others-flowers", ServerCases::protectOthersFlowers));
+				new ServerCase("protect-others-flowers", ServerCases::protectOthersFlowers),
+				new ServerCase("recipe-unlocks-load", ServerCases::recipeUnlocksLoad),
+				new ServerCase("cut-flower-to-dye", ServerCases::cutFlowerToDye),
+				new ServerCase("strain-rules-override", ServerCases::strainRulesOverride),
+				new ServerCase("plants-are-compostable", helper -> {
+					check(new ItemStack(com.akf.garden.registry.ModItems.TULIP_PLANT).has(net.minecraft.core.component.DataComponents.COMPOSTABLE), "plants");
+					check(new ItemStack(com.akf.garden.registry.ModItems.ROSE_SEEDS).has(net.minecraft.core.component.DataComponents.COMPOSTABLE), "seeds");
+					check(new ItemStack(com.akf.garden.registry.ModItems.CUT_FLOWER).has(net.minecraft.core.component.DataComponents.COMPOSTABLE), "cut flowers");
+				}));
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -570,6 +578,52 @@ public final class ServerCases {
 			check(FlowerActions.mayTouch(player, level, soil.above()), "the owner could not touch the flower");
 		} finally {
 			com.akf.garden.breeding.GardenRules.PROTECT_OTHERS = before;
+		}
+	}
+
+	/** レシピ解禁（tools/data/recipes.js）が読めている（設計書 5.3）。 */
+	private static void recipeUnlocksLoad(GameTestHelper helper) {
+		var advancements = helper.getLevel().getServer().getAdvancements();
+		for (String path : List.of("recipes/tools/trowel", "recipes/misc/almanac", "recipes/building_blocks/flowerbed_soil",
+				"recipes/decorations/breeding_bed", "recipes/decorations/show_sign")) {
+			check(advancements.get(com.akf.garden.AkGarden.id(path)) != null, "advancement " + path + " is not loaded");
+		}
+	}
+
+	/** 切り花 1 → いちばん近い色の染料 1（設計書 5.3.1）。 */
+	private static void cutFlowerToDye(GameTestHelper helper) {
+		Object[][] cases = {{"tulip/red/normal/single/medium/plain/none", "minecraft:red_dye"},
+				{"daisy/yellow/normal/single/medium/plain/none", "minecraft:yellow_dye"},
+				{"bell/white/normal/single/medium/plain/none", "minecraft:white_dye"},
+				{"rose/blue/normal/single/medium/plain/none", "minecraft:blue_dye"}};
+		var recipe = com.akf.garden.recipe.CutFlowerDyeRecipe.INSTANCE;
+		for (Object[] c : cases) {
+			ItemStack flower = new ItemStack(com.akf.garden.registry.ModItems.CUT_FLOWER);
+			flower.set(ModDataComponents.VARIETY, (String) c[0]);
+			var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 2, List.of(ItemStack.EMPTY, flower, ItemStack.EMPTY, ItemStack.EMPTY));
+			check(recipe.matches(input, helper.getLevel()), "does not match " + c[0]);
+			ItemStack dye = recipe.assemble(input);
+			check(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(dye.getItem()).toString().equals(c[1]), c[0] + " gave " + dye);
+		}
+		var two = net.minecraft.world.item.crafting.CraftingInput.of(1, 2, List.of(new ItemStack(com.akf.garden.registry.ModItems.CUT_FLOWER),
+				new ItemStack(com.akf.garden.registry.ModItems.CUT_FLOWER)));
+		check(!recipe.matches(two, helper.getLevel()), "two flowers matched");
+	}
+
+	/** データパック strain の上書きが、その系統にだけ効く（設計書 9.4）。最後に戻す。 */
+	private static void strainRulesOverride(GameTestHelper helper) {
+		var def = new com.akf.garden.data.StrainRules.Definition(java.util.Optional.of(0.9), java.util.Optional.empty(),
+				java.util.Optional.of(new com.akf.garden.data.StrainRules.WeightsOverride(java.util.Optional.of(70), java.util.Optional.empty(),
+						java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty())));
+		try {
+			com.akf.garden.data.StrainRules.replace(java.util.Map.of("rose", def));
+			check(com.akf.garden.breeding.GardenRules.crossover("rose").rate() == 0.9, "rose crossover");
+			check(com.akf.garden.breeding.GardenRules.crossover("tulip").rate() == com.akf.garden.breeding.GardenRules.CROSSOVER.rate(), "tulip changed");
+			check(com.akf.garden.breeding.GardenRules.fitnessWeights("rose").base() == 70, "rose weights");
+			check(com.akf.garden.breeding.GardenRules.fitnessWeights("rose").lack() == com.akf.garden.breeding.GardenRules.FITNESS_WEIGHTS.lack(),
+					"unset weights are not the configured ones");
+		} finally {
+			com.akf.garden.data.StrainRules.replace(java.util.Map.of());
 		}
 	}
 

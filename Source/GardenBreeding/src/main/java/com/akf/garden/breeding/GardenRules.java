@@ -11,6 +11,7 @@ import com.akf.garden.core.inherit.MutationBoost;
 import com.akf.garden.core.inherit.MutationRates;
 import com.akf.garden.core.kinship.InbreedingEffect;
 import com.akf.garden.core.show.Ribbon;
+import com.akf.garden.data.StrainRules;
 
 /**
  * 遊びの決まりの数（設計書 8.2）。値は設定ファイル {@code config/ak_garden.json} から {@link #apply} で移す
@@ -112,6 +113,16 @@ public final class GardenRules {
 	public static volatile int NATURAL_RANGE = 3;
 	/** 父を選ぶ時の、選ばれやすさの強さ。 */
 	public static volatile double NATURAL_SELECTION = FitnessSelection.DEFAULT_STRENGTH;
+
+	/** その系統の交叉の決まり（設定の値に、データパック {@code strain} の上書きを重ねたもの）。 */
+	public static CrossoverSettings crossover(String strain) {
+		return StrainRules.crossover(strain, CROSSOVER);
+	}
+
+	/** その系統の適合度の式の重み（設定の値に、データパック {@code strain} の上書きを重ねたもの）。 */
+	public static FitnessCalculator.Weights fitnessWeights(String strain) {
+		return StrainRules.weights(strain, FITNESS_WEIGHTS);
+	}
 
 	/** 設定の値を移す（範囲は {@link GardenConfig#clamp} で直してあるもの）。 */
 	public static void apply(GardenConfig config) {

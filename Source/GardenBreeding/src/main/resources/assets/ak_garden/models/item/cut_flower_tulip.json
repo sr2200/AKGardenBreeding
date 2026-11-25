@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ak_garden:item/cut_tulip_petals",
+    "layer1": "ak_garden:item/cut_tulip_stem"
+  }
+}

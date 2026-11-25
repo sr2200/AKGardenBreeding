@@ -84,12 +84,12 @@ public final class Pollination {
 		GenomeData template = new GenomeData(GenomeData.FORMAT, motherGenome, visible, total, 0L, ancestors, inbreeding, lineage, streak, null, 0, 0);
 		List<Genome> children;
 		if (hidden > 0 && environment != null) {
-			children = HiddenGenerations.run(List.of(fatherGenome, motherGenome), hidden, count, fitnessScore(environment, inbreeding, Set.of()),
-					GardenRules.HIDDEN, GardenRules.CROSSOVER, rates, random);
+			children = HiddenGenerations.run(List.of(fatherGenome, motherGenome), hidden, count, fitnessScore(strain, environment, inbreeding, Set.of()),
+					GardenRules.HIDDEN, GardenRules.crossover(strain), rates, random);
 		} else {
 			hidden = 0;
 			children = new ArrayList<>(count);
-			for (int i = 0; i < count; i++) children.add(Breeding.child(fatherGenome, motherGenome, GardenRules.CROSSOVER, rates, random));
+			for (int i = 0; i < count; i++) children.add(Breeding.child(fatherGenome, motherGenome, GardenRules.crossover(strain), rates, random));
 		}
 		List<GenomeData> parents = List.of(mother, father);
 		for (Genome child : children) {
@@ -99,8 +99,9 @@ public final class Pollination {
 	}
 
 	/** 裏の世代の点数：その環境での適合度（設計書 4.6.2）。近交は種のもの（裏の世代の中では数えない）。 */
-	public static ToIntFunction<Genome> fitnessScore(Environment environment, int inbreeding, Set<Adaptation> strengthened) {
-		return g -> FitnessCalculator.calculate(g, environment, inbreeding, GardenRules.FITNESS_WEIGHTS, GardenRules.INBREEDING, strengthened).value();
+	public static ToIntFunction<Genome> fitnessScore(String strain, Environment environment, int inbreeding, Set<Adaptation> strengthened) {
+		FitnessCalculator.Weights weights = GardenRules.fitnessWeights(strain);
+		return g -> FitnessCalculator.calculate(g, environment, inbreeding, weights, GardenRules.INBREEDING, strengthened).value();
 	}
 
 	/** 2株の血の近さ（0〜100、設計書 4.7.1）。 */

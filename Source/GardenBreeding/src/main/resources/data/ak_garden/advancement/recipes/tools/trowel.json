@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "ak_garden:trowel"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_iron_ingot": {
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:iron_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_flower": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#minecraft:flowers"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_iron_ingot",
+      "has_flower"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "ak_garden:trowel"
+    ]
+  }
+}
