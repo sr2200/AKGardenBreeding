@@ -1,0 +1,8 @@
+{
+  "key": "bell/yellow/*/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.golden_bell",
+    "fallback": "Golden Bell"
+  },
+  "order": 1150
+}

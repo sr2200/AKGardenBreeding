@@ -4,7 +4,10 @@ import com.akf.garden.AkGarden;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.core.appearance.Traits;
+import com.akf.garden.core.appearance.VarietyCondition;
+import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.core.appearance.Traits.Size;
 import com.akf.garden.core.appearance.Traits.Special;
 import com.akf.garden.core.appearance.VarietyKey;
@@ -86,6 +89,7 @@ public final class GardenAlmanac {
 		for (String flag : almanac.progress()) TRIGGER.trigger(player, flag, 1);
 		TRIGGER.trigger(player, GENERATION, almanac.longestGeneration());
 		TRIGGER.trigger(player, NAMED, almanac.named().size());
+		AlmanacRewards.check(player);
 	}
 
 	/** 図鑑の画面を開く：その人の図鑑を送る（名簿はつないだ時と変わった時に送ってある）。 */
@@ -153,7 +157,9 @@ public final class GardenAlmanac {
 			online.sendOverlayMessage(Component.translatable("message.ak_garden.almanac.new_variety", FlowerText.describe(key))
 					.withStyle(ChatFormatting.AQUA));
 		}
+		VarietyCondition.Facts facts = facts(level, pos);
 		for (NamedVarieties.Named named : NamedVarieties.matching(key)) {
+			if (!named.condition().test(facts)) continue;
 			if (almanac.addNamed(named.id().toString(), day) && online != null) {
 				online.sendSystemMessage(Component.translatable("message.ak_garden.almanac.new_named", named.name().copy().withStyle(ChatFormatting.GOLD))
 						.withStyle(ChatFormatting.YELLOW));
@@ -180,8 +186,19 @@ public final class GardenAlmanac {
 		if (online != null) {
 			TRIGGER.trigger(online, GENERATION, almanac.longestGeneration());
 			TRIGGER.trigger(online, NAMED, almanac.named().size());
+			AlmanacRewards.check(online);
 		}
 		state.setDirty();
+	}
+
+	/** 咲いた時の様子（特別な条件、設計書 4.4.3）。 */
+	public static VarietyCondition.Facts facts(ServerLevel level, BlockPos pos) {
+		boolean night = level.isDarkOutside();
+		boolean fullMoon = night && level.getMoonBrightness(pos) >= 1.0f;
+		boolean raining = level.isRaining() && level.canSeeSky(pos);
+		boolean snowy = level.getBiome(pos).value().coldEnoughToSnow(pos, level.getSeaLevel());
+		boolean greenhouse = EnvironmentReader.isGreenhouse(level, pos, GardenRules.GREENHOUSE_RANGE);
+		return new VarietyCondition.Facts(night, fullMoon, raining, snowy, greenhouse, EnvironmentReader.biomeId(level, pos));
 	}
 
 	private static void flag(PlayerAlmanac almanac, ServerPlayer online, String event) {

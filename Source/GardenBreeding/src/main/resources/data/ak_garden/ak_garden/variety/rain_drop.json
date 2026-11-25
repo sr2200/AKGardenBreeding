@@ -1,0 +1,11 @@
+{
+  "key": "bell/blue/*/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.rain_drop",
+    "fallback": "Raindrop"
+  },
+  "order": 1110,
+  "condition": {
+    "rain": true
+  }
+}

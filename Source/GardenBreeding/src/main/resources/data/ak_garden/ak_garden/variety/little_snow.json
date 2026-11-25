@@ -1,0 +1,8 @@
+{
+  "key": "daisy/white/pale/*/small/*/*",
+  "name": {
+    "translate": "variety.ak_garden.little_snow",
+    "fallback": "Little Snow"
+  },
+  "order": 1080
+}

@@ -1,0 +1,11 @@
+{
+  "key": "daisy/blue/deep/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.night_sky",
+    "fallback": "Night Sky"
+  },
+  "order": 1060,
+  "condition": {
+    "time": "night"
+  }
+}

@@ -45,7 +45,12 @@ public final class Pollination {
 	/** 裏の世代なし（受粉の筆）で種の遺伝子を作る。 */
 	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
 										 RandomGenerator random) {
-		return seeds(strain, father, mother, motherFitness, motherBiome, 0, null, random);
+		return seeds(strain, father, mother, motherFitness, motherBiome, 0, null, false, random);
+	}
+
+	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
+										 int hidden, Environment environment, RandomGenerator random) {
+		return seeds(strain, father, mother, motherFitness, motherBiome, hidden, environment, false, random);
 	}
 
 	/**
@@ -58,9 +63,10 @@ public final class Pollination {
 	 * @param motherBiome   母が咲いているバイオーム
 	 * @param hidden        裏で進める世代の数（0 なら1世代だけ）
 	 * @param environment   裏の世代で選ぶ時の環境（母の場所）。{@code hidden} が 0 なら使わない
+	 * @param fertilized    母の土に変わり咲きの肥料が効いているか（設計書 4.4.2）
 	 */
 	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
-										 int hidden, Environment environment, RandomGenerator random) {
+										 int hidden, Environment environment, boolean fertilized, RandomGenerator random) {
 		int count = FitnessEffect.seedCount(motherFitness, GardenRules.INBREEDING.seedPenalty(mother.inbreeding()), random);
 		List<GenomeData> out = new ArrayList<>(count);
 		if (count == 0) return out;
@@ -73,7 +79,7 @@ public final class Pollination {
 		int inbreeding = Kinship.childInbreeding(kinship(father, mother), father.inbreeding(), mother.inbreeding());
 		Lineage lineage = Lineage.child(father.lineage(), mother.lineage());
 		LandStreak streak = LandStreak.bloomedIn(mother.landStreak(), motherBiome);
-		MutationRates rates = GardenRules.MUTATION.scaled(GardenRules.MUTATION_BOOST.multiplier(motherFitness, false));
+		MutationRates rates = GardenRules.MUTATION.scaled(GardenRules.MUTATION_BOOST.multiplier(motherFitness, fertilized));
 		GenomeData template = new GenomeData(GenomeData.FORMAT, motherGenome, visible, total, 0L, ancestors, inbreeding, lineage, streak, null, 0, 0);
 		List<Genome> children;
 		if (hidden > 0 && environment != null) {

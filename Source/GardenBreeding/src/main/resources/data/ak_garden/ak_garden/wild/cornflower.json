@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:cornflower"
+  ],
+  "strain": "daisy",
+  "genes": "ryBD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

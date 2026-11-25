@@ -4,6 +4,7 @@ import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerStage;
+import com.akf.garden.block.FlowerbedSoilBlock;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.evolve.FitnessSelection;
 import com.akf.garden.core.fitness.Fitness;
@@ -54,7 +55,8 @@ public final class NaturalCrossing {
 		Candidate father = FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random);
 		Fitness motherFitness = FlowerFitness.of(level, pos, mother);
 		List<GenomeData> seeds = Pollination.seeds(block.strainId(), father.genome, mother.genome(), motherFitness.value(),
-				EnvironmentReader.biomeId(level, pos), GardenRules.NATURAL_HIDDEN_GENERATIONS, EnvironmentReader.read(level, pos), random);
+				EnvironmentReader.biomeId(level, pos), GardenRules.NATURAL_HIDDEN_GENERATIONS, EnvironmentReader.read(level, pos),
+				FlowerbedSoilBlock.isFertilized(level.getBlockState(pos.below())), random);
 		if (seeds.isEmpty()) return false;
 		shuffle(soils, random);
 		int planted = 0;
@@ -66,6 +68,7 @@ public final class NaturalCrossing {
 			}
 		}
 		if (planted == 0) return false;
+		FlowerbedSoilBlock.useFertilizer(level, pos.below());
 		FlowerActions.addSeedRound(level, pos);
 		return true;
 	}

@@ -1,0 +1,11 @@
+{
+  "key": "daisy/white/*/*/*/picotee/*",
+  "name": {
+    "translate": "variety.ak_garden.frost_lace",
+    "fallback": "Frost Lace"
+  },
+  "order": 1020,
+  "condition": {
+    "snowy": true
+  }
+}

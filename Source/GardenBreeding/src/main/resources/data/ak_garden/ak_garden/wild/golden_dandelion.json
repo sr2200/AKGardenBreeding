@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:golden_dandelion"
+  ],
+  "strain": "daisy",
+  "genes": "rYbD-SLLPn",
+  "hardiness": 2,
+  "hidden_recessive": 0.35
+}

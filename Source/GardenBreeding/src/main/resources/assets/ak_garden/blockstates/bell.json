@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "double=false,picotee=false,size=small,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=false,picotee=false,size=small,stage=bud": {
+      "model": "ak_garden:block/bell_bud_small"
+    },
+    "double=false,picotee=false,size=small,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_small_single_plain"
+    },
+    "double=false,picotee=false,size=small,stage=seed": {
+      "model": "ak_garden:block/bell_seed_small"
+    },
+    "double=false,picotee=false,size=small,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=false,picotee=true,size=small,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=false,picotee=true,size=small,stage=bud": {
+      "model": "ak_garden:block/bell_bud_small"
+    },
+    "double=false,picotee=true,size=small,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_small_single_picotee"
+    },
+    "double=false,picotee=true,size=small,stage=seed": {
+      "model": "ak_garden:block/bell_seed_small"
+    },
+    "double=false,picotee=true,size=small,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=true,picotee=false,size=small,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=true,picotee=false,size=small,stage=bud": {
+      "model": "ak_garden:block/bell_bud_small"
+    },
+    "double=true,picotee=false,size=small,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_small_double_plain"
+    },
+    "double=true,picotee=false,size=small,stage=seed": {
+      "model": "ak_garden:block/bell_seed_small"
+    },
+    "double=true,picotee=false,size=small,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=true,picotee=true,size=small,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=true,picotee=true,size=small,stage=bud": {
+      "model": "ak_garden:block/bell_bud_small"
+    },
+    "double=true,picotee=true,size=small,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_small_double_picotee"
+    },
+    "double=true,picotee=true,size=small,stage=seed": {
+      "model": "ak_garden:block/bell_seed_small"
+    },
+    "double=true,picotee=true,size=small,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=false,picotee=false,size=medium,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=false,picotee=false,size=medium,stage=bud": {
+      "model": "ak_garden:block/bell_bud_medium"
+    },
+    "double=false,picotee=false,size=medium,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_medium_single_plain"
+    },
+    "double=false,picotee=false,size=medium,stage=seed": {
+      "model": "ak_garden:block/bell_seed_medium"
+    },
+    "double=false,picotee=false,size=medium,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=false,picotee=true,size=medium,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=false,picotee=true,size=medium,stage=bud": {
+      "model": "ak_garden:block/bell_bud_medium"
+    },
+    "double=false,picotee=true,size=medium,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_medium_single_picotee"
+    },
+    "double=false,picotee=true,size=medium,stage=seed": {
+      "model": "ak_garden:block/bell_seed_medium"
+    },
+    "double=false,picotee=true,size=medium,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=true,picotee=false,size=medium,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=true,picotee=false,size=medium,stage=bud": {
+      "model": "ak_garden:block/bell_bud_medium"
+    },
+    "double=true,picotee=false,size=medium,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_medium_double_plain"
+    },
+    "double=true,picotee=false,size=medium,stage=seed": {
+      "model": "ak_garden:block/bell_seed_medium"
+    },
+    "double=true,picotee=false,size=medium,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=true,picotee=true,size=medium,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=true,picotee=true,size=medium,stage=bud": {
+      "model": "ak_garden:block/bell_bud_medium"
+    },
+    "double=true,picotee=true,size=medium,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_medium_double_picotee"
+    },
+    "double=true,picotee=true,size=medium,stage=seed": {
+      "model": "ak_garden:block/bell_seed_medium"
+    },
+    "double=true,picotee=true,size=medium,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=false,picotee=false,size=large,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=false,picotee=false,size=large,stage=bud": {
+      "model": "ak_garden:block/bell_bud_large"
+    },
+    "double=false,picotee=false,size=large,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_large_single_plain"
+    },
+    "double=false,picotee=false,size=large,stage=seed": {
+      "model": "ak_garden:block/bell_seed_large"
+    },
+    "double=false,picotee=false,size=large,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=false,picotee=true,size=large,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=false,picotee=true,size=large,stage=bud": {
+      "model": "ak_garden:block/bell_bud_large"
+    },
+    "double=false,picotee=true,size=large,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_large_single_picotee"
+    },
+    "double=false,picotee=true,size=large,stage=seed": {
+      "model": "ak_garden:block/bell_seed_large"
+    },
+    "double=false,picotee=true,size=large,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=true,picotee=false,size=large,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=true,picotee=false,size=large,stage=bud": {
+      "model": "ak_garden:block/bell_bud_large"
+    },
+    "double=true,picotee=false,size=large,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_large_double_plain"
+    },
+    "double=true,picotee=false,size=large,stage=seed": {
+      "model": "ak_garden:block/bell_seed_large"
+    },
+    "double=true,picotee=false,size=large,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    },
+    "double=true,picotee=true,size=large,stage=sprout": {
+      "model": "ak_garden:block/tulip_sprout"
+    },
+    "double=true,picotee=true,size=large,stage=bud": {
+      "model": "ak_garden:block/bell_bud_large"
+    },
+    "double=true,picotee=true,size=large,stage=bloom": {
+      "model": "ak_garden:block/bell_bloom_large_double_picotee"
+    },
+    "double=true,picotee=true,size=large,stage=seed": {
+      "model": "ak_garden:block/bell_seed_large"
+    },
+    "double=true,picotee=true,size=large,stage=withered": {
+      "model": "ak_garden:block/tulip_withered"
+    }
+  }
+}

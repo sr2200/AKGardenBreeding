@@ -57,6 +57,10 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	public static final EnumProperty<FlowerSize> SIZE = EnumProperty.create("size", FlowerSize.class);
 	public static final BooleanProperty DOUBLE = BooleanProperty.create("double");
 	public static final BooleanProperty PICOTEE = BooleanProperty.create("picotee");
+	/** 光る花びら（Lu）を持つか（設計書 5.4）。明るさだけに使い、モデルは選ばない。 */
+	public static final BooleanProperty GLOW = BooleanProperty.create("glow");
+	/** 光る花びらの明るさ。 */
+	public static final int GLOW_LIGHT = 7;
 
 	private static final VoxelShape SPROUT_SHAPE = Block.box(5, 0, 5, 11, 6, 11);
 	private static final VoxelShape BUD_SHAPE = Block.box(5, 0, 5, 11, 11, 11);
@@ -68,7 +72,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		super(properties);
 		this.strainId = strainId;
 		registerDefaultState(defaultBlockState().setValue(STAGE, FlowerStage.BUD).setValue(SIZE, FlowerSize.MEDIUM)
-				.setValue(DOUBLE, false).setValue(PICOTEE, false));
+				.setValue(DOUBLE, false).setValue(PICOTEE, false).setValue(GLOW, false));
 	}
 
 	public String strainId() {
@@ -81,14 +85,21 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(STAGE, SIZE, DOUBLE, PICOTEE);
+		builder.add(STAGE, SIZE, DOUBLE, PICOTEE, GLOW);
 	}
 
 	/** その遺伝子と段の時のブロックステート。 */
 	public BlockState stateFor(GenomeData genome, FlowerStage stage) {
 		Phenotype p = Phenotype.of(genome.genome());
 		return defaultBlockState().setValue(STAGE, stage).setValue(SIZE, FlowerSize.of(p.size()))
-				.setValue(DOUBLE, p.form() == Form.DOUBLE).setValue(PICOTEE, p.pattern() == Pattern.PICOTEE);
+				.setValue(DOUBLE, p.form() == Form.DOUBLE).setValue(PICOTEE, p.pattern() == Pattern.PICOTEE).setValue(GLOW, p.special().glow());
+	}
+
+	/** 明るさ：光る花びらの花は「咲き」と「種」の段で光る。 */
+	public static int lightOf(BlockState state) {
+		if (!state.getValue(GLOW)) return 0;
+		FlowerStage stage = state.getValue(STAGE);
+		return stage == FlowerStage.BLOOM || stage == FlowerStage.SEED ? GLOW_LIGHT : 0;
 	}
 
 	@Override
@@ -181,6 +192,9 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		if (stack.is(ModItems.MULCH)) {
 			return FlowerbedSoilBlock.spreadMulch(level, pos.below(), player, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+		}
+		if (stack.is(ModItems.SPORT_FERTILIZER)) {
+			return FlowerbedSoilBlock.spreadFertilizer(level, pos.below(), player, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 		if (!stack.is(Items.SHEARS) || state.getValue(STAGE) != FlowerStage.BLOOM) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel serverLevel) {

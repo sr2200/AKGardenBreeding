@@ -1,0 +1,8 @@
+{
+  "key": "bell/*/*/*/*/picotee/*",
+  "name": {
+    "translate": "variety.ak_garden.lace_bell",
+    "fallback": "Lace Bell"
+  },
+  "order": 1160
+}

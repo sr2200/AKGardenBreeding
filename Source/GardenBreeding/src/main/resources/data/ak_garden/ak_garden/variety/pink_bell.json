@@ -1,0 +1,8 @@
+{
+  "key": "bell/red/pale/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.pink_bell",
+    "fallback": "Pink Bell"
+  },
+  "order": 1140
+}

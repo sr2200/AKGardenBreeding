@@ -1,5 +1,6 @@
 package com.akf.garden.data;
 
+import com.akf.garden.core.appearance.VarietyCondition;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.appearance.VarietyPattern;
 import com.mojang.serialization.Codec;
@@ -15,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 名前付き品種（設計書 4.8・9.2）。データパック {@code data/<名前空間>/ak_garden/variety/*.json} からサーバーが読み、
@@ -27,19 +29,37 @@ public final class NamedVarieties {
 	 * @param id      ID（ファイルの場所）
 	 * @param pattern 見た目の型
 	 * @param name    名前
-	 * @param order   図鑑に並べる順
+	 * @param order     図鑑に並べる順
+	 * @param condition 特別な条件（設計書 4.4.3。無ければ {@link VarietyCondition#NONE}）
 	 */
-	public record Named(Identifier id, VarietyPattern pattern, Component name, int order) {
+	public record Named(Identifier id, VarietyPattern pattern, Component name, int order, VarietyCondition condition) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, Named> STREAM_CODEC = StreamCodec.composite(
 				Identifier.STREAM_CODEC, Named::id,
 				ByteBufCodecs.STRING_UTF8.map(VarietyPattern::parse, VarietyPattern::toString), Named::pattern,
 				ComponentSerialization.STREAM_CODEC, Named::name,
 				ByteBufCodecs.VAR_INT, Named::order,
+				ByteBufCodecs.fromCodec(CONDITION_CODEC), Named::condition,
 				Named::new);
+
+		public Named {
+			if (condition == null) condition = VarietyCondition.NONE;
+		}
 	}
 
+	/** 特別な条件の保存の形（設計書 9.2）。 */
+	public static final Codec<VarietyCondition> CONDITION_CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.STRING.validate(s -> s.equals("night") || s.equals("day") ? DataResult.success(s) : DataResult.error(() -> "time must be night or day"))
+					.optionalFieldOf("time").forGetter(c -> Optional.ofNullable(c.time())),
+			Codec.BOOL.optionalFieldOf("full_moon", false).forGetter(VarietyCondition::fullMoon),
+			Codec.BOOL.optionalFieldOf("rain", false).forGetter(VarietyCondition::rain),
+			Codec.BOOL.optionalFieldOf("snowy", false).forGetter(VarietyCondition::snowy),
+			Codec.BOOL.optionalFieldOf("greenhouse", false).forGetter(VarietyCondition::greenhouse),
+			Codec.STRING.optionalFieldOf("biome").forGetter(c -> Optional.ofNullable(c.biome()))
+	).apply(i, (time, moon, rain, snowy, greenhouse, biome) -> new VarietyCondition(time.orElse(null), moon, rain, snowy, greenhouse,
+			biome.orElse(null))));
+
 	/** データパックの1ファイル。 */
-	public record Definition(VarietyPattern key, Component name, int order) {
+	public record Definition(VarietyPattern key, Component name, int order, VarietyCondition condition) {
 		public static final Codec<VarietyPattern> PATTERN_CODEC = Codec.STRING.comapFlatMap(s -> {
 			VarietyPattern p = VarietyPattern.parse(s);
 			return p != null ? DataResult.success(p) : DataResult.error(() -> "Bad variety key: " + s);
@@ -48,7 +68,8 @@ public final class NamedVarieties {
 		public static final Codec<Definition> CODEC = RecordCodecBuilder.create(i -> i.group(
 				PATTERN_CODEC.fieldOf("key").forGetter(Definition::key),
 				ComponentSerialization.CODEC.fieldOf("name").forGetter(Definition::name),
-				Codec.INT.optionalFieldOf("order", 1000).forGetter(Definition::order)
+				Codec.INT.optionalFieldOf("order", 1000).forGetter(Definition::order),
+				CONDITION_CODEC.optionalFieldOf("condition", VarietyCondition.NONE).forGetter(Definition::condition)
 		).apply(i, Definition::new));
 	}
 

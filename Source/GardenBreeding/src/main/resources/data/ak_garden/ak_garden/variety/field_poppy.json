@@ -1,0 +1,8 @@
+{
+  "key": "rose/red/*/single/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.field_poppy",
+    "fallback": "Field Poppy"
+  },
+  "order": 1240
+}

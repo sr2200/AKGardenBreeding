@@ -1,0 +1,8 @@
+{
+  "key": "bell/white/*/single/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.lily_bell",
+    "fallback": "Lily Bell"
+  },
+  "order": 1090
+}

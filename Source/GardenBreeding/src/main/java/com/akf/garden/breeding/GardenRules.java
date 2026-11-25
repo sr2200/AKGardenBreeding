@@ -57,6 +57,8 @@ public final class GardenRules {
 	public static final int SEED_ROUNDS = 3;
 	/** 腐葉土をまいた花壇の土で、育つ速さに掛ける倍率。 */
 	public static final double MULCH_GROWTH = 1.25;
+	/** 変わり咲きの肥料を1回まくと、何回種ができるまで効くか（設計書 4.4.2）。 */
+	public static final int FERTILIZER_USES = 3;
 	/** 腐葉土を1回まくと、何回咲くまで効くか。 */
 	public static final int MULCH_BLOOMS = 3;
 

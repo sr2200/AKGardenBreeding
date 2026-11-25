@@ -1,0 +1,8 @@
+{
+  "key": "daisy/purple/pale/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.wisteria_daisy",
+    "fallback": "Wisteria Daisy"
+  },
+  "order": 1070
+}

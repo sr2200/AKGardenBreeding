@@ -13,7 +13,7 @@ public final class ModBlockEntities {
 	/** 品種の花（全部の系統で1つの種類）。系統を足したら、ここにブロックを足す。 */
 	public static final BlockEntityType<BreedFlowerBlockEntity> BREED_FLOWER = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("breed_flower"),
-			FabricBlockEntityTypeBuilder.create(BreedFlowerBlockEntity::new, ModBlocks.TULIP).build());
+			FabricBlockEntityTypeBuilder.create(BreedFlowerBlockEntity::new, ModBlocks.TULIP, ModBlocks.DAISY, ModBlocks.BELL, ModBlocks.ROSE).build());
 
 	public static final BlockEntityType<BreedingBedBlockEntity> BREEDING_BED = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("breeding_bed"),

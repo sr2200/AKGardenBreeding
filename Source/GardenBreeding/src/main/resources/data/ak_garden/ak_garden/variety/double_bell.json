@@ -1,0 +1,8 @@
+{
+  "key": "bell/*/*/double/large/*/*",
+  "name": {
+    "translate": "variety.ak_garden.double_bell",
+    "fallback": "Double Bell"
+  },
+  "order": 1130
+}

@@ -1,0 +1,11 @@
+{
+  "key": "rose/red/pale/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.cherry_storm",
+    "fallback": "Cherry Storm"
+  },
+  "order": 1190,
+  "condition": {
+    "biome": "minecraft:cherry_grove"
+  }
+}

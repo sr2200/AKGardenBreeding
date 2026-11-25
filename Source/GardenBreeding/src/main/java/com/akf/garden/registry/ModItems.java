@@ -24,6 +24,12 @@ public final class ModItems {
 	/** チューリップ形の株と種（設計書 5.2）。 */
 	public static final GenomeItem TULIP_PLANT = register("tulip_plant", p -> new GenomeItem(ModBlocks.TULIP, false, p), 64);
 	public static final GenomeItem TULIP_SEEDS = register("tulip_seeds", p -> new GenomeItem(ModBlocks.TULIP, true, p), 64);
+	public static final GenomeItem DAISY_PLANT = register("daisy_plant", p -> new GenomeItem(ModBlocks.DAISY, false, p), 64);
+	public static final GenomeItem DAISY_SEEDS = register("daisy_seeds", p -> new GenomeItem(ModBlocks.DAISY, true, p), 64);
+	public static final GenomeItem BELL_PLANT = register("bell_plant", p -> new GenomeItem(ModBlocks.BELL, false, p), 64);
+	public static final GenomeItem BELL_SEEDS = register("bell_seeds", p -> new GenomeItem(ModBlocks.BELL, true, p), 64);
+	public static final GenomeItem ROSE_PLANT = register("rose_plant", p -> new GenomeItem(ModBlocks.ROSE, false, p), 64);
+	public static final GenomeItem ROSE_SEEDS = register("rose_seeds", p -> new GenomeItem(ModBlocks.ROSE, true, p), 64);
 
 	public static final TrowelItem TROWEL = register("trowel", TrowelItem::new, 1);
 	/** 受粉の筆（設計書 5.5）。受粉させるたびに耐久が減る。 */
@@ -35,6 +41,9 @@ public final class ModItems {
 	public static final CutFlowerItem CUT_FLOWER = register("cut_flower", CutFlowerItem::new, 64);
 	/** 腐葉土（設計書 5.2）。花壇の土の材料・まく・苗床に入れる。 */
 	public static final Item MULCH = register("mulch", Item::new, 64);
+
+	/** 変わり咲きの肥料（設計書 4.4.2）。 */
+	public static final Item SPORT_FERTILIZER = register("sport_fertilizer", Item::new, 64);
 
 	/** 目標の札（設計書 4.9）。 */
 	public static final GoalTagItem GOAL_TAG = register("goal_tag", GoalTagItem::new, 16);

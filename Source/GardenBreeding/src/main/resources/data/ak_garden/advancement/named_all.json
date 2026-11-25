@@ -1,5 +1,5 @@
 {
-  "parent": "ak_garden:named_10",
+  "parent": "ak_garden:named_25",
   "criteria": {
     "done": {
       "trigger": "ak_garden:garden_event",

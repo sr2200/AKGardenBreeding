@@ -1,0 +1,12 @@
+{
+  "key": "bell/white/pale/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.moon_white",
+    "fallback": "Moon White"
+  },
+  "order": 1100,
+  "condition": {
+    "time": "night",
+    "full_moon": true
+  }
+}

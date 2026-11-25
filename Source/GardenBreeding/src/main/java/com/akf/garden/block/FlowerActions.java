@@ -202,7 +202,9 @@ public final class FlowerActions {
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof BreedFlowerBlock block) || state.getValue(BreedFlowerBlock.STAGE) != FlowerStage.SEED) return List.of();
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return List.of();
+		boolean fertilized = FlowerbedSoilBlock.isFertilized(level.getBlockState(pos.below()));
 		List<ItemStack> seeds = seedsOf(block, flower, level, pos);
+		if (fertilized && flower.pollen() != null) FlowerbedSoilBlock.useFertilizer(level, pos.below());
 		flower.setPollen(null);
 		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, FlowerStage.BLOOM), Block.UPDATE_CLIENTS);
 		addSeedRound(level, pos);
@@ -215,8 +217,9 @@ public final class FlowerActions {
 		if (strain == null || flower.genome() == null || flower.pollen() == null) return List.of();
 		int fitness = FlowerFitness.of(level, pos, flower).value();
 		List<ItemStack> out = new ArrayList<>();
+		boolean fertilized = FlowerbedSoilBlock.isFertilized(level.getBlockState(pos.below()));
 		for (GenomeData seed : Pollination.seeds(block.strainId(), flower.pollen().father(), flower.genome(),
-				fitness, EnvironmentReader.biomeId(level, pos), Randoms.of(level.getRandom()))) {
+				fitness, EnvironmentReader.biomeId(level, pos), 0, null, fertilized, Randoms.of(level.getRandom()))) {
 			ItemStack stack = new ItemStack(strain.seeds());
 			stack.set(ModDataComponents.GENOME, seed);
 			merge(out, stack);

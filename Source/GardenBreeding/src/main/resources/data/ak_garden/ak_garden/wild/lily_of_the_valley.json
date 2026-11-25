@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:lily_of_the_valley"
+  ],
+  "strain": "bell",
+  "genes": "rybD-SllPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:blue_orchid"
+  ],
+  "strain": "bell",
+  "genes": "ryBD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

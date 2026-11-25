@@ -1,0 +1,8 @@
+{
+  "key": "daisy/white/*/single/*/plain/*",
+  "name": {
+    "translate": "variety.ak_garden.daisy_white",
+    "fallback": "Marguerite"
+  },
+  "order": 1010
+}

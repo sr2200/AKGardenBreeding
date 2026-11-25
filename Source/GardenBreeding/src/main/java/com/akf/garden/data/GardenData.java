@@ -72,7 +72,7 @@ public final class GardenData {
 					AkGarden.LOGGER.warn("Named variety {}: unknown strain {}, skipped", id, def.key().strain());
 					return;
 				}
-				list.add(new NamedVarieties.Named(id, def.key(), def.name(), def.order()));
+				list.add(new NamedVarieties.Named(id, def.key(), def.name(), def.order(), def.condition()));
 			});
 			NamedVarieties.replace(list);
 			AkGarden.LOGGER.info("Loaded {} named varieties", list.size());

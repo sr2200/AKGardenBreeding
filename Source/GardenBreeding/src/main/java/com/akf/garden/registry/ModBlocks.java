@@ -20,7 +20,11 @@ import net.minecraft.world.level.material.PushReaction;
 
 public final class ModBlocks {
 	/** 品種の花：チューリップ形（設計書 4.2.3）。アイテムは株・種（{@link ModItems}）。 */
-	public static final BreedFlowerBlock TULIP = registerBlock("tulip", new BreedFlowerBlock("tulip", flowerProperties("tulip")));
+	public static final BreedFlowerBlock TULIP = flower("tulip");
+	/** ひなぎく形・つりがね形・バラ形（設計書 4.2.3。段階7）。 */
+	public static final BreedFlowerBlock DAISY = flower("daisy");
+	public static final BreedFlowerBlock BELL = flower("bell");
+	public static final BreedFlowerBlock ROSE = flower("rose");
 
 	/** 花壇の土（設計書 5.1）。 */
 	public static final FlowerbedSoilBlock FLOWERBED_SOIL = soil("flowerbed_soil", Environment.Soil.NORMAL, MapColor.DIRT);
@@ -54,6 +58,11 @@ public final class ModBlocks {
 				.ignitedByLava();
 	}
 
+	private static BreedFlowerBlock flower(String strain) {
+		return registerBlock(strain, new BreedFlowerBlock(strain, flowerProperties(strain)));
+	}
+
+	/** 光る花びら（Lu）の花は、咲いている間だけ光る（設計書 5.4）。 */
 	private static BlockBehaviour.Properties flowerProperties(String name) {
 		return BlockBehaviour.Properties.of()
 				.setId(blockKey(name))
@@ -62,6 +71,7 @@ public final class ModBlocks {
 				.instabreak()
 				.sound(SoundType.GRASS)
 				.pushReaction(PushReaction.POPPED)
+				.lightLevel(BreedFlowerBlock::lightOf)
 				.noLootTable();
 	}
 

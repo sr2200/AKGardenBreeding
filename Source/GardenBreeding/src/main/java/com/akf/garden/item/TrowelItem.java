@@ -20,7 +20,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.item.context.UseOnContext;
 
 /**
@@ -64,15 +68,22 @@ public class TrowelItem extends Item {
 		return InteractionResult.PASS;
 	}
 
-	/** 野生の花を掘って株にする（ブロックは消える）。適応の遺伝子は、咲いていた所の環境に合わせる（設計書 4.2.3）。 */
+	/**
+	 * 野生の花を掘って株にする（ブロックは消える）。適応の遺伝子は、咲いていた所の環境に合わせる（設計書 4.2.3）。
+	 * 背の高い花（2ブロック）は、上と下のどちらを掘っても両方が消えて株が1つ取れ、環境は下の場所で読む。
+	 */
 	public static ItemStack digWild(ServerLevel level, BlockPos pos, WildFlowers.Wild wild) {
 		Strain strain = wild.strainOrNull();
 		if (strain == null) return ItemStack.EMPTY;
-		GenomeData genome = WildFlowers.create(wild, EnvironmentReader.read(level, pos), EnvironmentReader.biomeId(level, pos),
+		BlockState state = level.getBlockState(pos);
+		boolean tall = state.hasProperty(DoublePlantBlock.HALF);
+		BlockPos base = tall && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+		GenomeData genome = WildFlowers.create(wild, EnvironmentReader.read(level, base), EnvironmentReader.biomeId(level, base),
 				Randoms.of(level.getRandom()));
 		ItemStack item = new ItemStack(strain.plant());
 		item.set(ModDataComponents.GENOME, genome);
-		level.removeBlock(pos, false);
+		if (tall) level.setBlock(base.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+		level.setBlock(base, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
 		return item;
 	}
 
@@ -81,7 +92,7 @@ public class TrowelItem extends Item {
 		if (player != null) {
 			FlowerActions.give(player, item, level, pos);
 		} else {
-			net.minecraft.world.level.block.Block.popResource(level, pos, item);
+			Block.popResource(level, pos, item);
 		}
 	}
 }

@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:allium"
+  ],
+  "strain": "bell",
+  "genes": "RyBD-SLLPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

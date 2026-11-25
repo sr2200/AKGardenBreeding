@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bone_meal",
+    "minecraft:bone_meal",
+    "ak_garden:mulch",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "ak_garden:sport_fertilizer",
+    "count": 2
+  }
+}

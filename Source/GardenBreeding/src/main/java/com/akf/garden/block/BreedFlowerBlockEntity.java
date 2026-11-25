@@ -4,6 +4,7 @@ import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.appearance.SpecialTint;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessClass;
 import com.akf.garden.core.fitness.FitnessEffect;
@@ -126,7 +127,8 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 			petalColor = -1;
 			return;
 		}
-		int rgb = ColorMap.DEFAULT.rgb(Phenotype.of(genome.genome()));
+		Phenotype look = Phenotype.of(genome.genome());
+		int rgb = SpecialTint.apply(ColorMap.DEFAULT.rgb(look), look.special(), SpecialTint.shiftOf(worldPosition.asLong()));
 		petalColor = fitness < 0 ? rgb : FitnessEffect.tint(rgb, fitness);
 	}
 

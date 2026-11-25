@@ -1,0 +1,32 @@
+{
+  "parent": "ak_garden:named_10",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "named",
+        "min": 25
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.named_25.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.named_25.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 60
+  }
+}

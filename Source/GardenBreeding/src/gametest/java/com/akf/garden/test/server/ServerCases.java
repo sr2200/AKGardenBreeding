@@ -37,6 +37,10 @@ import com.akf.garden.state.PlayerAlmanac;
 import com.akf.garden.state.RegistryState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import com.akf.garden.core.appearance.VarietyCondition;
+import com.akf.garden.registry.ModStrains;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -115,7 +119,21 @@ public final class ServerCases {
 					check(NamedVarieties.byId(AkGarden.id("sunset_double")) != null, "sunset_double is not loaded: " + NamedVarieties.all().size());
 				}),
 				new ServerCase("bloom-goes-into-almanac", ServerCases::bloomGoesIntoAlmanac),
-				new ServerCase("register-variety", ServerCases::registerVariety));
+				new ServerCase("register-variety", ServerCases::registerVariety),
+				new ServerCase("four-strains-wild", ServerCases::fourStrainsWild),
+				new ServerCase("tall-flower-digs-whole", ServerCases::tallFlowerDigsWhole),
+				new ServerCase("fertilizer-wears-off", ServerCases::fertilizerWearsOff),
+				new ServerCase("glow-flower-lights", helper -> {
+					BlockPos pos = bloomingFlowerOf(helper, ModBlocks.ROSE, new BlockPos(6, 3, 6), "RybD-SLlPLu-000001");
+					check(helper.getLevel().getBlockState(pos).getValue(BreedFlowerBlock.GLOW), "the glow property is not set");
+					check(BreedFlowerBlock.lightOf(helper.getLevel().getBlockState(pos)) == BreedFlowerBlock.GLOW_LIGHT, "a glowing bloom gives no light");
+				}),
+				new ServerCase("conditional-variety-needs-condition", helper -> {
+					NamedVarieties.Named moon = NamedVarieties.byId(AkGarden.id("moon_white"));
+					check(moon != null && !moon.condition().isEmpty(), "moon_white has no condition");
+					check(!moon.condition().test(new VarietyCondition.Facts(false, false, false, false, false, "minecraft:plains")),
+							"moon_white matched by day");
+				}));
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -364,6 +382,72 @@ public final class ServerCases {
 			check(seed.isRegistered() == same, "registered id inheritance is wrong for " + seed.genome());
 		}
 		RegistryState.get(level.getServer()).remove(registered.registered());
+	}
+
+	/** 4系統の野生の花が株にでき、それぞれの系統の株になる（設計書 4.2.3）。 */
+	private static void fourStrainsWild(GameTestHelper helper) {
+		check(ModStrains.all().size() == 4, "strains " + ModStrains.all().size());
+		Object[][] flowers = {{Blocks.OXEYE_DAISY, ModItems.DAISY_PLANT}, {Blocks.CORNFLOWER, ModItems.DAISY_PLANT},
+				{Blocks.LILY_OF_THE_VALLEY, ModItems.BELL_PLANT}, {Blocks.ALLIUM, ModItems.BELL_PLANT}, {Blocks.POPPY, ModItems.ROSE_PLANT}};
+		ServerLevel level = helper.getLevel();
+		int x = 1;
+		for (Object[] f : flowers) {
+			Block block = (Block) f[0];
+			BlockPos ground = helper.absolutePos(new BlockPos(x++, 1, 7));
+			level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+			level.setBlockAndUpdate(ground.above(), block.defaultBlockState());
+			WildFlowers.Wild wild = WildFlowers.of(block);
+			check(wild != null, block + " is not a wild flower");
+			ItemStack plant = TrowelItem.digWild(level, ground.above(), wild);
+			check(plant.is((net.minecraft.world.item.Item) f[1]), block + " gave " + plant);
+		}
+		ItemStack blue = TrowelItem.digWild(level, plantWild(helper, Blocks.CORNFLOWER, new BlockPos(7, 1, 3)), WildFlowers.of(Blocks.CORNFLOWER));
+		check(Phenotype.of(blue.get(ModDataComponents.GENOME).genome()).hasBlue(), "a cornflower is not blue");
+	}
+
+	private static BlockPos plantWild(GameTestHelper helper, Block block, BlockPos relative) {
+		BlockPos ground = helper.absolutePos(relative);
+		helper.getLevel().setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+		helper.getLevel().setBlockAndUpdate(ground.above(), block.defaultBlockState());
+		return ground.above();
+	}
+
+	/** 背の高い花は、上を掘っても両方が消えて株が1つ取れる（設計書 4.2.3）。 */
+	private static void tallFlowerDigsWhole(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 3));
+		level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+		DoublePlantBlock.placeAt(level, Blocks.ROSE_BUSH.defaultBlockState(), ground.above(), Block.UPDATE_ALL);
+		check(level.getBlockState(ground.above(2)).is(Blocks.ROSE_BUSH), "no upper half");
+		ItemStack plant = TrowelItem.digWild(level, ground.above(2), WildFlowers.of(Blocks.ROSE_BUSH));
+		check(plant.is(ModItems.ROSE_PLANT), "rose bush gave " + plant);
+		check(level.getBlockState(ground.above()).isAir() && level.getBlockState(ground.above(2)).isAir(), "a half of the rose bush is left");
+		check(Phenotype.of(plant.get(ModDataComponents.GENOME).genome()).form() == Form.DOUBLE, "a wild rose bush is not double");
+	}
+
+	/** 変わり咲きの肥料は、上の花で種ができるたびに 1 減る（設計書 4.4.2）。 */
+	private static void fertilizerWearsOff(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = bloomingFlowerOf(helper, ModBlocks.DAISY, new BlockPos(3, 3, 6), "rYbD-SLlPn-111111");
+		BlockPos soil = pos.below();
+		check(FlowerbedSoilBlock.spreadFertilizer(level, soil, null, new ItemStack(ModItems.SPORT_FERTILIZER)), "could not spread fertilizer");
+		check(level.getBlockState(soil).getValue(FlowerbedSoilBlock.FERTILIZER) == 3, "fertilizer " + level.getBlockState(soil).getValue(FlowerbedSoilBlock.FERTILIZER));
+		PollenData pollen = Objects.requireNonNull(FlowerActions.takePollen(level, pos), "no pollen");
+		check(FlowerActions.pollinate(level, pos, pollen) == FlowerActions.PollinateResult.OK, "could not pollinate");
+		check(FlowerActions.ripen(level, pos), "did not ripen");
+		FlowerActions.harvestSeeds(level, pos);
+		check(level.getBlockState(soil).getValue(FlowerbedSoilBlock.FERTILIZER) == 2, "fertilizer was not used");
+	}
+
+	private static BlockPos bloomingFlowerOf(GameTestHelper helper, BreedFlowerBlock block, BlockPos relative, String genome) {
+		ServerLevel level = helper.getLevel();
+		BlockPos soil = helper.absolutePos(relative);
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		check(FlowerActions.plant(level, soil.above(), block, GenomeData.of(GenomeNotation.parseGenome(genome)), FlowerStage.BUD, null),
+				"could not plant " + genome);
+		FlowerActions.grow(level, soil.above());
+		check(level.getBlockState(soil.above()).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "not in bloom");
+		return soil.above();
 	}
 
 	private static ItemStack plant(String genome) {

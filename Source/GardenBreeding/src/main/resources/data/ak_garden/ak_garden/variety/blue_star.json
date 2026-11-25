@@ -1,0 +1,8 @@
+{
+  "key": "daisy/blue/*/single/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.blue_star",
+    "fallback": "Blue Star"
+  },
+  "order": 1050
+}

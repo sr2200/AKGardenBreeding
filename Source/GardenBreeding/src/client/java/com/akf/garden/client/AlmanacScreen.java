@@ -4,6 +4,7 @@ import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.Traits.Depth;
+import com.akf.garden.core.appearance.VarietyCondition;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.appearance.VarietyPattern;
 import com.akf.garden.core.kinship.Ancestor;
@@ -136,9 +137,9 @@ public class AlmanacScreen extends Screen {
 				Integer day = almanac.named().get(n.id().toString());
 				if (day != null) {
 					add(Component.translatable("screen.ak_garden.almanac.named_found", n.name(), day), 0, GOLD);
-					add(parts(n.pattern().hint(VarietyPattern.PARTS)), 10, DIM);
+					add(withCondition(parts(n.pattern().hint(VarietyPattern.PARTS)), n.condition()), 10, DIM);
 				} else {
-					add(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), 0, DIM);
+					add(withCondition(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), n.condition()), 0, DIM);
 				}
 			}
 		}
@@ -217,6 +218,26 @@ public class AlmanacScreen extends Screen {
 			add(head, 0, GOLD);
 			add(describe(e.variety()), 10, DIM);
 		}
+	}
+
+	/** 特別な条件があれば「（満月の夜に咲く）」を後ろに足す（設計書 4.4.3）。 */
+	private static Component withCondition(Component text, VarietyCondition c) {
+		if (c.isEmpty()) return text;
+		MutableComponent parts = Component.empty();
+		boolean first = true;
+		List<Component> items = new ArrayList<>();
+		if (c.time() != null) items.add(Component.translatable("condition.ak_garden." + c.time()));
+		if (c.fullMoon()) items.add(Component.translatable("condition.ak_garden.full_moon"));
+		if (c.rain()) items.add(Component.translatable("condition.ak_garden.rain"));
+		if (c.snowy()) items.add(Component.translatable("condition.ak_garden.snowy"));
+		if (c.greenhouse()) items.add(Component.translatable("condition.ak_garden.greenhouse"));
+		if (c.biome() != null) items.add(Component.translatable("condition.ak_garden.biome", FlowerText.biome(c.biome())));
+		for (Component item : items) {
+			if (!first) parts.append(Component.translatable("flower.ak_garden.separator"));
+			first = false;
+			parts.append(item);
+		}
+		return text.copy().append(" ").append(Component.translatable("condition.ak_garden.wrap", parts).withStyle(ChatFormatting.DARK_AQUA));
 	}
 
 	/** 見た目のキーの文字を「橙・濃い・八重・大輪」に。読めなければそのまま。 */

@@ -1,0 +1,8 @@
+{
+  "key": "rose/blue/*/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.blue_rose",
+    "fallback": "Blue Rose"
+  },
+  "order": 1220
+}

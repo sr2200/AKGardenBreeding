@@ -213,6 +213,147 @@ writeTexture('block', 'tulip_picotee_single', outline(tulipSingle, 'fbf8ff'));
 writeTexture('block', 'tulip_picotee_double', outline(tulipDouble, 'fbf8ff'));
 writeTexture('block', 'tulip_seed_pod', tulipSeedPod);
 
+// ---- daisy, bellflower, rose (design 4.2.3, stage 7). Sprout, seed pod and withered pictures are shared with the tulip.
+
+const CENTER = {y: 'f5d02e', Y: 'e0a81c', b: '9a6a1c'};
+const THORN = {...GREEN, t: '2f4a18'};
+
+const daisyStem = art('daisy_stem', {
+	6: '.......gd.......',
+	7: '.......gd.......',
+	8: '.......gd.......',
+	9: '...l...gd.......',
+	10: '...lL..gd...l...',
+	11: '....lL.gd..lL...',
+	12: '.....lLgd.lL....',
+	13: '......lgdlL.....',
+	14: '.......gd.......',
+	15: '.......gd.......',
+}, GREEN);
+const daisyBud = art('daisy_bud', {
+	3: '.......WW.......',
+	4: '......WLLW......',
+	5: '......LMMD......',
+	6: '.......DD.......',
+}, GRAY);
+const daisySingle = art('daisy_petals_single', {
+	1: '...W..W..W..W...',
+	2: '..WL.WL..LW.LW..',
+	3: '.WLLLL....LLLLW.',
+	4: '..DLLL....LLLD..',
+	5: '...D.DL..LD.D...',
+	6: '.......MM.......',
+}, GRAY);
+const daisyDouble = art('daisy_petals_double', {
+	0: '....W.W..W.W....',
+	1: '..W.WLW..WLW.W..',
+	2: '.WLWLL....LLWLW.',
+	3: 'WLLLLL....LLLLLW',
+	4: '.DLLLL....LLLLD.',
+	5: '..DMDL....LDMD..',
+	6: '....DD.MM.DD....',
+}, GRAY);
+const daisyCenter = art('daisy_center', {
+	2: '......yYYy......',
+	3: '......YYYY......',
+	4: '......bYYb......',
+	5: '......bbbb......',
+}, CENTER);
+
+const bellStem = art('bell_stem', {
+	1: '.......gggg.....',
+	2: '.......g...d....',
+	3: '.......g...d....',
+	4: '.......gd.......',
+	5: '...ddd.gd.......',
+	6: '...d...gd.......',
+	7: '.......gd.......',
+	8: '.......gd.......',
+	9: '..l....gd....l..',
+	10: '..ll...gd...ll..',
+	11: '...ll..gd..lL...',
+	12: '...lLl.gd.lLd...',
+	13: '....lLdgdlLd....',
+	14: '.....lLgdLd.....',
+	15: '......lgdd......',
+}, GREEN);
+const bellBud = art('bell_bud', {
+	4: '..........WL....',
+	5: '..........LM....',
+	6: '...........D....',
+	7: '..WL............',
+	8: '..LM............',
+	9: '...D............',
+}, GRAY);
+const bellSingle = art('bell_petals_single', {
+	4: '..........WLW...',
+	5: '.........WLMLW..',
+	6: '.........LMMML..',
+	7: '..WLW....D.D.D..',
+	8: '.WLMLW..........',
+	9: '.LMMML..........',
+	10: '.D.D.D..........',
+}, GRAY);
+const bellDouble = art('bell_petals_double', {
+	3: '..........WWW...',
+	4: '.........WLLLW..',
+	5: '........WLMMMLW.',
+	6: '........LMMMMML.',
+	7: '..WWW...DLDLDLD.',
+	8: '.WLLLW..........',
+	9: 'WLMMMLW.........',
+	10: 'LMMMMML.........',
+	11: 'DLDLDLD.........',
+}, GRAY);
+
+const roseStem = art('rose_stem', {
+	7: '.......gd.......',
+	8: '.......gdt......',
+	9: '..l...tgd....l..',
+	10: '..ll...gd...ll..',
+	11: '...ll..gdt.lL...',
+	12: '...lLl.gd.lLd...',
+	13: '....lLdgdlLd....',
+	14: '.....lLgdLd.....',
+	15: '......lgdd......',
+}, THORN);
+const roseBud = art('rose_bud', {
+	4: '.......WW.......',
+	5: '......WLLW......',
+	6: '......LMML......',
+	7: '.......DD.......',
+}, GRAY);
+const roseSingle = art('rose_petals_single', {
+	1: '.....WWWWWW.....',
+	2: '....WLLLLLLW....',
+	3: '...WLLMMMMLLW...',
+	4: '...LLMDDDDMLL...',
+	5: '...DLLMMMMLLD...',
+	6: '....DLLLLLLD....',
+	7: '......DDDD......',
+}, GRAY);
+const roseDouble = art('rose_petals_double', {
+	0: '.....WWWWWW.....',
+	1: '...WWLLLLLLWW...',
+	2: '..WLLMLLLLMLLW..',
+	3: '..WLMLDMMDLMLW..',
+	4: '..LLMDLMMLDMLL..',
+	5: '..DLMLDDDDLMLD..',
+	6: '...DLLMMMMLLD...',
+	7: '....DDLLLLDD....',
+	8: '......DDDD......',
+}, GRAY);
+
+for (const [name, pic] of Object.entries({
+	daisy_stem: daisyStem, daisy_bud: daisyBud, daisy_petals_single: daisySingle, daisy_petals_double: daisyDouble, daisy_center: daisyCenter,
+	bell_stem: bellStem, bell_bud: bellBud, bell_petals_single: bellSingle, bell_petals_double: bellDouble,
+	rose_stem: roseStem, rose_bud: roseBud, rose_petals_single: roseSingle, rose_petals_double: roseDouble,
+})) writeTexture('block', name, pic);
+for (const [strain, single, dbl] of [['daisy', daisySingle, daisyDouble], ['bell', bellSingle, bellDouble], ['rose', roseSingle, roseDouble]]) {
+	writeTexture('block', `${strain}_picotee_single`, outline(single, 'fbf8ff'));
+	writeTexture('block', `${strain}_picotee_double`, outline(dbl, 'fbf8ff'));
+}
+
 writeTexture('block', 'flowerbed_soil_top', noise('flowerbed_soil_top', 7, (x, y, r) => {
 	if (y % 4 === 3) return r < 0.5 ? '3b2716' : '442d1a';
 	return r < 0.2 ? '6e4a2c' : r < 0.6 ? '5b3d24' : r < 0.9 ? '52371f' : '7a5a34';
@@ -269,6 +410,37 @@ writeTexture('item', 'tulip_seeds', art('tulip_seeds', {
 	12: '.......bB.......',
 	13: '.......Bb.......',
 }, SEED));
+
+const SEED_ROWS = {
+	6: '.....bB....bB...',
+	7: '.....Bb....Bb...',
+	8: '........bB......',
+	9: '........Bb......',
+	10: '...bB.......bB..',
+	11: '...Bb.......Bb..',
+	12: '.......bB.......',
+	13: '.......Bb.......',
+};
+writeTexture('item', 'daisy_seeds', art('daisy_seeds', SEED_ROWS, {b: 'b8a878', B: 'd8c898'}));
+writeTexture('item', 'bell_seeds', art('bell_seeds', SEED_ROWS, {b: '4a3a2a', B: '6b5a44'}));
+writeTexture('item', 'rose_seeds', art('rose_seeds', SEED_ROWS, {b: '8a3020', B: 'b04a30'}));
+
+// Sport fertilizer (design 4.4.2): a small sack with purple sparkles.
+writeTexture('item', 'sport_fertilizer', art('sport_fertilizer', {
+	1: '..........p.....',
+	2: '.....s...pPp....',
+	3: '....sSs...p..p..',
+	4: '.....s......pPp.',
+	5: '......gGg....p..',
+	6: '.......g........',
+	7: '......lLl.......',
+	8: '.....lLLLl......',
+	9: '....lLLpLLl.....',
+	10: '...lLLpPpLLl....',
+	11: '...lLLLpLLLl....',
+	12: '...llLLLLLll....',
+	13: '....lllllll.....',
+}, {l: 'b8a07a', L: 'd8c49a', g: '6b4a2b', G: '8a6239', p: 'b070e0', P: 'e0b0ff', s: 'f0d8ff', S: 'ffffff'}));
 
 writeTexture('item', 'trowel', art('trowel', {
 	1: '...........ss...',
@@ -457,34 +629,46 @@ function blockModel(name, particle, layers) {
 }
 
 const T = (n) => `${NS}:block/${n}`;
-const stateVariants = {};
 const key = (stage, size, dbl, pic) => `double=${dbl},picotee=${pic},size=${size},stage=${stage}`;
 
 blockModel('tulip_sprout', T('tulip_sprout'), [['sprout', T('tulip_sprout'), 0.85, false]]);
 blockModel('tulip_withered', T('tulip_withered'), [['withered', T('tulip_withered'), 0.85, false]]);
-for (const [size, scale] of Object.entries(SIZES)) {
-	blockModel(`tulip_bud_${size}`, T('tulip_stem'), [['stem', T('tulip_stem'), scale, false], ['bud', T('tulip_bud'), scale, true]]);
-	blockModel(`tulip_seed_${size}`, T('tulip_stem'), [['stem', T('tulip_stem'), scale, false], ['pod', T('tulip_seed_pod'), scale, false]]);
-	for (const form of ['single', 'double']) {
-		for (const pattern of ['plain', 'picotee']) {
-			const layers = [['stem', T('tulip_stem'), scale, false], ['petals', T(`tulip_petals_${form}`), scale, true]];
-			if (pattern === 'picotee') layers.push(['edge', T(`tulip_picotee_${form}`), scale, false]);
-			blockModel(`tulip_bloom_${size}_${form}_${pattern}`, T(`tulip_petals_${form}`), layers);
+
+/**
+ * Models and blockstate of one strain's flower. Sprout, seed pod and withered are the tulip's. "center" is an untinted layer drawn
+ * over the petals (the daisy's yellow eye). The "glow" property is not in the variant keys (it only sets the light level).
+ */
+function flowerModels(strain, center) {
+	const variants = {};
+	for (const [size, scale] of Object.entries(SIZES)) {
+		blockModel(`${strain}_bud_${size}`, T(`${strain}_stem`), [['stem', T(`${strain}_stem`), scale, false], ['bud', T(`${strain}_bud`), scale, true]]);
+		blockModel(`${strain}_seed_${size}`, T(`${strain}_stem`), [['stem', T(`${strain}_stem`), scale, false], ['pod', T('tulip_seed_pod'), scale, false]]);
+		for (const form of ['single', 'double']) {
+			for (const pattern of ['plain', 'picotee']) {
+				const layers = [['stem', T(`${strain}_stem`), scale, false], ['petals', T(`${strain}_petals_${form}`), scale, true]];
+				if (pattern === 'picotee') layers.push(['edge', T(`${strain}_picotee_${form}`), scale, false]);
+				if (center) layers.push(['center', T(center), scale, false]);
+				blockModel(`${strain}_bloom_${size}_${form}_${pattern}`, T(`${strain}_petals_${form}`), layers);
+			}
+		}
+		for (const dbl of [false, true]) {
+			for (const pic of [false, true]) {
+				const form = dbl ? 'double' : 'single';
+				const pattern = pic ? 'picotee' : 'plain';
+				variants[key('sprout', size, dbl, pic)] = {model: `${NS}:block/tulip_sprout`};
+				variants[key('bud', size, dbl, pic)] = {model: `${NS}:block/${strain}_bud_${size}`};
+				variants[key('bloom', size, dbl, pic)] = {model: `${NS}:block/${strain}_bloom_${size}_${form}_${pattern}`};
+				variants[key('seed', size, dbl, pic)] = {model: `${NS}:block/${strain}_seed_${size}`};
+				variants[key('withered', size, dbl, pic)] = {model: `${NS}:block/tulip_withered`};
+			}
 		}
 	}
-	for (const dbl of [false, true]) {
-		for (const pic of [false, true]) {
-			const form = dbl ? 'double' : 'single';
-			const pattern = pic ? 'picotee' : 'plain';
-			stateVariants[key('sprout', size, dbl, pic)] = {model: `${NS}:block/tulip_sprout`};
-			stateVariants[key('bud', size, dbl, pic)] = {model: `${NS}:block/tulip_bud_${size}`};
-			stateVariants[key('bloom', size, dbl, pic)] = {model: `${NS}:block/tulip_bloom_${size}_${form}_${pattern}`};
-			stateVariants[key('seed', size, dbl, pic)] = {model: `${NS}:block/tulip_seed_${size}`};
-			stateVariants[key('withered', size, dbl, pic)] = {model: `${NS}:block/tulip_withered`};
-		}
-	}
+	writeJson(`blockstates/${strain}.json`, {variants});
 }
-writeJson('blockstates/tulip.json', {variants: stateVariants});
+flowerModels('tulip', null);
+flowerModels('daisy', 'daisy_center');
+flowerModels('bell', null);
+flowerModels('rose', null);
 
 /** A soil block, and the same with mulch spread on top (an overlay a little above the top face). */
 function soilModels(name) {
@@ -544,6 +728,11 @@ function itemModel(name, layers, tinted) {
 
 itemModel('tulip_plant', [T('tulip_petals_single'), `${NS}:item/tulip_plant_base`], true);
 itemModel('tulip_seeds', [`${NS}:item/tulip_seeds`], false);
+for (const strain of ['daisy', 'bell', 'rose']) {
+	itemModel(`${strain}_plant`, [T(`${strain}_petals_single`), `${NS}:item/tulip_plant_base`], true);
+	itemModel(`${strain}_seeds`, [`${NS}:item/${strain}_seeds`], false);
+}
+itemModel('sport_fertilizer', [`${NS}:item/sport_fertilizer`], false);
 itemModel('cut_flower', [T('tulip_petals_single'), T('tulip_stem')], true);
 itemModel('trowel', [`${NS}:item/trowel`], false);
 itemModel('graft_shears', [`${NS}:item/graft_shears`], false);

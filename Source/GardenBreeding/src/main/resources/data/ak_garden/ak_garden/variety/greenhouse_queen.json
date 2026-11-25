@@ -1,0 +1,11 @@
+{
+  "key": "rose/red/deep/double/large/*/*",
+  "name": {
+    "translate": "variety.ak_garden.greenhouse_queen",
+    "fallback": "Greenhouse Queen"
+  },
+  "order": 1180,
+  "condition": {
+    "greenhouse": true
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ak_garden:block/rose_petals_single",
+    "layer1": "ak_garden:item/tulip_plant_base"
+  }
+}
