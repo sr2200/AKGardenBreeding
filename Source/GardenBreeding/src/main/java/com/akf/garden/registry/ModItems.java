@@ -1,10 +1,12 @@
 package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
+import com.akf.garden.item.AlmanacItem;
 import com.akf.garden.item.CutFlowerItem;
 import com.akf.garden.item.GenomeItem;
 import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.item.GraftShearsItem;
+import com.akf.garden.item.MagnifierItem;
 import com.akf.garden.item.PollinatorBrushItem;
 import com.akf.garden.item.SeedPouchItem;
 import com.akf.garden.item.TrowelItem;
@@ -36,6 +38,11 @@ public final class ModItems {
 
 	/** 目標の札（設計書 4.9）。 */
 	public static final GoalTagItem GOAL_TAG = register("goal_tag", GoalTagItem::new, 16);
+
+	/** 品種の図鑑（設計書 6.4）。 */
+	public static final AlmanacItem ALMANAC = register("almanac", AlmanacItem::new, 1);
+	/** 虫めがね（設計書 6.3）。 */
+	public static final MagnifierItem MAGNIFIER = register("magnifier", MagnifierItem::new, 1);
 
 	private ModItems() {
 	}

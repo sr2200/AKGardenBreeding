@@ -1,0 +1,8 @@
+{
+  "key": "tulip/yellow/pale/*/small/*/*",
+  "name": {
+    "translate": "variety.ak_garden.rapeseed",
+    "fallback": "Rapeseed"
+  },
+  "order": 50
+}

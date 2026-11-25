@@ -1,0 +1,8 @@
+{
+  "key": "tulip/brown/deep/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.amber",
+    "fallback": "Amber"
+  },
+  "order": 140
+}

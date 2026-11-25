@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:root",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "named",
+        "min": 10
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:book"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.named_10.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.named_10.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}

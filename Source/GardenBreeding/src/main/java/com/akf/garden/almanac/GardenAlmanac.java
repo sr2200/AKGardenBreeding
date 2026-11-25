@@ -1,0 +1,235 @@
+package com.akf.garden.almanac;
+
+import com.akf.garden.AkGarden;
+import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.appearance.ColorMap;
+import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.appearance.Traits;
+import com.akf.garden.core.appearance.Traits.Size;
+import com.akf.garden.core.appearance.Traits.Special;
+import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.data.NamedVarieties;
+import com.akf.garden.item.FlowerText;
+import com.akf.garden.network.AlmanacS2C;
+import com.akf.garden.network.RegistryS2C;
+import com.akf.garden.network.VarietiesS2C;
+import com.akf.garden.registry.ModStrains;
+import com.akf.garden.strain.Strain;
+import com.akf.garden.state.AlmanacState;
+import com.akf.garden.state.PlayerAlmanac;
+import com.akf.garden.state.RegistryState;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.UUID;
+
+/**
+ * 図鑑と進捗（設計書 6章）：花が咲いた・受粉した・虫めがねで調べた、などの出来事を図鑑（{@link AlmanacState}）に書き、
+ * 進捗の条件（{@link GardenEventTrigger}）に知らせる。持ち主がつないでいない時は図鑑に印だけを残し、次につないだ時に知らせる。
+ * サーバーでだけ呼ぶ。
+ */
+public final class GardenAlmanac {
+	public static final GardenEventTrigger TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, AkGarden.id("garden_event"),
+			new GardenEventTrigger());
+
+	// 出来事の名前（進捗の条件の event）
+	public static final String POLLINATE = "pollinate";
+	public static final String SPORT = "sport";
+	public static final String RARE_GENE = "rare_gene";
+	public static final String GENERATION = "generation";
+	public static final String LAND_VARIETY = "land_variety";
+	public static final String OUTCROSS = "outcross";
+	public static final String REGISTER = "register";
+	public static final String DESERT_TO_SNOW = "desert_to_snow";
+	public static final String NAMED = "named";
+	public static final String NAMED_ALL = "named_all";
+
+	/** 「砂漠の花を雪原で咲かせる」の家系とバイオーム（設計書 6.2）。 */
+	private static final String DESERT = "minecraft:desert";
+	private static final float SNOW_TEMPERATURE = 0.15f;
+	private static final double DESERT_SHARE = 0.5;
+	private static final int DESERT_FITNESS = 50;
+
+	private GardenAlmanac() {
+	}
+
+	public static void init() {
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer(), server));
+		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) ServerPlayNetworking.send(p, VarietiesS2C.current());
+		});
+	}
+
+	/** ゲームの日（1日目から）。 */
+	public static int day(MinecraftServer server) {
+		return (int) (server.overworld().getOverworldClockTime() / 24000L) + 1;
+	}
+
+	private static AlmanacState state(MinecraftServer server) {
+		return AlmanacState.get(server);
+	}
+
+	/** つないだ時：名前付き品種と名簿を送り、図鑑の印から進捗を知らせ直す。 */
+	private static void onJoin(ServerPlayer player, MinecraftServer server) {
+		ServerPlayNetworking.send(player, VarietiesS2C.current());
+		ServerPlayNetworking.send(player, RegistryS2C.of(RegistryState.get(server)));
+		PlayerAlmanac almanac = state(server).of(player.getUUID());
+		for (String flag : almanac.progress()) TRIGGER.trigger(player, flag, 1);
+		TRIGGER.trigger(player, GENERATION, almanac.longestGeneration());
+		TRIGGER.trigger(player, NAMED, almanac.named().size());
+	}
+
+	/** 図鑑の画面を開く：その人の図鑑を送る（名簿はつないだ時と変わった時に送ってある）。 */
+	public static void open(ServerPlayer player) {
+		ServerPlayNetworking.send(player, new AlmanacS2C(state(player.level().getServer()).of(player.getUUID())));
+	}
+
+	/** 名簿が変わった時：みんなに送り直す。 */
+	public static void broadcastRegistry(MinecraftServer server) {
+		RegistryS2C payload = RegistryS2C.of(RegistryState.get(server));
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) ServerPlayNetworking.send(p, payload);
+	}
+
+	/**
+	 * 出来事（印を付けるもの）：図鑑に印を付け、つないでいれば進捗に知らせる。
+	 */
+	public static void event(MinecraftServer server, UUID player, String event) {
+		AlmanacState state = state(server);
+		if (state.of(player).flag(event)) state.setDirty();
+		ServerPlayer online = server.getPlayerList().getPlayer(player);
+		if (online != null) TRIGGER.trigger(online, event, 1);
+	}
+
+	/** 受粉させた（初めての掛け合わせ）。 */
+	public static void onPollinate(ServerPlayer player) {
+		event(player.level().getServer(), player.getUUID(), POLLINATE);
+	}
+
+	/** 種を取った：近交 50 以上の親から近交 0 の種が取れたら「血を入れて立て直す」（設計書 6.2）。 */
+	public static void onSeeds(ServerPlayer player, GenomeData mother, GenomeData father, Iterable<GenomeData> seeds) {
+		if (Math.max(mother.inbreeding(), father.inbreeding()) < 50) return;
+		for (GenomeData seed : seeds) {
+			if (seed.inbreeding() == 0) {
+				event(player.level().getServer(), player.getUUID(), OUTCROSS);
+				return;
+			}
+		}
+	}
+
+	/** 品種を登録した。 */
+	public static void onRegister(ServerPlayer player, int registered) {
+		MinecraftServer server = player.level().getServer();
+		if (state(server).of(player.getUUID()).addGrown(registered)) state(server).setDirty();
+		event(server, player.getUUID(), REGISTER);
+	}
+
+	/**
+	 * 品種の花が咲いた（設計書 6.1）：持ち主の図鑑に、咲いた時の見た目と記録を載せる。
+	 *
+	 * @param genome    咲いた株（咲いた所の記録 {@code last_bloom} を付けたあと）
+	 * @param bloomSize 咲いた時の大きさ
+	 * @param owner     持ち主（{@code null} なら何もしない）
+	 */
+	public static void onBloom(ServerLevel level, BlockPos pos, String strain, GenomeData genome, Size bloomSize, int fitness, UUID owner) {
+		if (owner == null) return;
+		MinecraftServer server = level.getServer();
+		AlmanacState state = state(server);
+		PlayerAlmanac almanac = state.of(owner);
+		ServerPlayer online = server.getPlayerList().getPlayer(owner);
+		int day = day(server);
+		Phenotype look = Phenotype.of(genome.genome()).withSize(bloomSize);
+		VarietyKey key = VarietyKey.of(strain, look, ColorMap.DEFAULT);
+		boolean newVariety = almanac.recordBloom(key.toString(), day, genome.visibleGeneration());
+		if (newVariety && online != null) {
+			online.sendOverlayMessage(Component.translatable("message.ak_garden.almanac.new_variety", FlowerText.describe(key))
+					.withStyle(ChatFormatting.AQUA));
+		}
+		for (NamedVarieties.Named named : NamedVarieties.matching(key)) {
+			if (almanac.addNamed(named.id().toString(), day) && online != null) {
+				online.sendSystemMessage(Component.translatable("message.ak_garden.almanac.new_named", named.name().copy().withStyle(ChatFormatting.GOLD))
+						.withStyle(ChatFormatting.YELLOW));
+			}
+		}
+		if (Phenotype.isSport(genome.genome())) {
+			almanac.addSport(key.toString(), day);
+			flag(almanac, online, SPORT);
+		}
+		if (look.special().rainbow()) almanac.addRare("rainbow");
+		if (look.special().glow()) almanac.addRare("glow");
+		if (look.special() != Special.NONE) flag(almanac, online, RARE_GENE);
+		if (genome.lastBloom() != null && genome.lastBloom().isLandVariety()) {
+			almanac.addLand(genome.lastBloom().biome(), day);
+			flag(almanac, online, LAND_VARIETY);
+		}
+		if (genome.isRegistered()) almanac.addGrown(genome.registered());
+		if (genome.lineage().shareOf(DESERT) >= DESERT_SHARE && fitness >= DESERT_FITNESS
+				&& level.getBiome(pos).value().getBaseTemperature() < SNOW_TEMPERATURE) {
+			flag(almanac, online, DESERT_TO_SNOW);
+		}
+		int namedTotal = NamedVarieties.all().size();
+		if (namedTotal > 0 && almanac.named().size() >= namedTotal) flag(almanac, online, NAMED_ALL);
+		if (online != null) {
+			TRIGGER.trigger(online, GENERATION, almanac.longestGeneration());
+			TRIGGER.trigger(online, NAMED, almanac.named().size());
+		}
+		state.setDirty();
+	}
+
+	private static void flag(PlayerAlmanac almanac, ServerPlayer online, String event) {
+		almanac.flag(event);
+		if (online != null) TRIGGER.trigger(online, event, 1);
+	}
+
+	/** 虫めがねで調べた株を、家系図の欄に入れる（設計書 6.1）。 */
+	public static void onInspect(ServerPlayer player, String strain, GenomeData genome) {
+		MinecraftServer server = player.level().getServer();
+		AlmanacState state = state(server);
+		state.of(player.getUUID()).addInspected(new PlayerAlmanac.Inspected(genome.plantId(), strain, genome, day(server)));
+		state.setDirty();
+	}
+
+	/** 図鑑を埋める（確かめ用、設計書 12.1）：名前付き品種をすべてと、特別なしの見た目の品種をすべて載せる。 */
+	public static void fill(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		AlmanacState state = state(server);
+		PlayerAlmanac almanac = state.of(player.getUUID());
+		int day = day(server);
+		for (Strain strain : ModStrains.all()) {
+			for (String color : ColorMap.DEFAULT.colors()) {
+				for (Traits.Depth depth : Traits.Depth.values()) {
+					for (Traits.Form form : Traits.Form.values()) {
+						for (Size size : Size.values()) {
+							for (Traits.Pattern pattern : Traits.Pattern.values()) {
+								almanac.recordBloom(new VarietyKey(strain.id(), color, depth, form, size, pattern, Special.NONE).toString(), day, 0);
+							}
+						}
+					}
+				}
+			}
+		}
+		for (NamedVarieties.Named named : NamedVarieties.all()) almanac.addNamed(named.id().toString(), day);
+		state.setDirty();
+		TRIGGER.trigger(player, NAMED, almanac.named().size());
+	}
+
+	/** 図鑑を消す（確かめ用）。進捗はそのまま。 */
+	public static void clear(ServerPlayer player) {
+		AlmanacState state = state(player.level().getServer());
+		state.of(player.getUUID()).clear();
+		state.setDirty();
+	}
+
+	/** その人の図鑑に載せた見た目の品種の数（虫めがねで見える範囲を決める）。 */
+	public static int varietyCount(ServerPlayer player) {
+		return state(player.level().getServer()).of(player.getUUID()).varieties().size();
+	}
+}

@@ -2,11 +2,17 @@ package com.akf.garden.client;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.client.mixin.ItemTintSourcesAccessor;
+import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.GoalTagItem;
+import com.akf.garden.network.AlmanacS2C;
+import com.akf.garden.network.RegistryS2C;
+import com.akf.garden.network.SyncedRegistry;
+import com.akf.garden.network.VarietiesS2C;
 import com.akf.garden.registry.ModMenus;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
@@ -27,6 +33,12 @@ public class AkGardenClient implements ClientModInitializer {
 		BrushKinshipHint.init();
 		MenuScreens.register(ModMenus.BREEDING_BED, BreedingBedScreen::new);
 		MenuScreens.register(ModMenus.SEED_SHELF, SeedShelfScreen::new);
+
+		// サーバーから届く名前付き品種・登録品種の名簿・図鑑（設計書 6章）
+		ClientPlayNetworking.registerGlobalReceiver(VarietiesS2C.TYPE, (payload, context) -> NamedVarieties.replace(payload.varieties()));
+		ClientPlayNetworking.registerGlobalReceiver(RegistryS2C.TYPE, (payload, context) -> SyncedRegistry.replace(payload.entries()));
+		ClientPlayNetworking.registerGlobalReceiver(AlmanacS2C.TYPE, (payload, context) ->
+				context.client().gui.setScreen(new AlmanacScreen(payload.almanac())));
 
 		// 目標の札を使うと、クライアントで書く画面を開く（設計書 4.9）。サーバー側の使い方は何もしない。
 		UseItemCallback.EVENT.register((player, level, hand) -> {

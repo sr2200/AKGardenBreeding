@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "C": "minecraft:copper_ingot",
+    "/": "minecraft:stick"
+  },
+  "pattern": [
+    "CGC",
+    " / "
+  ],
+  "result": {
+    "id": "ak_garden:magnifier"
+  }
+}

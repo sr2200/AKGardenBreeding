@@ -1,0 +1,8 @@
+{
+  "key": "tulip/red/deep/*/*/picotee/*",
+  "name": {
+    "translate": "variety.ak_garden.crimson_lace",
+    "fallback": "Crimson Lace"
+  },
+  "order": 30
+}

@@ -1,0 +1,30 @@
+{
+  "parent": "ak_garden:first_cross",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "outcross"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:wheat_seeds"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.outcross.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.outcross.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

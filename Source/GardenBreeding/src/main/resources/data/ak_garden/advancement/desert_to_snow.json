@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:land_variety",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "desert_to_snow"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:snow_block"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.desert_to_snow.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.desert_to_snow.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

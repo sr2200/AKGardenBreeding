@@ -1,0 +1,8 @@
+{
+  "key": "tulip/*/*/*/*/*/rainbow",
+  "name": {
+    "translate": "variety.ak_garden.rainbow",
+    "fallback": "Rainbow Tulip"
+  },
+  "order": 150
+}

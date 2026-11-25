@@ -1,0 +1,8 @@
+{
+  "key": "tulip/red/deep/single/small/plain/*",
+  "name": {
+    "translate": "variety.ak_garden.little_ruby",
+    "fallback": "Little Ruby"
+  },
+  "order": 90
+}

@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:sport",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "rare_gene"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:glow_berries"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.rare_gene.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.rare_gene.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -13,13 +13,15 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.Block;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
  * データパックの読み込み（設計書 9章）。サーバーの起動時と {@code /reload} で読む。
- * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。段階4では {@code wild}（野生の花）。
+ * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。{@code wild}（野生の花）と {@code variety}（名前付き品種）。
  */
 public final class GardenData {
 	private GardenData() {
@@ -27,6 +29,7 @@ public final class GardenData {
 
 	public static void init() {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("wild"), new Wild());
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("variety"), new Variety());
 	}
 
 	/** 野生の花（{@code ak_garden/wild}）。同じブロックが2つのファイルにあれば、名前の順で後のファイルを使う。 */
@@ -52,6 +55,27 @@ public final class GardenData {
 			});
 			WildFlowers.replace(wild);
 			AkGarden.LOGGER.info("Loaded {} wild flowers", wild.size());
+		}
+	}
+
+	/** 名前付き品種（{@code ak_garden/variety}）。知らない系統のものは飛ばす。 */
+	private static final class Variety extends SimpleJsonResourceReloadListener<NamedVarieties.Definition> {
+		Variety() {
+			super(NamedVarieties.Definition.CODEC, FileToIdConverter.json(AkGarden.MOD_ID + "/variety"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, NamedVarieties.Definition> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			List<NamedVarieties.Named> list = new ArrayList<>();
+			loaded.forEach((id, def) -> {
+				if (ModStrains.byId(def.key().strain()) == null) {
+					AkGarden.LOGGER.warn("Named variety {}: unknown strain {}, skipped", id, def.key().strain());
+					return;
+				}
+				list.add(new NamedVarieties.Named(id, def.key(), def.name(), def.order()));
+			});
+			NamedVarieties.replace(list);
+			AkGarden.LOGGER.info("Loaded {} named varieties", list.size());
 		}
 	}
 }

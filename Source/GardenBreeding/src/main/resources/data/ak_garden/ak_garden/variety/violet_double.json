@@ -1,0 +1,8 @@
+{
+  "key": "tulip/purple/*/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.violet_double",
+    "fallback": "Violet Double"
+  },
+  "order": 120
+}

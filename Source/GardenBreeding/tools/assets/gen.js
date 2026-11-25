@@ -357,6 +357,40 @@ writeTexture('item', 'goal_tag', art('goal_tag', {
 	14: '......pp........',
 }, {s: 'c8c8c8', p: 'c9b78a', P: 'f2ead2', r: 'e05a5a', Y: 'f5d02e', g: '4a8f33'}));
 
+// Variety almanac (design 6.4): a green book with a flower on the cover.
+writeTexture('item', 'almanac', art('almanac', {
+	2: '...gggggggggp...',
+	3: '..gGGGGGGGGgp...',
+	4: '..gGGGrrGGGgp...',
+	5: '..gGGrYrGGGgp...',
+	6: '..gGGGrrGGGgp...',
+	7: '..gGGGlGGGGgp...',
+	8: '..gGGllGGGGgp...',
+	9: '..gGGGlGGGGgp...',
+	10: '..gGGGGGGGGgp...',
+	11: '..gGGGGGGGGgp...',
+	12: '..gGGGGGGGGgp...',
+	13: '..ggggggggggp...',
+	14: '...pppppppppp...',
+}, {g: '2f6020', G: '4a8f33', p: 'f2ead2', r: 'e05a5a', Y: 'f5d02e', l: '8cc152'}));
+
+// Magnifier (design 6.3): a copper ring with a glass lens and a wooden handle.
+writeTexture('item', 'magnifier', art('magnifier', {
+	1: '.....cccc.......',
+	2: '....cbbbbc......',
+	3: '...cbwbbbbc.....',
+	4: '...cwbbbbbc.....',
+	5: '...cbbbbbbc.....',
+	6: '...cbbbbbbc.....',
+	7: '....cbbbbc......',
+	8: '.....ccccC......',
+	9: '.........Ch.....',
+	10: '..........hh....',
+	11: '...........hh...',
+	12: '............hH..',
+	13: '.............HH.',
+}, {c: 'c46a3a', C: '9c4f28', b: 'a9d6e8', w: 'eaf6fb', h: '8a5a2b', H: '6b4220'}));
+
 // Breeding bed (design 5.1.3): a wooden planter with rows of sprouts on top.
 const PLANK = {a: 'a07a4a', b: '8f6a3e', c: '7a5a34', d: '5e4428'};
 writeTexture('block', 'breeding_bed_top', noise('breeding_bed_top', 31, (x, y, r) => {
@@ -526,5 +560,7 @@ writeJson('items/pollinator_brush.json', {model: {
 itemModel('seed_pouch', [`${NS}:item/seed_pouch`], false);
 itemModel('mulch', [`${NS}:item/mulch`], false);
 itemModel('goal_tag', [`${NS}:item/goal_tag`], false);
+itemModel('almanac', [`${NS}:item/almanac`], false);
+itemModel('magnifier', [`${NS}:item/magnifier`], false);
 
 console.log('assets written to ' + ASSETS);

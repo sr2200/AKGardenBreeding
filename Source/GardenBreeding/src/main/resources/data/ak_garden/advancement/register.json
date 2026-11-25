@@ -1,0 +1,30 @@
+{
+  "parent": "ak_garden:first_cross",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "register"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_garden:almanac"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.register.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.register.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}

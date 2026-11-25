@@ -1,0 +1,8 @@
+{
+  "key": "tulip/*/*/*/*/*/glow",
+  "name": {
+    "translate": "variety.ak_garden.moonlight",
+    "fallback": "Moonlight"
+  },
+  "order": 160
+}

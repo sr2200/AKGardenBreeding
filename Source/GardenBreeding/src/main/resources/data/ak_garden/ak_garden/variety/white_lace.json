@@ -1,0 +1,8 @@
+{
+  "key": "tulip/white/*/*/*/picotee/*",
+  "name": {
+    "translate": "variety.ak_garden.white_lace",
+    "fallback": "White Lace"
+  },
+  "order": 80
+}

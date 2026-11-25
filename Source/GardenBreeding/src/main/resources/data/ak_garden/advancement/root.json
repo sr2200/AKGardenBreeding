@@ -1,0 +1,34 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ak_garden:tulip_plant"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_garden:trowel"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.root.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.root.description"
+    },
+    "background": "minecraft:block/moss_block",
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

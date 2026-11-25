@@ -1,0 +1,30 @@
+{
+  "parent": "ak_garden:root",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "pollinate"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_garden:pollinator_brush"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.first_cross.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.first_cross.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

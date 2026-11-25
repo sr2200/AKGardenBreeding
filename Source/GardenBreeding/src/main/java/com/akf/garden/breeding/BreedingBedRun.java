@@ -35,8 +35,10 @@ import java.util.random.RandomGenerator;
  * @param started    始めた時刻（ゲームの時刻）
  * @param template   種の付加情報のもと（父と母・世代・近交・家系・土地の続き。遺伝子は使わない）
  * @param fitness    入れた親の、苗床の場所での適合度の平均（種の数・変異の倍率に使う）
+ * @param registered 入れた親のうち登録品種のもの（入れた順。登録番号の受け継ぎに使う。設計書 4.8.1）
  */
-public record BreedingBedRun(String strain, List<Genome> population, int done, int target, long started, GenomeData template, int fitness) {
+public record BreedingBedRun(String strain, List<Genome> population, int done, int target, long started, GenomeData template, int fitness,
+							 List<GenomeData> registered) {
 	public static final Codec<BreedingBedRun> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.STRING.fieldOf("strain").forGetter(BreedingBedRun::strain),
 			GenomeData.GENOME_CODEC.listOf().fieldOf("population").forGetter(BreedingBedRun::population),
@@ -44,7 +46,8 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 			Codec.INT.fieldOf("target").forGetter(BreedingBedRun::target),
 			Codec.LONG.fieldOf("started").forGetter(BreedingBedRun::started),
 			GenomeData.CODEC.fieldOf("seed").forGetter(BreedingBedRun::template),
-			Codec.INT.optionalFieldOf("fitness", FitnessEffect.NEUTRAL).forGetter(BreedingBedRun::fitness)
+			Codec.INT.optionalFieldOf("fitness", FitnessEffect.NEUTRAL).forGetter(BreedingBedRun::fitness),
+			GenomeData.CODEC.listOf().optionalFieldOf("registered", List.of()).forGetter(BreedingBedRun::registered)
 	).apply(i, BreedingBedRun::new));
 
 	public BreedingBedRun {
@@ -53,6 +56,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 		target = Math.max(1, target);
 		done = Math.max(0, Math.min(target, done));
 		fitness = Math.max(0, Math.min(100, fitness));
+		registered = registered == null ? List.of() : List.copyOf(registered);
 	}
 
 	/**
@@ -100,11 +104,13 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 		}
 		int fitness = Math.round((float) fitnessSum / parents.size());
 		GenomeData template = new GenomeData(GenomeData.FORMAT, genomes.getFirst(), visible + 1, total + 1, 0L, ancestors, inbreeding,
-				Lineage.mix(lineages), streak, null, 0);
+				Lineage.mix(lineages), streak, null, 0, 0);
 		List<Genome> population = HiddenGenerations.firstGeneration(genomes, GardenRules.HIDDEN.population(), GardenRules.CROSSOVER,
 				rates(fitness), random);
 		int target = GardenRules.BED_BASE_GENERATIONS + Math.max(1, Math.min(GardenRules.BED_MAX_MULCH, mulch));
-		return new BreedingBedRun(strain, population, 0, target, now, template, fitness);
+		List<GenomeData> registered = new ArrayList<>();
+		for (GenomeData p : parents) if (p.isRegistered()) registered.add(p);
+		return new BreedingBedRun(strain, population, 0, target, now, template, fitness, registered);
 	}
 
 	private static MutationRates rates(int fitness) {
@@ -148,7 +154,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 		List<Genome> pop = population;
 		MutationRates rates = rates(fitness);
 		for (int g = done; g < to; g++) pop = HiddenGenerations.next(pop, score, GardenRules.HIDDEN, GardenRules.CROSSOVER, rates, random);
-		return new BreedingBedRun(strain, pop, to, target, started, template, fitness);
+		return new BreedingBedRun(strain, pop, to, target, started, template, fitness, registered);
 	}
 
 	/** できた種（点数の高い順）：数は「親の適合度の平均で決まる種の数 ＋ 1」（設計書 5.1.3）。 */
@@ -156,7 +162,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 		int count = FitnessEffect.seedCount(fitness, random) + 1;
 		List<GenomeData> out = new ArrayList<>(count);
 		for (Genome g : HiddenGenerations.best(population, score(goal, environment), count)) {
-			out.add(template.withGenome(g).plusHidden(target));
+			out.add(template.withGenome(g).plusHidden(target).withRegistered(Registration.inherited(g, registered)));
 		}
 		return out;
 	}

@@ -1,5 +1,6 @@
 package com.akf.garden.block;
 
+import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.breeding.FlowerFitness;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.breeding.NaturalCrossing;
@@ -9,6 +10,7 @@ import com.akf.garden.core.appearance.Traits.Form;
 import com.akf.garden.core.appearance.Traits.Pattern;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessEffect;
+import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
@@ -16,6 +18,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -156,7 +159,14 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (state.getValue(STAGE) != FlowerStage.SEED) return InteractionResult.PASS;
 		if (level instanceof ServerLevel serverLevel) {
+			GenomeData mother = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity f ? f.genome() : null;
+			GenomeData father = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity f && f.pollen() != null ? f.pollen().father() : null;
 			List<ItemStack> seeds = FlowerActions.harvestSeeds(serverLevel, pos);
+			if (mother != null && father != null && player instanceof ServerPlayer serverPlayer) {
+				List<GenomeData> got = new ArrayList<>();
+				for (ItemStack s : seeds) if (s.get(ModDataComponents.GENOME) != null) got.add(s.get(ModDataComponents.GENOME));
+				GardenAlmanac.onSeeds(serverPlayer, mother, father, got);
+			}
 			if (seeds.isEmpty()) {
 				player.sendOverlayMessage(Component.translatable("message.ak_garden.no_seeds").withStyle(ChatFormatting.YELLOW));
 			}

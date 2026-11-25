@@ -29,6 +29,14 @@ import com.akf.garden.registry.ModBlocks;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
 import com.mojang.serialization.JsonOps;
+import com.akf.garden.breeding.Pollination;
+import com.akf.garden.data.NamedVarieties;
+import com.akf.garden.network.RegisterVarietyC2S;
+import com.akf.garden.state.AlmanacState;
+import com.akf.garden.state.PlayerAlmanac;
+import com.akf.garden.state.RegistryState;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,6 +45,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Objects;
 
@@ -101,7 +110,12 @@ public final class ServerCases {
 					check(goal.equals(GoalData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow()), "goal does not survive saving: " + json);
 				}),
 				new ServerCase("breeding-bed-run", ServerCases::breedingBedRun),
-				new ServerCase("seed-shelf-sorts", ServerCases::seedShelfSorts));
+				new ServerCase("seed-shelf-sorts", ServerCases::seedShelfSorts),
+				new ServerCase("named-varieties-loaded", helper -> {
+					check(NamedVarieties.byId(AkGarden.id("sunset_double")) != null, "sunset_double is not loaded: " + NamedVarieties.all().size());
+				}),
+				new ServerCase("bloom-goes-into-almanac", ServerCases::bloomGoesIntoAlmanac),
+				new ServerCase("register-variety", ServerCases::registerVariety));
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -303,6 +317,53 @@ public final class ServerCases {
 		check(shelf.getItem(1).getCount() == 2, "the same seeds were not put together: " + shelf.getItem(1));
 		check(shelf.getItem(2).isEmpty(), "the seeds were not packed to the front");
 		check(!SeedShelfBlockEntity.accepts(0, new ItemStack(ModItems.TULIP_PLANT)), "a plant can go on the seed shelf");
+	}
+
+	/** 持ち主のいる花が咲くと、持ち主の図鑑に見た目と名前付き品種が載る（設計書 6.1）。 */
+	private static void bloomGoesIntoAlmanac(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		UUID owner = UUID.randomUUID();
+		BlockPos soil = helper.absolutePos(new BlockPos(1, 5, 5));
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		// 橙・濃い・八重・大輪（夕焼け八重）。丈夫さ 0 で、咲いた時に大きさが下がらないようにする
+		GenomeData genome = GenomeData.of(GenomeNotation.parseGenome("RYbD-sLLPn-000000"));
+		check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, genome, FlowerStage.BUD, owner), "could not plant");
+		check(FlowerActions.grow(level, soil.above()), "did not bloom");
+		PlayerAlmanac almanac = AlmanacState.get(level.getServer()).of(owner);
+		check(almanac.varieties().size() == 1, "almanac varieties " + almanac.varieties().keySet());
+		String key = almanac.varieties().keySet().iterator().next();
+		check(key.startsWith("tulip/orange/deep/double/"), "recorded " + key);
+		if (key.equals("tulip/orange/deep/double/large/plain/none")) {
+			check(almanac.named().containsKey("ak_garden:sunset_double"), "sunset_double was not found: " + almanac.named());
+		}
+		check(almanac.longestGeneration() == 0, "longest generation " + almanac.longestGeneration());
+	}
+
+	/** 品種登録：純系の株なら登録でき、同じ名前は使えず、自家受粉の純系の子は登録番号を受け継ぐ（設計書 4.8.1）。 */
+	private static void registerVariety(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, plant("RybD-SLlPn-000001/RybD-sLlPn-000001"));
+		check(RegisterVarietyC2S.register(player, "テスト品種") == RegisterVarietyC2S.Result.NOT_FIXED, "an unfixed plant was registered");
+		String name = "テスト" + (level.getGameTime() % 100000);
+		player.setItemInHand(InteractionHand.MAIN_HAND, plant("RybD-SLlPn-000001"));
+		check(RegisterVarietyC2S.register(player, "") == RegisterVarietyC2S.Result.BAD_NAME, "an empty name was accepted");
+		check(RegisterVarietyC2S.register(player, name) == RegisterVarietyC2S.Result.OK, "could not register");
+		GenomeData registered = Objects.requireNonNull(player.getMainHandItem().get(ModDataComponents.GENOME), "no genome");
+		check(registered.isRegistered(), "the plant got no registered id");
+		check(RegisterVarietyC2S.register(player, "別の名前") == RegisterVarietyC2S.Result.ALREADY, "registered twice");
+		player.setItemInHand(InteractionHand.MAIN_HAND, plant("RYbD-SLlPn-000001"));
+		check(RegisterVarietyC2S.register(player, name) == RegisterVarietyC2S.Result.NAME_TAKEN, "the same name was accepted");
+		RegistryState.Entry entry = RegistryState.get(level.getServer()).byId(registered.registered());
+		check(entry != null && entry.variety().equals("tulip/red/deep/single/medium/plain/none"), "registry entry " + entry);
+
+		List<GenomeData> seeds = Pollination.seeds("tulip", registered, registered, 90, "minecraft:plains", Randoms.of(level.getRandom()));
+		check(!seeds.isEmpty(), "no seeds");
+		for (GenomeData seed : seeds) {
+			boolean same = seed.genome().isAppearancePure() && Phenotype.of(seed.genome()).equals(Phenotype.of(registered.genome()));
+			check(seed.isRegistered() == same, "registered id inheritance is wrong for " + seed.genome());
+		}
+		RegistryState.get(level.getServer()).remove(registered.registered());
 	}
 
 	private static ItemStack plant(String genome) {

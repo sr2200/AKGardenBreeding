@@ -1,0 +1,8 @@
+{
+  "key": "tulip/orange/pale/single/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.apricot",
+    "fallback": "Apricot"
+  },
+  "order": 70
+}

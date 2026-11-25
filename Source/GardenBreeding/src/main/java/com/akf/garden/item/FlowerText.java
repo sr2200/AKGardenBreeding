@@ -6,6 +6,7 @@ import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessClass;
 import com.akf.garden.core.kinship.Kinship;
+import com.akf.garden.core.kinship.Lineage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -71,6 +72,19 @@ public final class FlowerText {
 		Identifier id = biomeId == null || biomeId.isEmpty() ? null : Identifier.tryParse(biomeId);
 		if (id == null) return Component.literal("-");
 		return Component.translatable("biome." + id.getNamespace() + "." + id.getPath());
+	}
+
+	/** 「平原 50%・砂漠 50%」（家系をバイオームごとにまとめたもの）。家系が無ければ「-」。 */
+	public static MutableComponent lineage(Lineage lineage) {
+		if (lineage.isEmpty()) return Component.literal("-");
+		MutableComponent text = Component.empty();
+		boolean first = true;
+		for (var e : lineage.byBiome().entrySet()) {
+			if (!first) text.append(sep());
+			first = false;
+			text.append(biome(e.getKey())).append(" " + Math.round(e.getValue() * 100) + "%");
+		}
+		return text;
 	}
 
 	/** 「平原育ち」（土地の品種、設計書 4.5.5）。 */

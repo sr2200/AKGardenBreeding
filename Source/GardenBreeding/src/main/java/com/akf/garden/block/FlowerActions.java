@@ -1,5 +1,6 @@
 package com.akf.garden.block;
 
+import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.breeding.FlowerFitness;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.breeding.Pollination;
@@ -99,7 +100,8 @@ public final class FlowerActions {
 	 *   <li>大きさが適合度と丈夫さで1段変わることがある（ブロックステートの {@code size}）</li>
 	 *   <li>咲いた所の記録（バイオーム・適合度・同じバイオームで続いた世代）を遺伝子の付加情報に残す</li>
 	 *   <li>下の花壇の土の腐葉土を1つ使う</li>
-	 *   <li>変わり咲きなら、近くの人に知らせる（設計書 4.4.1）。図鑑への記録は段階6</li>
+	 *   <li>変わり咲きなら、近くの人に知らせる（設計書 4.4.1）</li>
+	 *   <li>持ち主の図鑑に載せる（設計書 6.1）</li>
 	 * </ul>
 	 */
 	public static boolean grow(ServerLevel level, BlockPos pos) {
@@ -119,7 +121,9 @@ public final class FlowerActions {
 		Size size = FitnessEffect.bloomSize(Phenotype.of(genome.genome()).size(), fitness.value(), genome.genome().sum(Locus.HARDINESS), random);
 		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, next).setValue(BreedFlowerBlock.SIZE, FlowerSize.of(size)), Block.UPDATE_CLIENTS);
 		String biome = EnvironmentReader.biomeId(level, pos);
-		flower.setGenome(genome.withLastBloom(new LastBloom(biome, fitness.value(), LandStreak.bloomedIn(genome.landStreak(), biome))));
+		GenomeData bloomed = genome.withLastBloom(new LastBloom(biome, fitness.value(), LandStreak.bloomedIn(genome.landStreak(), biome)));
+		flower.setGenome(bloomed);
+		GardenAlmanac.onBloom(level, pos, block.strainId(), bloomed, size, fitness.value(), flower.owner());
 		FlowerbedSoilBlock.useMulch(level, pos.below());
 		if (Phenotype.isSport(genome.genome())) announceSport(level, pos, block, genome);
 		return true;
@@ -143,6 +147,7 @@ public final class FlowerActions {
 		}
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) return ItemStack.EMPTY;
 		ItemStack cut = cutFlower(block.strainId(), flower.genome(), state.getValue(BreedFlowerBlock.SIZE));
+		if (flower.genome().isRegistered()) cut.set(ModDataComponents.REGISTERED, flower.genome().registered());
 		flower.setPollen(null);
 		level.setBlock(pos, block.stateFor(flower.genome(), FlowerStage.BUD), Block.UPDATE_CLIENTS);
 		return cut;

@@ -1,0 +1,8 @@
+{
+  "key": "tulip/blue/deep/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.deep_sea",
+    "fallback": "Deep Sea"
+  },
+  "order": 110
+}

@@ -1,0 +1,8 @@
+{
+  "key": "tulip/red/pale/single/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.cherry_blush",
+    "fallback": "Cherry Blush"
+  },
+  "order": 40
+}

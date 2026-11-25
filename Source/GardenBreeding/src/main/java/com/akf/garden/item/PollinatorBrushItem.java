@@ -1,5 +1,6 @@
 package com.akf.garden.item;
 
+import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.FlowerActions;
@@ -14,6 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -73,6 +75,7 @@ public class PollinatorBrushItem extends Item {
 				int kinship = motherBefore == null ? 0 : Pollination.kinship(held.father(), motherBefore);
 				tell(player, Component.translatable("message.ak_garden.pollinated", FlowerText.kinship(kinship)));
 				if (player != null) stack.hurtAndBreak(1, player, context.getHand());
+				if (player instanceof ServerPlayer sp) GardenAlmanac.onPollinate(sp);
 				return InteractionResult.SUCCESS;
 			}
 			case OTHER_STRAIN -> tell(player, Component.translatable("message.ak_garden.other_strain").withStyle(ChatFormatting.YELLOW));

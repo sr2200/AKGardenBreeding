@@ -1,5 +1,6 @@
 package com.akf.garden.command;
 
+import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.BreedingBedBlockEntity;
@@ -25,8 +26,10 @@ import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModStrains;
+import com.akf.garden.state.RegistryState;
 import com.akf.garden.strain.Strain;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -34,6 +37,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -51,6 +55,8 @@ import net.minecraft.world.phys.HitResult;
  *   /akgarden grow                               見ている品種の花を1段進める（受粉した「咲き」は「種」に）
  *   /akgarden cross                              見ている「咲き」の花で、自然な掛け合わせを1回試す（抽選なし）
  *   /akgarden bed finish                         見ている育種の苗床の世代を、すぐ最後まで進める
+ *   /akgarden almanac fill|clear [プレイヤー]      図鑑を埋める・消す
+ *   /akgarden registry list|remove &lt;登録番号&gt;     登録品種の一覧・名簿から消す
  * </pre>
  */
 public final class GardenCommand {
@@ -77,7 +83,55 @@ public final class GardenCommand {
 						.executes(GardenCommand::cross))
 				.then(Commands.literal("bed")
 						.then(Commands.literal("finish")
-								.executes(GardenCommand::bedFinish))));
+								.executes(GardenCommand::bedFinish)))
+				.then(Commands.literal("almanac")
+						.then(Commands.literal("fill")
+								.executes(c -> almanac(c, true, c.getSource().getPlayerOrException()))
+								.then(Commands.argument("player", EntityArgument.player())
+										.executes(c -> almanac(c, true, EntityArgument.getPlayer(c, "player")))))
+						.then(Commands.literal("clear")
+								.executes(c -> almanac(c, false, c.getSource().getPlayerOrException()))
+								.then(Commands.argument("player", EntityArgument.player())
+										.executes(c -> almanac(c, false, EntityArgument.getPlayer(c, "player"))))))
+				.then(Commands.literal("registry")
+						.then(Commands.literal("list")
+								.executes(GardenCommand::registryList))
+						.then(Commands.literal("remove")
+								.then(Commands.argument("id", IntegerArgumentType.integer(1))
+										.executes(GardenCommand::registryRemove)))));
+	}
+
+	private static int almanac(CommandContext<CommandSourceStack> c, boolean fill, ServerPlayer target) {
+		if (fill) GardenAlmanac.fill(target);
+		else GardenAlmanac.clear(target);
+		Component name = target.getDisplayName();
+		c.getSource().sendSuccess(() -> Component.translatable(fill ? "command.ak_garden.almanac.filled" : "command.ak_garden.almanac.cleared", name), true);
+		return 1;
+	}
+
+	private static int registryList(CommandContext<CommandSourceStack> c) {
+		RegistryState registry = RegistryState.get(c.getSource().getServer());
+		if (registry.all().isEmpty()) {
+			c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.registry.empty"), false);
+			return 0;
+		}
+		for (RegistryState.Entry e : registry.all()) {
+			c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.registry.line", e.id(), e.name(), e.creatorName(), e.variety()), false);
+		}
+		return registry.all().size();
+	}
+
+	private static int registryRemove(CommandContext<CommandSourceStack> c) {
+		int id = IntegerArgumentType.getInteger(c, "id");
+		RegistryState registry = RegistryState.get(c.getSource().getServer());
+		RegistryState.Entry e = registry.byId(id);
+		if (e == null || !registry.remove(id)) {
+			c.getSource().sendFailure(Component.translatable("command.ak_garden.registry.unknown", id));
+			return 0;
+		}
+		GardenAlmanac.broadcastRegistry(c.getSource().getServer());
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.registry.removed", id, e.name()), true);
+		return 1;
 	}
 
 	private static int give(CommandContext<CommandSourceStack> c, boolean seeds) throws CommandSyntaxException {
@@ -202,7 +256,7 @@ public final class GardenCommand {
 				yesNo(factors.waterNearby()), yesNo(factors.greenhouse()),
 				FlowerText.biome(EnvironmentReader.biomeId(level, pos))), false);
 		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.blood",
-				genome.inbreeding(), lineageText(genome.lineage()),
+				genome.inbreeding(), FlowerText.lineage(genome.lineage()),
 				flower.seedRounds(), GardenRules.SEED_ROUNDS), false);
 		LastBloom bloom = genome.lastBloom();
 		if (bloom != null) {
@@ -215,19 +269,6 @@ public final class GardenCommand {
 
 	private static Component yesNo(boolean value) {
 		return Component.translatable(value ? "command.ak_garden.yes" : "command.ak_garden.no");
-	}
-
-	/** 「minecraft:plains 50%・minecraft:desert 50%」（家系をバイオームごとにまとめたもの）。 */
-	private static Component lineageText(Lineage lineage) {
-		if (lineage.isEmpty()) return Component.literal("-");
-		var text = Component.empty();
-		boolean first = true;
-		for (var e : lineage.byBiome().entrySet()) {
-			if (!first) text.append(Component.translatable("flower.ak_garden.separator"));
-			first = false;
-			text.append(FlowerText.biome(e.getKey())).append(" " + Math.round(e.getValue() * 100) + "%");
-		}
-		return text;
 	}
 
 	private static String ancestorText(Ancestor a) {

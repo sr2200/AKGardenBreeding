@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:ten_generations",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "land_variety"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_garden:flowerbed_soil"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.land_variety.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.land_variety.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

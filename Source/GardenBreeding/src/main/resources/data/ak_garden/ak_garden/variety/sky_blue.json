@@ -1,0 +1,8 @@
+{
+  "key": "tulip/blue/pale/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.sky_blue",
+    "fallback": "Sky Blue"
+  },
+  "order": 100
+}

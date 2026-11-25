@@ -1,0 +1,8 @@
+{
+  "key": "tulip/yellow/deep/double/large/*/*",
+  "name": {
+    "translate": "variety.ak_garden.golden_crown",
+    "fallback": "Golden Crown"
+  },
+  "order": 60
+}

@@ -34,6 +34,10 @@ public final class ModDataComponents {
 	public static final DataComponentType<PollenData> POLLEN = register("pollen",
 			DataComponentType.<PollenData>builder().persistent(PollenData.CODEC).networkSynchronized(PollenData.STREAM_CODEC).build());
 
+	/** 切り花の登録番号（登録品種の時だけ。設計書 4.8.1・5.2.1）。株・種は genome の中に持つ。 */
+	public static final DataComponentType<Integer> REGISTERED = register("registered",
+			DataComponentType.<Integer>builder().persistent(Codec.intRange(1, Integer.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
 	/** 目標の札に書いた目標（設計書 4.9）。 */
 	public static final DataComponentType<Goal> GOAL = register("goal",
 			DataComponentType.<Goal>builder().persistent(GoalData.CODEC).networkSynchronized(GoalData.STREAM_CODEC).build());

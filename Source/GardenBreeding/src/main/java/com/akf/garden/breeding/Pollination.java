@@ -33,6 +33,7 @@ import java.util.random.RandomGenerator;
  *   <li>近交：父と母の血の近さから出す（設計書 4.7.1）</li>
  *   <li>家系：両親の半分ずつ（設計書 4.7.3）</li>
  *   <li>土地の続き：母が {@code motherBiome} で咲いていた分を足す（設計書 4.5.5）</li>
+ *   <li>登録番号：見た目が同じで純系の子だけ受け継ぐ（設計書 4.8.1。{@link Registration}）</li>
  *   <li>裏の世代：受粉の筆は 0、自然な掛け合わせは {@link GardenRules#NATURAL_HIDDEN_GENERATIONS}（設計書 4.6.2）。
  *       点数は母の場所での適合度</li>
  * </ul>
@@ -73,7 +74,7 @@ public final class Pollination {
 		Lineage lineage = Lineage.child(father.lineage(), mother.lineage());
 		LandStreak streak = LandStreak.bloomedIn(mother.landStreak(), motherBiome);
 		MutationRates rates = GardenRules.MUTATION.scaled(GardenRules.MUTATION_BOOST.multiplier(motherFitness, false));
-		GenomeData template = new GenomeData(GenomeData.FORMAT, motherGenome, visible, total, 0L, ancestors, inbreeding, lineage, streak, null, 0);
+		GenomeData template = new GenomeData(GenomeData.FORMAT, motherGenome, visible, total, 0L, ancestors, inbreeding, lineage, streak, null, 0, 0);
 		List<Genome> children;
 		if (hidden > 0 && environment != null) {
 			children = HiddenGenerations.run(List.of(fatherGenome, motherGenome), hidden, count, fitnessScore(environment, inbreeding, Set.of()),
@@ -83,7 +84,10 @@ public final class Pollination {
 			children = new ArrayList<>(count);
 			for (int i = 0; i < count; i++) children.add(Breeding.child(fatherGenome, motherGenome, GardenRules.CROSSOVER, rates, random));
 		}
-		for (Genome child : children) out.add(template.withGenome(child).plusHidden(hidden));
+		List<GenomeData> parents = List.of(mother, father);
+		for (Genome child : children) {
+			out.add(template.withGenome(child).plusHidden(hidden).withRegistered(Registration.inherited(child, parents)));
+		}
 		return out;
 	}
 

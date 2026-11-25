@@ -7,10 +7,13 @@ import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.data.NamedVarieties;
+import com.akf.garden.network.SyncedRegistry;
 import com.akf.garden.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -84,10 +87,15 @@ public class GenomeItem extends Item {
 			if (Phenotype.isSport(genome.genome())) {
 				tooltip.accept(Component.translatable("tooltip.ak_garden.sport").withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
+			VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT);
+			NamedVarieties.Named named = NamedVarieties.nameFor(key);
+			if (named != null) tooltip.accept(named.name().copy().withStyle(ChatFormatting.GOLD));
 			if (genome.lastBloom() != null && genome.lastBloom().isLandVariety()) {
 				tooltip.accept(FlowerText.landVariety(genome.lastBloom().biome()));
 			}
 		}
+		MutableComponent registered = SyncedRegistry.label(genome.registered());
+		if (registered != null) tooltip.accept(registered);
 		if (genome.visibleGeneration() > 0) {
 			tooltip.accept(Component.translatable("tooltip.ak_garden.generation", genome.visibleGeneration()).withStyle(ChatFormatting.DARK_GRAY));
 		}

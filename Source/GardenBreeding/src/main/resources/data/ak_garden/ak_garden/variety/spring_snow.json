@@ -1,0 +1,8 @@
+{
+  "key": "tulip/white/*/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.spring_snow",
+    "fallback": "Spring Snow"
+  },
+  "order": 20
+}

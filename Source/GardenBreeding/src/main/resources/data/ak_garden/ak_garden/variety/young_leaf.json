@@ -1,0 +1,8 @@
+{
+  "key": "tulip/green/*/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.young_leaf",
+    "fallback": "Young Leaf"
+  },
+  "order": 130
+}

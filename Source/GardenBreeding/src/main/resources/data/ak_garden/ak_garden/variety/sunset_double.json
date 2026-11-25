@@ -1,0 +1,8 @@
+{
+  "key": "tulip/orange/*/double/large/*/*",
+  "name": {
+    "translate": "variety.ak_garden.sunset_double",
+    "fallback": "Sunset Double"
+  },
+  "order": 10
+}

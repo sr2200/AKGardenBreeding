@@ -34,6 +34,8 @@ public final class ModCreativeTab {
 				.title(Component.translatable("itemGroup.ak_garden"))
 				.icon(() -> new ItemStack(ModItems.TROWEL))
 				.displayItems((parameters, output) -> {
+					output.accept(ModItems.ALMANAC);
+					output.accept(ModItems.MAGNIFIER);
 					output.accept(ModItems.TROWEL);
 					output.accept(ModItems.POLLINATOR_BRUSH);
 					output.accept(ModItems.GRAFT_SHEARS);
