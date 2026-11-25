@@ -2,6 +2,8 @@ package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.block.BreedFlowerBlockEntity;
+import com.akf.garden.block.BreedingBedBlockEntity;
+import com.akf.garden.block.SeedShelfBlockEntity;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,6 +14,14 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<BreedFlowerBlockEntity> BREED_FLOWER = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("breed_flower"),
 			FabricBlockEntityTypeBuilder.create(BreedFlowerBlockEntity::new, ModBlocks.TULIP).build());
+
+	public static final BlockEntityType<BreedingBedBlockEntity> BREEDING_BED = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("breeding_bed"),
+			FabricBlockEntityTypeBuilder.create(BreedingBedBlockEntity::new, ModBlocks.BREEDING_BED).build());
+
+	public static final BlockEntityType<SeedShelfBlockEntity> SEED_SHELF = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("seed_shelf"),
+			FabricBlockEntityTypeBuilder.create(SeedShelfBlockEntity::new, ModBlocks.SEED_SHELF).build());
 
 	private ModBlockEntities() {
 	}

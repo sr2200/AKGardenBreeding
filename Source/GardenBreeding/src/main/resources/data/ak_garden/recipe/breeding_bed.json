@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "M": "ak_garden:mulch",
+    "S": "ak_garden:flowerbed_soil",
+    "_": "#minecraft:wooden_slabs"
+  },
+  "pattern": [
+    "PPP",
+    "SMS",
+    "___"
+  ],
+  "result": {
+    "id": "ak_garden:breeding_bed"
+  }
+}

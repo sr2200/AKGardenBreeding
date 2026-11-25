@@ -25,7 +25,7 @@ import java.util.random.RandomGenerator;
  * 自然な掛け合わせ（設計書 5.6）：咲いている花（母）にランダムティックが来た時、同じ系統の咲いている花が近くにあると、
  * まれに種ができる。父は近くの花から、適合度に応じた重みで選ぶ（設計書 4.5.5）。種はアイテムにならず、近くの空いた
  * 花壇の土に植わって「芽」から育つ（持ち主は母の持ち主）。ミツバチが近くにいると起きやすい。
- * 裏の世代は段階5。
+ * 裏の世代は {@link GardenRules#NATURAL_HIDDEN_GENERATIONS}（母の場所の適合度で選ぶ。設計書 4.6.2）。
  */
 public final class NaturalCrossing {
 	private NaturalCrossing() {
@@ -54,7 +54,7 @@ public final class NaturalCrossing {
 		Candidate father = FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random);
 		Fitness motherFitness = FlowerFitness.of(level, pos, mother);
 		List<GenomeData> seeds = Pollination.seeds(block.strainId(), father.genome, mother.genome(), motherFitness.value(),
-				EnvironmentReader.biomeId(level, pos), random);
+				EnvironmentReader.biomeId(level, pos), GardenRules.NATURAL_HIDDEN_GENERATIONS, EnvironmentReader.read(level, pos), random);
 		if (seeds.isEmpty()) return false;
 		shuffle(soils, random);
 		int planted = 0;

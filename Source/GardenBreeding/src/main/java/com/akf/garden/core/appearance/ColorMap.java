@@ -43,6 +43,14 @@ public final class ColorMap {
 		return colorOf(phenotype.pigments());
 	}
 
+	/** 色の名前から色素のビット（0〜7。同じ名前が2つあれば小さい方）。表に無い時は -1。 */
+	public int pigmentsOf(String color) {
+		for (int i = 0; i < names.length; i++) {
+			if (names[i].equals(color)) return i;
+		}
+		return -1;
+	}
+
 	/** 色の名前と濃さから着色の色。表に無い時は {@link #FALLBACK_RGB}。 */
 	public int rgb(String color, Depth depth) {
 		int[] values = rgb.get(color);

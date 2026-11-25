@@ -339,6 +339,62 @@ writeTexture('item', 'mulch', art('mulch', {
 	14: '...aaabaaaba....',
 }, {a: '4a3020', b: '5e3d25', B: '7a5230', A: '6b8a3a'}));
 
+// Goal tag (design 4.9): a paper tag on a string, with a small flower drawn on it.
+writeTexture('item', 'goal_tag', art('goal_tag', {
+	1: '..........ss....',
+	2: '.........s..s...',
+	3: '........s....s..',
+	4: '.......pPPs.....',
+	5: '......pPPPPP....',
+	6: '.....pPPrPPPP...',
+	7: '....pPPrYrPPPP..',
+	8: '...pPPPPrPPPPp..',
+	9: '..pPPPPPgPPPp...',
+	10: '..pPPPPggPPp....',
+	11: '...pPPPPPPp.....',
+	12: '....pPPPPp......',
+	13: '.....pPPp.......',
+	14: '......pp........',
+}, {s: 'c8c8c8', p: 'c9b78a', P: 'f2ead2', r: 'e05a5a', Y: 'f5d02e', g: '4a8f33'}));
+
+// Breeding bed (design 5.1.3): a wooden planter with rows of sprouts on top.
+const PLANK = {a: 'a07a4a', b: '8f6a3e', c: '7a5a34', d: '5e4428'};
+writeTexture('block', 'breeding_bed_top', noise('breeding_bed_top', 31, (x, y, r) => {
+	if (x === 0 || y === 0 || x === 15 || y === 15) return r < 0.5 ? PLANK.b : PLANK.c;
+	if (x % 4 === 2 && (y % 5 === 2 || y % 5 === 3)) return y % 5 === 2 ? '6bbf4a' : '4a8f33';
+	if (x % 4 === 3 && y % 5 === 2) return '5aa83f';
+	return r < 0.3 ? '5b3d24' : r < 0.7 ? '52371f' : '6e4a2c';
+}));
+writeTexture('block', 'breeding_bed_side', noise('breeding_bed_side', 37, (x, y, r) => {
+	if (y === 0) return PLANK.a;
+	if (y === 1) return r < 0.5 ? '52371f' : '5b3d24';
+	if (y % 5 === 1) return PLANK.d;
+	if (x === 0 || x === 15) return PLANK.c;
+	return r < 0.15 ? PLANK.c : r < 0.6 ? PLANK.b : PLANK.a;
+}));
+
+// Seed shelf (design 5.1.4): a cabinet of small drawers, each with a knob and a seed label.
+writeTexture('block', 'seed_shelf_front', noise('seed_shelf_front', 41, (x, y, r) => {
+	const row = y >= 1 && y <= 4 ? 0 : y >= 6 && y <= 9 ? 1 : y >= 11 && y <= 14 ? 2 : -1;
+	const col = x >= 1 && x <= 6 ? 0 : x >= 9 && x <= 14 ? 1 : -1;
+	if (row < 0 || col < 0) return r < 0.5 ? PLANK.d : PLANK.c;
+	const top = [1, 6, 11][row];
+	const left = col === 0 ? 1 : 9;
+	if (y === top + 2 && (x === left + 2 || x === left + 3)) return '3a2a18';
+	if (y === top + 1 && x >= left + 1 && x <= left + 4) return 'e8dcb8';
+	return r < 0.2 ? PLANK.b : PLANK.a;
+}));
+writeTexture('block', 'seed_shelf_side', noise('seed_shelf_side', 43, (x, y, r) => {
+	if (x === 0 || x === 15 || y === 0 || y === 15) return PLANK.d;
+	if (y % 5 === 0) return PLANK.c;
+	return r < 0.2 ? PLANK.c : r < 0.6 ? PLANK.b : PLANK.a;
+}));
+writeTexture('block', 'seed_shelf_top', noise('seed_shelf_top', 47, (x, y, r) => {
+	if (x === 0 || x === 15 || y === 0 || y === 15) return PLANK.d;
+	if (x % 5 === 0) return PLANK.c;
+	return r < 0.2 ? PLANK.c : r < 0.6 ? PLANK.b : PLANK.a;
+}));
+
 // ---- block models
 
 const SIZES = {small: 0.7, medium: 0.85, large: 1.0};
@@ -424,6 +480,21 @@ function soilModels(name) {
 const MULCH_BLOOMS = 3;
 for (const name of ['flowerbed_soil', 'moist_flowerbed_soil', 'sandy_flowerbed_soil']) soilModels(name);
 
+// Breeding bed: one model. Seed shelf: the drawers face the player who placed it (property "facing").
+writeJson('models/block/breeding_bed.json', {parent: 'minecraft:block/cube_bottom_top',
+	textures: {top: T('breeding_bed_top'), side: T('breeding_bed_side'), bottom: 'minecraft:block/spruce_planks'}});
+writeJson('blockstates/breeding_bed.json', {variants: {'': {model: `${NS}:block/breeding_bed`}}});
+writeJson('items/breeding_bed.json', {model: {type: 'minecraft:model', model: `${NS}:block/breeding_bed`}});
+writeJson('models/block/seed_shelf.json', {parent: 'minecraft:block/orientable',
+	textures: {top: T('seed_shelf_top'), front: T('seed_shelf_front'), side: T('seed_shelf_side')}});
+const FACING_Y = {north: 0, east: 90, south: 180, west: 270};
+const shelfVariants = {};
+for (const [facing, y] of Object.entries(FACING_Y)) {
+	shelfVariants[`facing=${facing}`] = y === 0 ? {model: `${NS}:block/seed_shelf`} : {model: `${NS}:block/seed_shelf`, y};
+}
+writeJson('blockstates/seed_shelf.json', {variants: shelfVariants});
+writeJson('items/seed_shelf.json', {model: {type: 'minecraft:model', model: `${NS}:block/seed_shelf`}});
+
 // ---- item models
 
 const FLOWER_TINT = [{type: `${NS}:flower_color`}];
@@ -454,5 +525,6 @@ writeJson('items/pollinator_brush.json', {model: {
 }});
 itemModel('seed_pouch', [`${NS}:item/seed_pouch`], false);
 itemModel('mulch', [`${NS}:item/mulch`], false);
+itemModel('goal_tag', [`${NS}:item/goal_tag`], false);
 
 console.log('assets written to ' + ASSETS);

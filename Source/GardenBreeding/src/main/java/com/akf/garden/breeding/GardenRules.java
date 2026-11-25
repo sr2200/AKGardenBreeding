@@ -1,6 +1,7 @@
 package com.akf.garden.breeding;
 
 import com.akf.garden.core.evolve.FitnessSelection;
+import com.akf.garden.core.evolve.HiddenGenerations;
 import com.akf.garden.core.fitness.Environment;
 import com.akf.garden.core.fitness.FitnessCalculator;
 import com.akf.garden.core.inherit.CrossoverSettings;
@@ -33,6 +34,18 @@ public final class GardenRules {
 	public static final int WITHER_ONE_IN = 40;
 	/** 適合度を覚えておく時間（ティック）。これより古ければ環境を読み直す。 */
 	public static final int FITNESS_CACHE_TICKS = 600;
+
+	// ---- 世代と苗床（設計書 4.6.2・5.1.3）
+	/** 裏の世代の集団の株の数と、選ばれやすさの強さ。 */
+	public static final HiddenGenerations.Settings HIDDEN = HiddenGenerations.Settings.DEFAULT;
+	/** 自然な掛け合わせで、裏で進む世代の数（既定 3）。 */
+	public static final int NATURAL_HIDDEN_GENERATIONS = 3;
+	/** 育種の苗床で、腐葉土の数に足す世代の数（既定 4。腐葉土 1〜6個で 5〜10世代）。 */
+	public static final int BED_BASE_GENERATIONS = 4;
+	/** 育種の苗床で、1回に使う腐葉土のいちばん多い数（既定 6）。 */
+	public static final int BED_MAX_MULCH = 6;
+	/** 育種の苗床で、1世代に掛かる時間（ティック。既定 8000 ＝ ゲームの 1/3 日）。 */
+	public static final int BED_TICKS_PER_GENERATION = 8000;
 
 	// ---- 近い血
 	public static final InbreedingEffect INBREEDING = InbreedingEffect.DEFAULT;

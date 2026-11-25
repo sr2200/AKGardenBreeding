@@ -91,5 +91,8 @@ public class GenomeItem extends Item {
 		if (genome.visibleGeneration() > 0) {
 			tooltip.accept(Component.translatable("tooltip.ak_garden.generation", genome.visibleGeneration()).withStyle(ChatFormatting.DARK_GRAY));
 		}
+		if (genome.hiddenGenerations() > 0) {
+			tooltip.accept(Component.translatable("tooltip.ak_garden.hidden", genome.hiddenGenerations()).withStyle(ChatFormatting.DARK_GRAY));
+		}
 	}
 }

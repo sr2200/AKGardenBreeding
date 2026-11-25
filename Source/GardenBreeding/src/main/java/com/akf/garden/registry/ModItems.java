@@ -3,6 +3,7 @@ package com.akf.garden.registry;
 import com.akf.garden.AkGarden;
 import com.akf.garden.item.CutFlowerItem;
 import com.akf.garden.item.GenomeItem;
+import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.item.GraftShearsItem;
 import com.akf.garden.item.PollinatorBrushItem;
 import com.akf.garden.item.SeedPouchItem;
@@ -30,8 +31,11 @@ public final class ModItems {
 	public static final SeedPouchItem SEED_POUCH = register("seed_pouch",
 			p -> new SeedPouchItem(p.component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)), 1);
 	public static final CutFlowerItem CUT_FLOWER = register("cut_flower", CutFlowerItem::new, 64);
-	/** 腐葉土（設計書 5.2）。段階2では花壇の土の材料。まく・苗床に入れるのは段階4・5。 */
+	/** 腐葉土（設計書 5.2）。花壇の土の材料・まく・苗床に入れる。 */
 	public static final Item MULCH = register("mulch", Item::new, 64);
+
+	/** 目標の札（設計書 4.9）。 */
+	public static final GoalTagItem GOAL_TAG = register("goal_tag", GoalTagItem::new, 16);
 
 	private ModItems() {
 	}

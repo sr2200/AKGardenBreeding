@@ -2,6 +2,8 @@ package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.block.BreedFlowerBlock;
+import com.akf.garden.block.BreedingBedBlock;
+import com.akf.garden.block.SeedShelfBlock;
 import com.akf.garden.block.FlowerbedSoilBlock;
 import com.akf.garden.core.fitness.Environment;
 import net.minecraft.core.Registry;
@@ -27,6 +29,11 @@ public final class ModBlocks {
 	/** 砂の混じった土：乾きの環境の値が上がる（設計書 4.5.1）。 */
 	public static final FlowerbedSoilBlock SANDY_FLOWERBED_SOIL = soil("sandy_flowerbed_soil", Environment.Soil.SANDY, MapColor.SAND);
 
+	/** 育種の苗床（設計書 5.1.3）。 */
+	public static final BreedingBedBlock BREEDING_BED = register("breeding_bed", new BreedingBedBlock(woodProperties("breeding_bed", MapColor.DIRT)));
+	/** 種の棚（設計書 5.1.4）。 */
+	public static final SeedShelfBlock SEED_SHELF = register("seed_shelf", new SeedShelfBlock(woodProperties("seed_shelf", MapColor.WOOD)));
+
 	private ModBlocks() {
 	}
 
@@ -36,6 +43,15 @@ public final class ModBlocks {
 				.mapColor(color)
 				.strength(0.5f)
 				.sound(SoundType.ROOTED_DIRT)));
+	}
+
+	private static BlockBehaviour.Properties woodProperties(String name, MapColor color) {
+		return BlockBehaviour.Properties.of()
+				.setId(blockKey(name))
+				.mapColor(color)
+				.strength(2.5f)
+				.sound(SoundType.WOOD)
+				.ignitedByLava();
 	}
 
 	private static BlockBehaviour.Properties flowerProperties(String name) {

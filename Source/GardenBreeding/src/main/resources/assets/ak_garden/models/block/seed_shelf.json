@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "ak_garden:block/seed_shelf_top",
+    "front": "ak_garden:block/seed_shelf_front",
+    "side": "ak_garden:block/seed_shelf_side"
+  }
+}

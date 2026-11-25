@@ -18,18 +18,33 @@ public final class FitnessSelection {
 	/** {@code candidates} から1つ選ぶ。空なら {@code null}。 */
 	public static <T> T pick(List<T> candidates, ToIntFunction<T> score, double strength, RandomGenerator random) {
 		if (candidates.isEmpty()) return null;
+		int[] scores = new int[candidates.size()];
+		for (int i = 0; i < scores.length; i++) scores[i] = score.applyAsInt(candidates.get(i));
+		return candidates.get(pickIndex(scores, strength, random, -1));
+	}
+
+	/**
+	 * 点数 {@code scores} の中から1つ選び、その番号を返す。{@code exclude} の番号は選ばない（-1 なら除かない。
+	 * ほかに選べるものが無い時は除かない）。空なら -1。
+	 */
+	public static int pickIndex(int[] scores, double strength, RandomGenerator random, int exclude) {
+		if (scores.length == 0) return -1;
+		if (scores.length < 2) exclude = -1;
 		double s = Double.isNaN(strength) ? DEFAULT_STRENGTH : Math.max(0, strength);
-		double[] weights = new double[candidates.size()];
+		double[] weights = new double[scores.length];
 		double total = 0;
 		for (int i = 0; i < weights.length; i++) {
-			weights[i] = Math.pow(Math.max(1, score.applyAsInt(candidates.get(i))), s);
+			weights[i] = i == exclude ? 0 : Math.pow(Math.max(1, scores[i]), s);
 			total += weights[i];
 		}
 		double r = random.nextDouble() * total;
+		int last = -1;
 		for (int i = 0; i < weights.length; i++) {
+			if (weights[i] == 0) continue;
+			last = i;
 			r -= weights[i];
-			if (r < 0) return candidates.get(i);
+			if (r < 0) return i;
 		}
-		return candidates.getLast();
+		return last;
 	}
 }

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:chest",
+    "minecraft:wheat_seeds",
+    "minecraft:paper"
+  ],
+  "result": {
+    "id": "ak_garden:seed_shelf"
+  }
+}

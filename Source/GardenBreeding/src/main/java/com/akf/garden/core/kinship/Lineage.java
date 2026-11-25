@@ -40,11 +40,17 @@ public record Lineage(List<Entry> entries) {
 
 	/** 子の家系：両親の割合を半分ずつ足し、多い順に {@link #MAX} まで残す。 */
 	public static Lineage child(Lineage father, Lineage mother) {
+		return mix(java.util.Arrays.asList(father, mother));
+	}
+
+	/** 何株かの家系を同じ割合で混ぜる（苗床に入れた親、設計書 5.1.3）。2株なら {@link #child} と同じ。 */
+	public static Lineage mix(List<Lineage> parents) {
 		Map<Long, Entry> merged = new LinkedHashMap<>();
-		for (Lineage parent : new Lineage[]{father, mother}) {
+		int n = parents.size();
+		for (Lineage parent : parents) {
 			if (parent == null) continue;
 			for (Entry e : parent.entries) {
-				merged.merge(e.id, new Entry(e.id, e.biome, e.share / 2),
+				merged.merge(e.id, new Entry(e.id, e.biome, e.share / n),
 						(x, y) -> new Entry(x.id, x.biome, x.share + y.share));
 			}
 		}

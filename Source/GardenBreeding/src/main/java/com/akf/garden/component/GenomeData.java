@@ -32,9 +32,11 @@ import java.util.Optional;
  * @param lineage           家系の印と割合（設計書 4.7.3）
  * @param landStreak        同じバイオームで続いた世代（設計書 4.5.5）。母が咲いていた所で決まる。無ければ {@code null}
  * @param lastBloom         最後に咲いた時の記録（設計書 4.5.4）。株だけが持つ。無ければ {@code null}
+ * @param hiddenGenerations この株（種）ができるまでに裏で進んだ世代の数（設計書 4.6.2）
  */
 public record GenomeData(int format, Genome genome, int visibleGeneration, int totalGeneration, long plantId, Ancestors ancestors,
-						 int inbreeding, Lineage lineage, LandStreak landStreak, LastBloom lastBloom) {
+						 int inbreeding, Lineage lineage, LandStreak landStreak, LastBloom lastBloom,
+						 int hiddenGenerations) {
 	/** 今の版。段階4で足した項目（{@code inbreeding} など）は省略可能なので、版は上げない。 */
 	public static final int FORMAT = 1;
 
@@ -86,9 +88,10 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 			Codec.INT.optionalFieldOf("inbreeding", 0).forGetter(GenomeData::inbreeding),
 			LINEAGE_CODEC.optionalFieldOf("lineage", Lineage.NONE).forGetter(GenomeData::lineage),
 			LAND_STREAK_CODEC.optionalFieldOf("land_streak").forGetter(g -> Optional.ofNullable(g.landStreak())),
-			LAST_BLOOM_CODEC.optionalFieldOf("last_bloom").forGetter(g -> Optional.ofNullable(g.lastBloom()))
-	).apply(i, (format, genome, visible, total, plantId, ancestors, inbreeding, lineage, streak, bloom) ->
-			new GenomeData(format, genome, visible, total, plantId, ancestors, inbreeding, lineage, streak.orElse(null), bloom.orElse(null))));
+			LAST_BLOOM_CODEC.optionalFieldOf("last_bloom").forGetter(g -> Optional.ofNullable(g.lastBloom())),
+			Codec.INT.optionalFieldOf("hidden_generations", 0).forGetter(GenomeData::hiddenGenerations)
+	).apply(i, (format, genome, visible, total, plantId, ancestors, inbreeding, lineage, streak, bloom, hidden) ->
+			new GenomeData(format, genome, visible, total, plantId, ancestors, inbreeding, lineage, streak.orElse(null), bloom.orElse(null), hidden)));
 
 	public static final StreamCodec<ByteBuf, GenomeData> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
@@ -99,10 +102,11 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 		if (ancestors == null) ancestors = Ancestors.NONE;
 		inbreeding = Math.max(0, Math.min(100, inbreeding));
 		if (lineage == null) lineage = Lineage.NONE;
+		hiddenGenerations = Math.max(0, hiddenGenerations);
 	}
 
 	public GenomeData(int format, Genome genome, int visibleGeneration, int totalGeneration, long plantId, Ancestors ancestors) {
-		this(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, 0, Lineage.NONE, null, null);
+		this(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, 0, Lineage.NONE, null, null, 0);
 	}
 
 	public static GenomeData of(Genome genome) {
@@ -114,22 +118,35 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 	}
 
 	public GenomeData withPlantId(long id) {
-		return new GenomeData(format, genome, visibleGeneration, totalGeneration, id, ancestors, inbreeding, lineage, landStreak, lastBloom);
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, id, ancestors, inbreeding, lineage, landStreak, lastBloom, hiddenGenerations);
 	}
 
 	public GenomeData withLineage(Lineage lineage) {
-		return new GenomeData(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, inbreeding, lineage, landStreak, lastBloom);
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, inbreeding, lineage, landStreak, lastBloom, hiddenGenerations);
 	}
 
 	public GenomeData withLastBloom(LastBloom lastBloom) {
-		return new GenomeData(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, inbreeding, lineage, landStreak, lastBloom);
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, inbreeding, lineage, landStreak, lastBloom, hiddenGenerations);
 	}
 
 	/**
 	 * 種にする時：株の番号と咲いた所の記録を外す（株だけが持つもの。親が同じで遺伝子も同じ種が重なるように）。
 	 */
 	public GenomeData asSeed() {
-		return new GenomeData(format, genome, visibleGeneration, totalGeneration, 0L, ancestors, inbreeding, lineage, landStreak, null);
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, 0L, ancestors, inbreeding, lineage, landStreak, null, hiddenGenerations);
+	}
+
+	/** 遺伝子だけを入れ替えた写し（苗床の種を、覚えておいた付加情報から作る時など）。 */
+	public GenomeData withGenome(Genome genome) {
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration, plantId, ancestors, inbreeding, lineage, landStreak, lastBloom,
+				hiddenGenerations);
+	}
+
+	/** 裏で {@code generations} 世代進んだ種にする：裏を含めた世代と土地の続き（裏を含めた方）に足し、裏で進んだ数を入れる。 */
+	public GenomeData plusHidden(int generations) {
+		int g = Math.max(0, generations);
+		return new GenomeData(format, genome, visibleGeneration, totalGeneration + g, plantId, ancestors, inbreeding, lineage,
+				landStreak == null ? null : landStreak.plusHidden(g), lastBloom, hiddenGenerations + g);
 	}
 
 	/** 血の近さを比べる時の1株（設計書 4.7.1）。 */

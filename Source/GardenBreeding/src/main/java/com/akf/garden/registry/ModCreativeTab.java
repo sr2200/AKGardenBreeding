@@ -42,6 +42,9 @@ public final class ModCreativeTab {
 					output.accept(ModBlocks.MOIST_FLOWERBED_SOIL);
 					output.accept(ModBlocks.SANDY_FLOWERBED_SOIL);
 					output.accept(ModItems.MULCH);
+					output.accept(ModItems.GOAL_TAG);
+					output.accept(ModBlocks.BREEDING_BED);
+					output.accept(ModBlocks.SEED_SHELF);
 					Strain strain = ModStrains.TULIP;
 					for (String sample : SAMPLES) {
 						GenomeData genome = GenomeData.of(GenomeNotation.parseGenome(sample));

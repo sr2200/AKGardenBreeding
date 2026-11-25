@@ -3,6 +3,8 @@ package com.akf.garden.test.server;
 import com.akf.garden.AkGarden;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
+import com.akf.garden.block.BreedingBedBlockEntity;
+import com.akf.garden.block.SeedShelfBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerSize;
 import com.akf.garden.block.FlowerStage;
@@ -11,11 +13,14 @@ import com.akf.garden.breeding.NaturalCrossing;
 import com.akf.garden.breeding.Randoms;
 import com.akf.garden.breeding.WildFlowers;
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.component.GoalData;
 import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.Phenotype;
+import com.akf.garden.core.appearance.Traits.Form;
 import com.akf.garden.core.fitness.Adaptation;
 import com.akf.garden.core.fitness.Environment;
 import com.akf.garden.core.genome.GenomeNotation;
+import com.akf.garden.core.goal.Goal;
 import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
 import com.akf.garden.env.EnvironmentReader;
@@ -89,7 +94,14 @@ public final class ServerCases {
 					check(genome.lastBloom().biome().equals(EnvironmentReader.biomeId(helper.getLevel(), pos)), "wrong biome " + genome.lastBloom());
 					check(genome.lastBloom().streak().visible() == 1, "streak " + genome.lastBloom().streak());
 					check(helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).fitness() >= 0, "fitness was not worked out");
-				}));
+				}),
+				new ServerCase("goal-codec", helper -> {
+					Goal goal = Goal.ANY.withColor("red").withForm(Form.DOUBLE).withStrengthen(Adaptation.COLD, true);
+					var json = GoalData.CODEC.encodeStart(JsonOps.INSTANCE, goal).getOrThrow();
+					check(goal.equals(GoalData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow()), "goal does not survive saving: " + json);
+				}),
+				new ServerCase("breeding-bed-run", ServerCases::breedingBedRun),
+				new ServerCase("seed-shelf-sorts", ServerCases::seedShelfSorts));
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -243,6 +255,66 @@ public final class ServerCases {
 		GenomeData child = helper.getBlockEntity(empty.above(), BreedFlowerBlockEntity.class).genome();
 		check(child.visibleGeneration() == 1 && child.ancestors().mother() != null, "the sprout is not a child: " + child);
 		check(helper.getBlockEntity(mother, BreedFlowerBlockEntity.class).seedRounds() == 1, "the mother did not count a seed round");
+		check(child.hiddenGenerations() == 3 && child.totalGeneration() == 4, "natural crossing did not run hidden generations: " + child);
+	}
+
+	/** 育種の苗床：親2株と腐葉土3つで始めると7世代回り、終わると種が出る（設計書 5.1.3）。 */
+	private static void breedingBedRun(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(new BlockPos(5, 5, 5));
+		level.setBlockAndUpdate(pos, ModBlocks.BREEDING_BED.defaultBlockState());
+		BreedingBedBlockEntity bed = helper.getBlockEntity(pos, BreedingBedBlockEntity.class);
+		check(bed.status() == BreedingBedBlockEntity.Status.NEED_PARENTS, "empty bed status " + bed.status());
+		bed.setItem(0, plant("RybD-SLlPn-000001/RybD-sLlPn-000001"));
+		bed.setItem(1, plant("RybD-sLlPn-000001/RybD-SLlPn-000001"));
+		check(bed.status() == BreedingBedBlockEntity.Status.NEED_MULCH, "bed without mulch status " + bed.status());
+		bed.setItem(BreedingBedBlockEntity.MULCH_SLOT, new ItemStack(ModItems.MULCH, 3));
+		ItemStack goal = new ItemStack(ModItems.GOAL_TAG);
+		goal.set(ModDataComponents.GOAL, Goal.ANY.withForm(Form.DOUBLE));
+		bed.setItem(BreedingBedBlockEntity.GOAL_SLOT, goal);
+		check(bed.status() == BreedingBedBlockEntity.Status.READY, "bed status " + bed.status());
+		check(bed.tryStart(), "the bed did not start");
+		check(bed.getItem(BreedingBedBlockEntity.MULCH_SLOT).isEmpty(), "mulch was not used");
+		check(bed.run() != null && bed.run().target() == 7, "target " + (bed.run() == null ? "-" : bed.run().target()));
+		check(bed.status() == BreedingBedBlockEntity.Status.RUNNING, "bed status " + bed.status());
+		check(bed.finishNow(), "could not finish");
+		check(bed.status() == BreedingBedBlockEntity.Status.DONE, "finished bed status " + bed.status());
+		ItemStack seed = bed.getItem(BreedingBedBlockEntity.OUTPUT_START);
+		check(seed.is(ModItems.TULIP_SEEDS), "the bed gave " + seed);
+		GenomeData genome = Objects.requireNonNull(seed.get(ModDataComponents.GENOME), "seed without genome");
+		check(genome.visibleGeneration() == 1 && genome.hiddenGenerations() == 7 && genome.totalGeneration() == 8, "generations " + genome);
+		check(genome.ancestors().father() != null && genome.ancestors().mother() != null, "the seed has no parents");
+		check(Phenotype.of(genome.genome()).form() == Form.DOUBLE, "the best seed is not double: " + genome.genome());
+	}
+
+	/** 種の棚：札を挿すと目標に近い順に並び、同じ種は1つにまとまる（設計書 5.1.4）。 */
+	private static void seedShelfSorts(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(new BlockPos(7, 5, 7));
+		level.setBlockAndUpdate(pos, ModBlocks.SEED_SHELF.defaultBlockState());
+		SeedShelfBlockEntity shelf = helper.getBlockEntity(pos, SeedShelfBlockEntity.class);
+		shelf.setItem(0, seeds("RybD-SLlPn-000001"));
+		shelf.setItem(3, seeds("RybD-sLlPn-000001"));
+		shelf.setItem(5, seeds("RybD-SLlPn-000001"));
+		ItemStack goal = new ItemStack(ModItems.GOAL_TAG);
+		goal.set(ModDataComponents.GOAL, Goal.ANY.withForm(Form.DOUBLE));
+		shelf.setItem(SeedShelfBlockEntity.GOAL_SLOT, goal);
+		check(Phenotype.of(shelf.getItem(0).get(ModDataComponents.GENOME).genome()).form() == Form.DOUBLE, "the double seed is not first");
+		check(shelf.getItem(1).getCount() == 2, "the same seeds were not put together: " + shelf.getItem(1));
+		check(shelf.getItem(2).isEmpty(), "the seeds were not packed to the front");
+		check(!SeedShelfBlockEntity.accepts(0, new ItemStack(ModItems.TULIP_PLANT)), "a plant can go on the seed shelf");
+	}
+
+	private static ItemStack plant(String genome) {
+		ItemStack stack = new ItemStack(ModItems.TULIP_PLANT);
+		stack.set(ModDataComponents.GENOME, GenomeData.of(GenomeNotation.parseGenome(genome)));
+		return stack;
+	}
+
+	private static ItemStack seeds(String genome) {
+		ItemStack stack = new ItemStack(ModItems.TULIP_SEEDS);
+		stack.set(ModDataComponents.GENOME, GenomeData.of(GenomeNotation.parseGenome(genome)));
+		return stack;
 	}
 
 	private static BlockPos bloomingFlower(GameTestHelper helper, BlockPos relative, String genome) {

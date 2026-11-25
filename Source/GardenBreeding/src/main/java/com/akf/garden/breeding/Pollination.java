@@ -4,6 +4,10 @@ import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.core.evolve.HiddenGenerations;
+import com.akf.garden.core.fitness.Adaptation;
+import com.akf.garden.core.fitness.Environment;
+import com.akf.garden.core.fitness.FitnessCalculator;
 import com.akf.garden.core.fitness.FitnessEffect;
 import com.akf.garden.core.fitness.LandStreak;
 import com.akf.garden.core.genome.Genome;
@@ -16,11 +20,12 @@ import com.akf.garden.core.kinship.Lineage;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 /**
  * 掛け合わせで種を作る（設計書 4.3〜4.7・5.5・5.6）。受粉の筆も自然な掛け合わせも、ここで種の遺伝子を作る。
- * 裏の世代は 0（自然な掛け合わせの裏の世代は段階5）。
  *
  * <ul>
  *   <li>種の数：母の適合度（設計書 4.5.3）から、近交で弱った分（設計書 4.7.2）を引く</li>
@@ -28,10 +33,18 @@ import java.util.random.RandomGenerator;
  *   <li>近交：父と母の血の近さから出す（設計書 4.7.1）</li>
  *   <li>家系：両親の半分ずつ（設計書 4.7.3）</li>
  *   <li>土地の続き：母が {@code motherBiome} で咲いていた分を足す（設計書 4.5.5）</li>
+ *   <li>裏の世代：受粉の筆は 0、自然な掛け合わせは {@link GardenRules#NATURAL_HIDDEN_GENERATIONS}（設計書 4.6.2）。
+ *       点数は母の場所での適合度</li>
  * </ul>
  */
 public final class Pollination {
 	private Pollination() {
+	}
+
+	/** 裏の世代なし（受粉の筆）で種の遺伝子を作る。 */
+	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
+										 RandomGenerator random) {
+		return seeds(strain, father, mother, motherFitness, motherBiome, 0, null, random);
 	}
 
 	/**
@@ -42,9 +55,11 @@ public final class Pollination {
 	 * @param mother        母（花粉を受けた花）
 	 * @param motherFitness 母の適合度（0〜100）
 	 * @param motherBiome   母が咲いているバイオーム
+	 * @param hidden        裏で進める世代の数（0 なら1世代だけ）
+	 * @param environment   裏の世代で選ぶ時の環境（母の場所）。{@code hidden} が 0 なら使わない
 	 */
 	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
-										 RandomGenerator random) {
+										 int hidden, Environment environment, RandomGenerator random) {
 		int count = FitnessEffect.seedCount(motherFitness, GardenRules.INBREEDING.seedPenalty(mother.inbreeding()), random);
 		List<GenomeData> out = new ArrayList<>(count);
 		if (count == 0) return out;
@@ -58,11 +73,23 @@ public final class Pollination {
 		Lineage lineage = Lineage.child(father.lineage(), mother.lineage());
 		LandStreak streak = LandStreak.bloomedIn(mother.landStreak(), motherBiome);
 		MutationRates rates = GardenRules.MUTATION.scaled(GardenRules.MUTATION_BOOST.multiplier(motherFitness, false));
-		for (int i = 0; i < count; i++) {
-			Genome child = Breeding.child(fatherGenome, motherGenome, GardenRules.CROSSOVER, rates, random);
-			out.add(new GenomeData(GenomeData.FORMAT, child, visible, total, 0L, ancestors, inbreeding, lineage, streak, null));
+		GenomeData template = new GenomeData(GenomeData.FORMAT, motherGenome, visible, total, 0L, ancestors, inbreeding, lineage, streak, null, 0);
+		List<Genome> children;
+		if (hidden > 0 && environment != null) {
+			children = HiddenGenerations.run(List.of(fatherGenome, motherGenome), hidden, count, fitnessScore(environment, inbreeding, Set.of()),
+					GardenRules.HIDDEN, GardenRules.CROSSOVER, rates, random);
+		} else {
+			hidden = 0;
+			children = new ArrayList<>(count);
+			for (int i = 0; i < count; i++) children.add(Breeding.child(fatherGenome, motherGenome, GardenRules.CROSSOVER, rates, random));
 		}
+		for (Genome child : children) out.add(template.withGenome(child).plusHidden(hidden));
 		return out;
+	}
+
+	/** 裏の世代の点数：その環境での適合度（設計書 4.6.2）。近交は種のもの（裏の世代の中では数えない）。 */
+	public static ToIntFunction<Genome> fitnessScore(Environment environment, int inbreeding, Set<Adaptation> strengthened) {
+		return g -> FitnessCalculator.calculate(g, environment, inbreeding, GardenRules.FITNESS_WEIGHTS, GardenRules.INBREEDING, strengthened).value();
 	}
 
 	/** 2株の血の近さ（0〜100、設計書 4.7.1）。 */

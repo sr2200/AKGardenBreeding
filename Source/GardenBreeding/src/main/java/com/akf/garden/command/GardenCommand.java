@@ -2,6 +2,7 @@ package com.akf.garden.command;
 
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
+import com.akf.garden.block.BreedingBedBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerStage;
 import com.akf.garden.breeding.FlowerFitness;
@@ -49,6 +50,7 @@ import net.minecraft.world.phys.HitResult;
  *   /akgarden inspect                            見ている品種の花の遺伝子・見た目・持ち主・先祖・適合度・環境・近交・家系
  *   /akgarden grow                               見ている品種の花を1段進める（受粉した「咲き」は「種」に）
  *   /akgarden cross                              見ている「咲き」の花で、自然な掛け合わせを1回試す（抽選なし）
+ *   /akgarden bed finish                         見ている育種の苗床の世代を、すぐ最後まで進める
  * </pre>
  */
 public final class GardenCommand {
@@ -72,7 +74,10 @@ public final class GardenCommand {
 				.then(Commands.literal("grow")
 						.executes(GardenCommand::grow))
 				.then(Commands.literal("cross")
-						.executes(GardenCommand::cross)));
+						.executes(GardenCommand::cross))
+				.then(Commands.literal("bed")
+						.then(Commands.literal("finish")
+								.executes(GardenCommand::bedFinish))));
 	}
 
 	private static int give(CommandContext<CommandSourceStack> c, boolean seeds) throws CommandSyntaxException {
@@ -143,6 +148,22 @@ public final class GardenCommand {
 		return 1;
 	}
 
+	private static int bedFinish(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+		ServerPlayer player = c.getSource().getPlayerOrException();
+		HitResult hit = player.pick(6.0, 1.0f, false);
+		if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK
+				|| !(player.level().getBlockEntity(blockHit.getBlockPos()) instanceof BreedingBedBlockEntity bed)) {
+			c.getSource().sendFailure(Component.translatable("command.ak_garden.not_a_bed"));
+			return 0;
+		}
+		if (!bed.finishNow()) {
+			c.getSource().sendFailure(Component.translatable("command.ak_garden.bed_not_running"));
+			return 0;
+		}
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.bed_finished"), false);
+		return 1;
+	}
+
 	private static int inspect(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
 		ServerPlayer player = c.getSource().getPlayerOrException();
 		BlockPos pos = lookedFlower(c, player);
@@ -158,7 +179,7 @@ public final class GardenCommand {
 		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.look", FlowerText.describe(key), key.toString()), false);
 		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.info",
 				player.level().getBlockState(pos).getValue(BreedFlowerBlock.STAGE).getSerializedName(), owner,
-				genome.visibleGeneration(), genome.totalGeneration()), false);
+				genome.visibleGeneration(), genome.totalGeneration(), genome.hiddenGenerations()), false);
 		Ancestors ancestors = genome.ancestors();
 		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.family",
 				Long.toHexString(genome.plantId()), ancestorText(ancestors.father()), ancestorText(ancestors.mother())), false);

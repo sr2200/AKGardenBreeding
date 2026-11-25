@@ -2,6 +2,7 @@ package com.akf.garden.core.kinship;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,5 +48,15 @@ class LineageTest {
 		assertEquals(1.0, byBiome.get(DESERT), 1e-9);
 		assertTrue(Lineage.NONE.isEmpty());
 		assertEquals(0.5, Lineage.child(Lineage.NONE, Lineage.wild(3, SNOW)).shareOf(SNOW), 1e-9);
+	}
+
+	/** 苗床の親（3株以上）は同じ割合で混ぜる（設計書 5.1.3）。 */
+	@Test
+	void mixSharesEvenly() {
+		Lineage l = Lineage.mix(List.of(Lineage.wild(1, DESERT), Lineage.wild(2, SNOW), Lineage.wild(3, SNOW)));
+		assertEquals(1 / 3.0, l.shareOf(DESERT), 1e-9);
+		assertEquals(2 / 3.0, l.shareOf(SNOW), 1e-9);
+		assertEquals(Lineage.child(Lineage.wild(1, DESERT), Lineage.wild(2, SNOW)),
+				Lineage.mix(List.of(Lineage.wild(1, DESERT), Lineage.wild(2, SNOW))));
 	}
 }

@@ -2,8 +2,10 @@ package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.component.GoalData;
 import com.akf.garden.component.PollenData;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.core.goal.Goal;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.Registry;
@@ -31,6 +33,10 @@ public final class ModDataComponents {
 	/** 受粉の筆が持つ花粉（設計書 5.5）。 */
 	public static final DataComponentType<PollenData> POLLEN = register("pollen",
 			DataComponentType.<PollenData>builder().persistent(PollenData.CODEC).networkSynchronized(PollenData.STREAM_CODEC).build());
+
+	/** 目標の札に書いた目標（設計書 4.9）。 */
+	public static final DataComponentType<Goal> GOAL = register("goal",
+			DataComponentType.<Goal>builder().persistent(GoalData.CODEC).networkSynchronized(GoalData.STREAM_CODEC).build());
 
 	private ModDataComponents() {
 	}
