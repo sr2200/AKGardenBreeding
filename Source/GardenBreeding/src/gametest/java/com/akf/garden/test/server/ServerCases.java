@@ -145,7 +145,9 @@ public final class ServerCases {
 				new ServerCase("themes-loaded", helper -> check(!ShowThemes.all().isEmpty(), "no show themes")),
 				new ServerCase("display-stand-shows-plant", ServerCases::displayStandShowsPlant),
 				new ServerCase("show-entry-and-ribbon", ServerCases::showEntryAndRibbon),
-				new ServerCase("trade-data-parses", ServerCases::tradeDataParses));
+				new ServerCase("trade-data-parses", ServerCases::tradeDataParses),
+				new ServerCase("config-applies", ServerCases::configApplies),
+				new ServerCase("protect-others-flowers", ServerCases::protectOthersFlowers));
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -532,6 +534,43 @@ public final class ServerCases {
 			}
 		}
 		check(seeds > 0, "no seed goods");
+	}
+
+	/** 設定を変えると遊びの決まりが変わり、送る値にも出る（設計書 8.2・8.3）。最後に既定に戻す。 */
+	private static void configApplies(GameTestHelper helper) {
+		com.akf.garden.config.GardenConfig config = com.akf.garden.config.GardenConfig.defaults();
+		config.life.seedRounds = 0;
+		config.fitness.landVisible = 7;
+		config.fitness.landTotal = 7;
+		try {
+			com.akf.garden.config.ConfigManager.apply(config);
+			check(com.akf.garden.breeding.GardenRules.SEED_ROUNDS == 0, "seed rounds were not applied");
+			check(com.akf.garden.network.ConfigSyncS2C.current().landVisible() == 7, "the sync does not carry the land setting");
+		} finally {
+			com.akf.garden.config.ConfigManager.apply(com.akf.garden.config.GardenConfig.defaults());
+		}
+	}
+
+	/** ほかの人の花を守る設定：持ち主でない人は掘れない・持ち主は掘れる（設計書 5.1.2）。最後に既定に戻す。 */
+	private static void protectOthersFlowers(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos soil = helper.absolutePos(new BlockPos(5, 1, 5));
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")),
+				FlowerStage.BLOOM, java.util.UUID.randomUUID()), "could not plant");
+		boolean before = com.akf.garden.breeding.GardenRules.PROTECT_OTHERS;
+		try {
+			com.akf.garden.breeding.GardenRules.PROTECT_OTHERS = false;
+			check(FlowerActions.mayTouch(player, level, soil.above()), "protection is on while the setting is off");
+			com.akf.garden.breeding.GardenRules.PROTECT_OTHERS = true;
+			check(!FlowerActions.mayTouch(player, level, soil.above()), "someone else's flower could be touched");
+			if (!(level.getBlockEntity(soil.above()) instanceof com.akf.garden.block.BreedFlowerBlockEntity flower)) throw new AssertionError("no flower");
+			flower.setData(flower.genome(), player.getUUID());
+			check(FlowerActions.mayTouch(player, level, soil.above()), "the owner could not touch the flower");
+		} finally {
+			com.akf.garden.breeding.GardenRules.PROTECT_OTHERS = before;
+		}
 	}
 
 	private static ItemStack plant(String genome) {

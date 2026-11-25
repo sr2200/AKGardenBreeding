@@ -34,4 +34,13 @@ class LandStreakTest {
 		assertFalse(new LastBloom("minecraft:plains", 85, new LandStreak(SNOW, 4, 6)).isLandVariety());
 		assertFalse(new LastBloom(SNOW, 85, null).isLandVariety());
 	}
+
+	@Test
+	void neededCanBeChanged() {
+		LandStreak s = new LandStreak(SNOW, 2, 2);
+		assertFalse(s.isLandVariety(90));
+		assertTrue(s.isLandVariety(90, new LandStreak.Needed(2, 2, 90)));
+		assertFalse(s.isLandVariety(89, new LandStreak.Needed(2, 2, 90)));
+		assertEquals(5, new LandStreak.Needed(5, 1, 80).total(), "total is not below visible");
+	}
 }

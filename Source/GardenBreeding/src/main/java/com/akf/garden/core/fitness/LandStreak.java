@@ -8,12 +8,22 @@ package com.akf.garden.core.fitness;
  * @param total   裏の世代を含めて数えた、続いた世代の数
  */
 public record LandStreak(String biome, int visible, int total) {
-	/** 「〇〇育ち」になる、見える世代の数（既定 3）。 */
-	public static final int VISIBLE_NEEDED = 3;
-	/** 「〇〇育ち」になる、裏を含めた世代の数（既定 5）。 */
-	public static final int TOTAL_NEEDED = 5;
-	/** 「〇〇育ち」になる、咲いた時の適合度（既定 80）。 */
-	public static final int FITNESS_NEEDED = 80;
+	/**
+	 * 「〇〇育ち」（土地の品種）になる条件（設計書 4.5.5・8.2）。
+	 *
+	 * @param visible 見える世代の数（既定 3）
+	 * @param total   裏を含めた世代の数（既定 5。見える世代の数より少なくはならない）
+	 * @param fitness 咲いた時の適合度（既定 80）
+	 */
+	public record Needed(int visible, int total, int fitness) {
+		public static final Needed DEFAULT = new Needed(3, 5, 80);
+
+		public Needed {
+			visible = Math.max(1, visible);
+			total = Math.max(visible, total);
+			fitness = Math.max(0, Math.min(100, fitness));
+		}
+	}
 
 	public LandStreak {
 		if (biome == null) biome = "";
@@ -39,8 +49,13 @@ public record LandStreak(String biome, int visible, int total) {
 		return new LandStreak(biome, visible, total + Math.max(0, generations));
 	}
 
-	/** 「〇〇育ち」（土地の品種）の条件を満たすか。 */
+	/** 「〇〇育ち」（土地の品種）の条件を既定の数で満たすか。 */
 	public boolean isLandVariety(int bloomFitness) {
-		return visible >= VISIBLE_NEEDED && total >= TOTAL_NEEDED && bloomFitness >= FITNESS_NEEDED;
+		return isLandVariety(bloomFitness, Needed.DEFAULT);
+	}
+
+	/** 「〇〇育ち」（土地の品種）の条件を満たすか。 */
+	public boolean isLandVariety(int bloomFitness, Needed needed) {
+		return visible >= needed.visible() && total >= needed.total() && bloomFitness >= needed.fitness();
 	}
 }

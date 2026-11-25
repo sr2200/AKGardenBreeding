@@ -12,6 +12,8 @@ import com.akf.garden.breeding.NaturalCrossing;
 import com.akf.garden.breeding.Pollination;
 import com.akf.garden.breeding.Randoms;
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.config.ConfigManager;
+import com.akf.garden.config.ServerConfig;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
@@ -61,6 +63,7 @@ import net.minecraft.world.phys.HitResult;
  *   /akgarden almanac fill|clear [プレイヤー]      図鑑を埋める・消す
  *   /akgarden registry list|remove &lt;登録番号&gt;     登録品種の一覧・名簿から消す
  *   /akgarden show judge|info|theme &lt;お題&gt;        品評会の結果をすぐ出す・今の回を見る・お題を変える
+ *   /akgarden reload                             設定ファイル（config/ak_garden.json）を読み直す
  * </pre>
  */
 public final class GardenCommand {
@@ -111,7 +114,16 @@ public final class GardenCommand {
 						.then(Commands.literal("theme")
 								.then(Commands.argument("theme", StringArgumentType.greedyString())
 										.suggests((c, b) -> SharedSuggestionProvider.suggest(ShowThemes.all().stream().map(t -> t.id().toString()), b))
-										.executes(GardenCommand::showTheme)))));
+										.executes(GardenCommand::showTheme))))
+				.then(Commands.literal("reload")
+						.executes(GardenCommand::reload)));
+	}
+
+	/** 設定ファイルを読み直す（設計書 8.1）。データパックは {@code /reload} で読み直す。 */
+	private static int reload(CommandContext<CommandSourceStack> c) {
+		ServerConfig.reload(c.getSource().getServer());
+		c.getSource().sendSuccess(() -> Component.translatable("command.ak_garden.reload", ConfigManager.path().getFileName().toString()), true);
+		return 1;
 	}
 
 	private static int showJudge(CommandContext<CommandSourceStack> c) {
@@ -309,7 +321,7 @@ public final class GardenCommand {
 		if (bloom != null) {
 			source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.bloom",
 					FlowerText.biome(bloom.biome()), bloom.fitness(), bloom.streak().visible(), bloom.streak().total()), false);
-			if (bloom.isLandVariety()) source.sendSuccess(() -> FlowerText.landVariety(bloom.biome()), false);
+			if (bloom.isLandVariety(GardenRules.LAND)) source.sendSuccess(() -> FlowerText.landVariety(bloom.biome()), false);
 		}
 		return 1;
 	}

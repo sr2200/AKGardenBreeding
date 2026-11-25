@@ -155,7 +155,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 			NaturalCrossing.onRandomTick(level, pos, random);
 			return;
 		}
-		double chance = FitnessEffect.growthMultiplier(fitness.value())
+		double chance = FitnessEffect.growthMultiplier(fitness.value(), GardenRules.FITNESS_GROWTH_EFFECT)
 				* FlowerbedSoilBlock.growthMultiplier(level.getBlockState(pos.below())) / GardenRules.GROWTH_ONE_IN;
 		if (random.nextDouble() >= chance) return;
 		if (stage.isGrowing()) {
@@ -170,6 +170,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (state.getValue(STAGE) != FlowerStage.SEED) return InteractionResult.PASS;
 		if (level instanceof ServerLevel serverLevel) {
+			if (!FlowerActions.mayTouch(player, level, pos)) return InteractionResult.FAIL;
 			GenomeData mother = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity f ? f.genome() : null;
 			GenomeData father = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity f && f.pollen() != null ? f.pollen().father() : null;
 			List<ItemStack> seeds = FlowerActions.harvestSeeds(serverLevel, pos);
@@ -198,6 +199,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		}
 		if (!stack.is(Items.SHEARS) || state.getValue(STAGE) != FlowerStage.BLOOM) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel serverLevel) {
+			if (!FlowerActions.mayTouch(player, level, pos)) return InteractionResult.FAIL;
 			ItemStack cut = FlowerActions.cut(serverLevel, pos);
 			if (cut.isEmpty()) return InteractionResult.FAIL;
 			FlowerActions.give(player, cut, level, pos);

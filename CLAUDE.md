@@ -19,7 +19,8 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 ## 現在の状態
 
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 初版ドラフト（もとは `NextMod案` の案９.md）。
-- 段階9（Trade Expansion との連携。切り花・種の商品、村ごとの好み、品評会の賞金）まで済み。0.1 に入れる段階（1〜6）はそろっている。次は段階10（仕上げ：設定画面・言語・自動テスト）。
+- 段階10（仕上げ：設定ファイル・設定画面・言語・自動テストのケース）まで済み。0.1 に入れる段階（1〜6）はそろっている。いまは段階11（ゲーム内確認。花の絵は描き直した）。遊ぶ人のゲーム（Prism の Fabric26.3）に入っている jar が古いことがあるので、不具合の話はまず版を確かめる
+- 遊びの決まりの数は `config/GardenConfig`（設定の型）から `breeding/GardenRules` に移して使う。設定を足す時は 8.2 の手順（型・補正・画面・言語・README）に `GardenRules.apply` も加える
 - テクスチャ・モデル・ブロックステートは `Source/GardenBreeding/tools/assets/gen.js` で作る（`node tools/assets/gen.js`）。手で書き換えず、スクリプトを直して作り直す。
 - Trade Expansion 連携のデータ（`data/ak_garden/ak_trade_expansion/`）は `tools/data/trade.js` で作る（`node tools/data/trade.js`）。名前付き品種や系統の見本を変えたら作り直す。系統の見本は `ModStrains` とスクリプトの両方にあるので、そろえる
 - 最初に出す版（0.1）は設計書 14章の段階 1〜6。

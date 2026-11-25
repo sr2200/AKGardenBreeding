@@ -2,9 +2,11 @@ package com.akf.garden.client;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.client.mixin.ItemTintSourcesAccessor;
+import com.akf.garden.config.ConfigManager;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.network.AlmanacS2C;
+import com.akf.garden.network.ConfigSyncS2C;
 import com.akf.garden.network.RegistryS2C;
 import com.akf.garden.network.ShowInfoS2C;
 import com.akf.garden.network.SyncedRegistry;
@@ -14,6 +16,7 @@ import com.akf.garden.registry.ModMenus;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -36,6 +39,10 @@ public class AkGardenClient implements ClientModInitializer {
 		BrushKinshipHint.init();
 		MenuScreens.register(ModMenus.BREEDING_BED, BreedingBedScreen::new);
 		MenuScreens.register(ModMenus.SEED_SHELF, SeedShelfScreen::new);
+
+		// サーバーの設定のうち表示に要る値（設計書 8.3）。抜けたら自分の設定ファイルに戻す
+		ClientPlayNetworking.registerGlobalReceiver(ConfigSyncS2C.TYPE, (payload, context) -> payload.applyOnClient());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ConfigManager.load());
 
 		// サーバーから届く名前付き品種・登録品種の名簿・図鑑（設計書 6章）
 		ClientPlayNetworking.registerGlobalReceiver(VarietiesS2C.TYPE, (payload, context) -> NamedVarieties.replace(payload.varieties()));

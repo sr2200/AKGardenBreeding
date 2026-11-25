@@ -313,6 +313,18 @@ public final class FlowerActions {
 	}
 
 	/** 手に入れる：持ち物に入らなければ足もとに落とす。 */
+	/**
+	 * ほかの人の花を守る設定（設計書 5.1.2）の時に、{@code player} がその花に手を出せるか。持ち主・持ち主の無い花・
+	 * クリエイティブの人は出せる。出せない時は知らせる。持ち主はサーバーでだけ分かるので、サーバーで呼ぶ。
+	 */
+	public static boolean mayTouch(Player player, Level level, BlockPos pos) {
+		if (!GardenRules.PROTECT_OTHERS || player == null || player.isCreative()) return true;
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.owner() == null) return true;
+		if (flower.owner().equals(player.getUUID())) return true;
+		player.sendOverlayMessage(Component.translatable("message.ak_garden.not_your_flower").withStyle(ChatFormatting.YELLOW));
+		return false;
+	}
+
 	public static void give(Player player, ItemStack stack, Level level, BlockPos pos) {
 		if (!player.getInventory().add(stack) && !stack.isEmpty()) Block.popResource(level, pos, stack);
 	}

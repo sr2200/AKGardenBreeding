@@ -30,6 +30,15 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		return List.of(
 				new ClientCase("startup", (context, world) -> {
 					if (!FabricLoader.getInstance().isModLoaded(AkGarden.MOD_ID)) throw new AssertionError("ak_garden is not loaded");
+				}),
+				// 設計書 8.3：YACL がある時は設定画面が開き、無い時（minimal）は Mod Menu のボタンが出ない
+				new ClientCase("config-screen", (context, world) -> {
+					boolean yacl = FabricLoader.getInstance().isModLoaded("yet_another_config_lib_v3");
+					if (!yacl) return;
+					context.setScreen(() -> com.akf.garden.client.config.ConfigScreen.create(null));
+					context.waitTicks(2);
+					String name = context.computeOnClient(client -> client.gui.screen() == null ? "none" : client.gui.screen().getClass().getName());
+					if (name.equals("none")) throw new AssertionError("the config screen did not open");
 				}));
 	}
 

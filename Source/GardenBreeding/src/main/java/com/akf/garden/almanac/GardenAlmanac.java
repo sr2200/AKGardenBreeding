@@ -174,7 +174,7 @@ public final class GardenAlmanac {
 		if (look.special().rainbow()) almanac.addRare("rainbow");
 		if (look.special().glow()) almanac.addRare("glow");
 		if (look.special() != Special.NONE) flag(almanac, online, RARE_GENE);
-		if (genome.lastBloom() != null && genome.lastBloom().isLandVariety()) {
+		if (genome.lastBloom() != null && genome.lastBloom().isLandVariety(GardenRules.LAND)) {
 			almanac.addLand(genome.lastBloom().biome(), day);
 			flag(almanac, online, LAND_VARIETY);
 		}

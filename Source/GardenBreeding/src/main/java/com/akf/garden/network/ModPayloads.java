@@ -11,6 +11,7 @@ public final class ModPayloads {
 	public static void init() {
 		PayloadTypeRegistry.serverboundPlay().register(GoalWriteC2S.TYPE, GoalWriteC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RegisterVarietyC2S.TYPE, RegisterVarietyC2S.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ConfigSyncS2C.TYPE, ConfigSyncS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(VarietiesS2C.TYPE, VarietiesS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RegistryS2C.TYPE, RegistryS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AlmanacS2C.TYPE, AlmanacS2C.CODEC);

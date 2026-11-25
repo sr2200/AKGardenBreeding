@@ -31,6 +31,7 @@ public class GraftShearsItem extends Item {
 		if (!(level.getBlockState(pos).getBlock() instanceof BreedFlowerBlock)) return InteractionResult.PASS;
 		if (!(level instanceof ServerLevel serverLevel)) return InteractionResult.SUCCESS;
 		Player player = context.getPlayer();
+		if (!FlowerActions.mayTouch(player, level, pos)) return InteractionResult.FAIL;
 		ItemStack plant = FlowerActions.graft(serverLevel, pos);
 		if (plant.isEmpty()) {
 			if (player != null) {

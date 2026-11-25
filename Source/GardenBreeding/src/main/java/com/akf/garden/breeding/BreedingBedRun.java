@@ -159,7 +159,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 
 	/** できた種（点数の高い順）：数は「親の適合度の平均で決まる種の数 ＋ 1」（設計書 5.1.3）。 */
 	public List<GenomeData> seeds(Goal goal, Environment environment, RandomGenerator random) {
-		int count = FitnessEffect.seedCount(fitness, random) + 1;
+		int count = FitnessEffect.seedCount(fitness, 0, GardenRules.FITNESS_SEED_EFFECT, random) + 1;
 		List<GenomeData> out = new ArrayList<>(count);
 		for (Genome g : HiddenGenerations.best(population, score(goal, environment), count)) {
 			out.add(template.withGenome(g).plusHidden(target).withRegistered(Registration.inherited(g, registered)));

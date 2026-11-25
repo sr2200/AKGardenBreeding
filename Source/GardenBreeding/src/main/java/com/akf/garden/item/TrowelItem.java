@@ -44,6 +44,7 @@ public class TrowelItem extends Item {
 		Player player = context.getPlayer();
 		if (state.getBlock() instanceof BreedFlowerBlock) {
 			if (level instanceof ServerLevel serverLevel) {
+				if (!FlowerActions.mayTouch(player, level, pos)) return InteractionResult.FAIL;
 				ItemStack item = FlowerActions.dig(serverLevel, pos);
 				if (item.isEmpty()) return InteractionResult.FAIL;
 				finish(level, pos, player, item);

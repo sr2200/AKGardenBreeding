@@ -40,6 +40,23 @@ public final class FitnessEffect {
 		return Math.max(0, n - Math.max(0, penalty));
 	}
 
+	/**
+	 * 種の数（{@link #seedCount(int, int, RandomGenerator)}）。{@code strength}（0〜1。設定の「適合度の効きの強さ」）の割合でだけ
+	 * 適合度で決め、残りは「合う」（{@link #NEUTRAL}）の数にする。1 なら今までと同じ。
+	 */
+	public static int seedCount(int fitness, int penalty, double strength, RandomGenerator random) {
+		if (strength < 1 && random.nextDouble() >= Math.max(0, strength)) fitness = NEUTRAL;
+		return seedCount(fitness, penalty, random);
+	}
+
+	/**
+	 * 育つ速さの倍率（{@link #growthMultiplier(int)}）を、{@code strength}（0〜1）の強さで効かせる。0 なら適合度で変わらない（1倍）。
+	 */
+	public static double growthMultiplier(int fitness, double strength) {
+		double s = Double.isNaN(strength) ? 1 : Math.max(0, Math.min(1, strength));
+		return 1 + (growthMultiplier(fitness) - 1) * s;
+	}
+
 	/** 育つ速さの倍率。 */
 	public static double growthMultiplier(int fitness) {
 		return switch (FitnessClass.of(fitness)) {

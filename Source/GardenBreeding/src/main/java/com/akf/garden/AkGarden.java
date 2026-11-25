@@ -2,6 +2,8 @@ package com.akf.garden;
 
 import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.command.GardenCommand;
+import com.akf.garden.config.ConfigManager;
+import com.akf.garden.config.ServerConfig;
 import com.akf.garden.data.GardenData;
 import com.akf.garden.network.ModPayloads;
 import com.akf.garden.registry.ModBlockEntities;
@@ -25,6 +27,7 @@ public class AkGarden implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ConfigManager.load();
 		ModDataComponents.init();
 		ModBlocks.init();
 		ModItems.init();
@@ -36,6 +39,7 @@ public class AkGarden implements ModInitializer {
 		ModPayloads.init();
 		GardenAlmanac.init();
 		GardenShow.init();
+		ServerConfig.init();
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> GardenCommand.register(dispatcher));
 		LOGGER.info("AK Garden Breeding loaded");
 	}

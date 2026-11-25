@@ -80,7 +80,7 @@ public final class ShowJudge {
 			VarietyKey key = VarietyKey.of(block.strainId(), look, ColorMap.DEFAULT);
 			NamedVarieties.Named named = NamedVarieties.nameFor(key);
 			int fitness = FlowerFitness.of(level, p.immutable(), flower).value();
-			boolean land = genome.lastBloom() != null && genome.lastBloom().isLandVariety();
+			boolean land = genome.lastBloom() != null && genome.lastBloom().isLandVariety(GardenRules.LAND);
 			blooms.add(new ShowScoring.GardenFlower(key.toString(), key.color(), fitness, genome.genome().isAppearancePure(),
 					named == null ? null : named.id().toString(), land));
 		}

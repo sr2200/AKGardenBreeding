@@ -131,7 +131,7 @@ public final class GardenShow {
 				ShowState.Entry e = list.get(i);
 				int rank = 1;
 				while (rank - 1 < i && list.get(rank - 1).score() > e.score()) rank++;
-				Ribbon ribbon = Ribbon.of(e.score(), Ribbon.raise(almanac.of(e.player()).varieties().size()));
+				Ribbon ribbon = GardenRules.RIBBONS.of(e.score(), almanac.of(e.player()).varieties().size());
 				String theme = e.division().equals(Division.THEME.id()) ? state.theme() : "";
 				byPlayer.computeIfAbsent(e.player(), p -> new ArrayList<>())
 						.add(new ShowState.Result(e.player(), state.show(), e.division(), e.score(), ribbon.id(), rank, list.size(), theme));

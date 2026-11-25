@@ -4,6 +4,7 @@ import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.breeding.FlowerFitness;
+import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
@@ -31,14 +32,10 @@ import java.util.Locale;
 
 /**
  * 虫めがね（設計書 5.2・6.3）：品種の花を右クリックすると、見た目・適合度と合わない理由・世代・近交・家系を会話の欄に出し、
- * 家系図の欄に記録する。図鑑に載せた見た目の品種が {@link #MARKS_AT} 以上で「隠れた変異」と固まっているか、{@link #GENES_AT} 以上で遺伝子まで見える。
+ * 家系図の欄に記録する。図鑑に載せた見た目の品種が {@link GardenRules#MAGNIFIER_MARKS_AT} 以上で「隠れた変異」と固まっているか、{@link GardenRules#MAGNIFIER_GENES_AT} 以上で遺伝子まで見える。
  * ほかのブロックを右クリックすると、その上の場所の環境の値を出す。
  */
 public class MagnifierItem extends Item {
-	/** 「隠れた変異あり」と、固まっているかが見えるようになる、図鑑の見た目の品種の数。 */
-	public static final int MARKS_AT = 15;
-	/** 遺伝子（染色体の並び）が見えるようになる、図鑑の見た目の品種の数。 */
-	public static final int GENES_AT = 30;
 
 	public MagnifierItem(Properties properties) {
 		super(properties);
@@ -82,7 +79,7 @@ public class MagnifierItem extends Item {
 		player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.blood", genome.inbreeding(), FlowerText.lineage(genome.lineage()))
 				.withStyle(ChatFormatting.GRAY));
 		int known = GardenAlmanac.varietyCount(player);
-		if (known >= MARKS_AT) {
+		if (known >= GardenRules.MAGNIFIER_MARKS_AT) {
 			boolean pure = genome.genome().isAppearancePure();
 			player.sendSystemMessage(Component.translatable(pure ? "message.ak_garden.magnifier.fixed" : "message.ak_garden.magnifier.not_fixed")
 					.withStyle(pure ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
@@ -90,11 +87,11 @@ public class MagnifierItem extends Item {
 				player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.hidden_mutation").withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 		}
-		if (known >= GENES_AT) {
+		if (known >= GardenRules.MAGNIFIER_GENES_AT) {
 			player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.genes",
 					Component.literal(GenomeNotation.format(genome.genome())).withStyle(ChatFormatting.AQUA)));
 		} else {
-			int next = known < MARKS_AT ? MARKS_AT : GENES_AT;
+			int next = known < GardenRules.MAGNIFIER_MARKS_AT ? GardenRules.MAGNIFIER_MARKS_AT : GardenRules.MAGNIFIER_GENES_AT;
 			player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.more", next - known).withStyle(ChatFormatting.DARK_GRAY));
 		}
 		GardenAlmanac.onInspect(player, block.strainId(), genome);

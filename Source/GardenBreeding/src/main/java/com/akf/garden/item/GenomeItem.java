@@ -3,6 +3,7 @@ package com.akf.garden.item;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerStage;
+import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
@@ -90,7 +91,7 @@ public class GenomeItem extends Item {
 			VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT);
 			NamedVarieties.Named named = NamedVarieties.nameFor(key);
 			if (named != null) tooltip.accept(named.name().copy().withStyle(ChatFormatting.GOLD));
-			if (genome.lastBloom() != null && genome.lastBloom().isLandVariety()) {
+			if (genome.lastBloom() != null && genome.lastBloom().isLandVariety(GardenRules.LAND)) {
 				tooltip.accept(FlowerText.landVariety(genome.lastBloom().biome()));
 			}
 		}

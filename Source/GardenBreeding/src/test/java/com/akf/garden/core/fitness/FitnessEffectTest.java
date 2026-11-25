@@ -93,4 +93,16 @@ class FitnessEffectTest {
 		int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
 		return Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
 	}
+
+	@Test
+	void effectStrength() {
+		assertEquals(1.5, FitnessEffect.growthMultiplier(90, 1));
+		assertEquals(1.0, FitnessEffect.growthMultiplier(90, 0));
+		assertEquals(0.625, FitnessEffect.growthMultiplier(10, 0.5));
+		java.util.SplittableRandom random = new java.util.SplittableRandom(3);
+		for (int i = 0; i < 200; i++) {
+			int n = FitnessEffect.seedCount(5, 0, 0, random);
+			assertTrue(n >= 1 && n <= 2, "with no effect even a very unfit flower gives 1-2 seeds");
+		}
+	}
 }

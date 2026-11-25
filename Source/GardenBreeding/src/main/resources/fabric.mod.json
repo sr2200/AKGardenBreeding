@@ -15,6 +15,9 @@
 		],
 		"client": [
 			"com.akf.garden.client.AkGardenClient"
+		],
+		"modmenu": [
+			"com.akf.garden.client.config.ModMenuIntegration"
 		]
 	},
 	"mixins": [

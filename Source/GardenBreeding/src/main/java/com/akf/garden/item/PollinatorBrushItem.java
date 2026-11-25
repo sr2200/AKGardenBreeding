@@ -67,6 +67,7 @@ public class PollinatorBrushItem extends Item {
 			tell(player, Component.translatable("message.ak_garden.pollen_taken", describe(pollen)));
 			return InteractionResult.SUCCESS;
 		}
+		if (!FlowerActions.mayTouch(player, level, pos)) return InteractionResult.FAIL;
 		GenomeData motherBefore = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower ? flower.genome() : null;
 		FlowerActions.PollinateResult result = FlowerActions.pollinate(serverLevel, pos, held);
 		switch (result) {

@@ -1,7 +1,8 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ak_garden:block/daisy_petals_single",
-    "layer1": "ak_garden:item/tulip_plant_base"
+    "layer0": "ak_garden:item/daisy_plant_petals",
+    "layer1": "ak_garden:item/daisy_plant_center",
+    "layer2": "ak_garden:item/tulip_plant_base"
   }
 }

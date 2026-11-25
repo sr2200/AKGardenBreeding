@@ -15,8 +15,13 @@ public record LastBloom(String biome, int fitness, LandStreak streak) {
 		if (streak == null) streak = new LandStreak(biome, 1, 1);
 	}
 
-	/** 「〇〇育ち」か。 */
+	/** 「〇〇育ち」か（既定の条件）。 */
 	public boolean isLandVariety() {
-		return streak.biome().equals(biome) && streak.isLandVariety(fitness);
+		return isLandVariety(LandStreak.Needed.DEFAULT);
+	}
+
+	/** 「〇〇育ち」か。 */
+	public boolean isLandVariety(LandStreak.Needed needed) {
+		return streak.biome().equals(biome) && streak.isLandVariety(fitness, needed);
 	}
 }

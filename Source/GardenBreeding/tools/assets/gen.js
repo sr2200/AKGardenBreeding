@@ -87,13 +87,27 @@ function art(name, rows, palette) {
 	return pixels;
 }
 
-/** White outline of a picture's opaque pixels (覆輪: drawn untinted over the tinted petals). */
-function outline(pixels, colour) {
+/**
+ * White edge (覆輪) of a picture's petals, drawn untinted over the tinted petals. Only the outer rim gets it:
+ * "top" the upper edge and the upper sides (cups), "bottom" the lower edge (hanging bells), "tips" the ends of thin rays (daisies).
+ */
+function picotee(pixels, side) {
 	const opaque = (x, y) => y >= 0 && y < 16 && x >= 0 && x < 16 && pixels[y][x][3] > 0;
+	let top = 16, bottom = -1;
+	pixels.forEach((row, y) => row.forEach((p, x) => {
+		if (opaque(x, y)) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+	}));
+	const upper = top + (bottom - top) * 0.55;
+	const white = [0xfb, 0xf8, 0xff, 235];
 	return pixels.map((row, y) => row.map((p, x) => {
 		if (!opaque(x, y)) return CLEAR;
-		const edge = !opaque(x - 1, y) || !opaque(x + 1, y) || !opaque(x, y - 1) || !opaque(x, y + 1);
-		return edge ? hex(colour) : CLEAR;
+		const up = !opaque(x, y - 1), down = !opaque(x, y + 1), sides = !opaque(x - 1, y) || !opaque(x + 1, y);
+		const neighbours = [opaque(x, y - 1), opaque(x, y + 1), opaque(x - 1, y), opaque(x + 1, y)].filter(Boolean).length;
+		let edge;
+		if (side === 'bottom') edge = down;
+		else if (side === 'tips') edge = neighbours <= 1 || (up && y < upper) || (sides && Math.abs(x - 7.5) >= 5);
+		else edge = up || (sides && y <= upper);
+		return edge ? white : CLEAR;
 	}));
 }
 
@@ -127,67 +141,69 @@ function writeJson(rel, data) {
 
 // ---- pictures
 
-const GREEN = {l: '5aa83f', L: '4a8f33', g: '3f7f2a', d: '2f6020'};
-const GRAY = {W: 'ffffff', L: 'e8e8e8', M: 'cfcfcf', D: 'a8a8a8'};
+// Stems and leaves: a thin 1-pixel stem in a fresh green, with slender leaves (not tinted).
+const GREEN = {h: '8fd468', l: '6dbb4c', L: '58a33c', g: '4a9134', d: '3a7a2a', k: '2e6322'};
+// Petals in seven grays (multiplied by the tint): W the lit tips, E the deepest shade.
+const GRAY = {W: 'ffffff', V: 'f5f5f5', L: 'e8e8e8', M: 'd6d6d6', N: 'c2c2c2', D: 'a9a9a9', E: '8e8e8e'};
 const SEED = {b: '8a6a3a', B: 'b08a50'};
 
 const tulipStem = art('tulip_stem', {
-	7: '.......gd.......',
-	8: '.......gd.......',
-	9: '..l....gd....l..',
-	10: '..ll...gd...ll..',
-	11: '...ll..gd..lL...',
-	12: '...lLl.gd.lLd...',
-	13: '....lLdgdlLd....',
-	14: '.....lLgdLd.....',
-	15: '......lgdd......',
+	9: '.......g........',
+	10: '.......g........',
+	11: '...l...g...hl...',
+	12: '...hL..g..hLd...',
+	13: '....hL.g.hLd....',
+	14: '.....hLgLLd.....',
+	15: '......Lgd.......',
 }, GREEN);
 
 const tulipSprout = art('tulip_sprout', {
-	11: '......l...l.....',
-	12: '.....lL..lL.....',
-	13: '......lL.L......',
-	14: '.......lgd......',
-	15: '.......gd.......',
+	11: '......h...h.....',
+	12: '......lL.lL.....',
+	13: '.......lLL......',
+	14: '.......gd.......',
+	15: '.......g........',
 }, GREEN);
 
 const tulipBud = art('tulip_bud', {
-	5: '.......WW.......',
-	6: '......WLLW......',
-	7: '......WLML......',
-	8: '......LMMD......',
-	9: '.......MD.......',
+	5: '.......V........',
+	6: '......VLM.......',
+	7: '......LMN.......',
+	8: '......MND.......',
+	9: '.......D........',
 }, GRAY);
 
+// A slim cup with three pointed petal tips.
 const tulipSingle = art('tulip_petals_single', {
-	1: '......W..W......',
-	2: '.....WLWWLW.....',
-	3: '....WLLMMLLW....',
-	4: '....WLLMMLLW....',
-	5: '....WLLMMLLW....',
-	6: '....DLLMMLLD....',
-	7: '.....DLMMLD.....',
-	8: '......DDDD......',
+	2: '......W..V......',
+	3: '.....WV.VLM.....',
+	4: '.....VLVLMN.....',
+	5: '.....VLMLMN.....',
+	6: '.....LMLMND.....',
+	7: '.....MNMNDE.....',
+	8: '......NDDE......',
+	9: '.......DE.......',
 }, GRAY);
 
+// A peony-flowered tulip: rounded, with layered petals.
 const tulipDouble = art('tulip_petals_double', {
-	0: '....W.W..W.W....',
-	1: '...WLWLWWLWLW...',
-	2: '...WLLMLLMLLW...',
-	3: '..WLLMLLLLMLLW..',
-	4: '..WLMLLMMLLMLW..',
-	5: '..DLLMLMMLMLLD..',
-	6: '...DLLMMMMLLD...',
-	7: '....DLLMMLLD....',
-	8: '.....DDDDDD.....',
+	1: '.....W.WV.V.....',
+	2: '....WVWVLMLM....',
+	3: '....VLVLMLMN....',
+	4: '...WVLMVLMNMN...',
+	5: '...VLMLMLMNMD...',
+	6: '...LMNMLMNMND...',
+	7: '....MNDMNDNE....',
+	8: '.....NDDDDE.....',
+	9: '.......DE.......',
 }, GRAY);
 
 const tulipSeedPod = art('tulip_seed_pod', {
-	3: '.......bb.......',
-	4: '......bBBb......',
-	5: '......BbbB......',
-	6: '......bBBb......',
-	7: '.......bb.......',
+	4: '.......bB.......',
+	5: '......bBBb......',
+	6: '......BbbB......',
+	7: '......bBBb......',
+	8: '.......bb.......',
 }, SEED);
 
 const tulipWithered = art('tulip_withered', {
@@ -209,139 +225,144 @@ writeTexture('block', 'tulip_sprout', tulipSprout);
 writeTexture('block', 'tulip_bud', tulipBud);
 writeTexture('block', 'tulip_petals_single', tulipSingle);
 writeTexture('block', 'tulip_petals_double', tulipDouble);
-writeTexture('block', 'tulip_picotee_single', outline(tulipSingle, 'fbf8ff'));
-writeTexture('block', 'tulip_picotee_double', outline(tulipDouble, 'fbf8ff'));
+writeTexture('block', 'tulip_picotee_single', picotee(tulipSingle, 'top'));
+writeTexture('block', 'tulip_picotee_double', picotee(tulipDouble, 'top'));
 writeTexture('block', 'tulip_seed_pod', tulipSeedPod);
 
 // ---- daisy, bellflower, rose (design 4.2.3, stage 7). Sprout, seed pod and withered pictures are shared with the tulip.
 
-const CENTER = {y: 'f5d02e', Y: 'e0a81c', b: '9a6a1c'};
-const THORN = {...GREEN, t: '2f4a18'};
+const CENTER = {y: 'ffe36a', Y: 'f2c230', o: 'd49a22', b: 'a8701a'};
 
 const daisyStem = art('daisy_stem', {
-	6: '.......gd.......',
-	7: '.......gd.......',
-	8: '.......gd.......',
-	9: '...l...gd.......',
-	10: '...lL..gd...l...',
-	11: '....lL.gd..lL...',
-	12: '.....lLgd.lL....',
-	13: '......lgdlL.....',
-	14: '.......gd.......',
-	15: '.......gd.......',
+	10: '.......g........',
+	11: '.......g..hl....',
+	12: '..hl...g.hL.....',
+	13: '...lL..gLd......',
+	14: '....Ld.g........',
+	15: '.......g........',
 }, GREEN);
 const daisyBud = art('daisy_bud', {
-	3: '.......WW.......',
-	4: '......WLLW......',
-	5: '......LMMD......',
-	6: '.......DD.......',
+	6: '.......VL.......',
+	7: '......VLMN......',
+	8: '.......ND.......',
 }, GRAY);
+// Thin rays around the eye (the eye is the untinted "daisy_center" layer on top).
 const daisySingle = art('daisy_petals_single', {
-	1: '...W..W..W..W...',
-	2: '..WL.WL..LW.LW..',
-	3: '.WLLLL....LLLLW.',
-	4: '..DLLL....LLLD..',
-	5: '...D.DL..LD.D...',
-	6: '.......MM.......',
+	0: '.......WV.......',
+	1: '...VW..VL..WV...',
+	2: '...WLL.LM.LMN...',
+	3: '....LLMMMMMN....',
+	4: '.VWLLMMMMMMMNND.',
+	5: '.VLLMMMMMMMMNDD.',
+	6: '....MMMMMMMN....',
+	7: '...MND.MN.NDD...',
+	8: '...NN..ND..DD...',
+	9: '.......DE.......',
 }, GRAY);
 const daisyDouble = art('daisy_petals_double', {
-	0: '....W.W..W.W....',
-	1: '..W.WLW..WLW.W..',
-	2: '.WLWLL....LLWLW.',
-	3: 'WLLLLL....LLLLLW',
-	4: '.DLLLL....LLLLD.',
-	5: '..DMDL....LDMD..',
-	6: '....DD.MM.DD....',
+	0: '......VWWV......',
+	1: '..VW.VLWVLM.WV..',
+	2: '..WLLVLLMMMLMN..',
+	3: '...LLLMMMMMMN...',
+	4: 'VWLLMMMMMMMMMNND',
+	5: 'VLLMMMMMMMMMMNDD',
+	6: '...MMMMMMMMMNN..',
+	7: '..MNNMMNNMMNDD..',
+	8: '..NN.NDNDDN.DD..',
+	9: '......DDEE......',
 }, GRAY);
 const daisyCenter = art('daisy_center', {
-	2: '......yYYy......',
-	3: '......YYYY......',
-	4: '......bYYb......',
-	5: '......bbbb......',
+	3: '.......yy.......',
+	4: '......yYYo......',
+	5: '......YYob......',
+	6: '.......bb.......',
 }, CENTER);
 
+// An arching stem with three hanging bells.
 const bellStem = art('bell_stem', {
-	1: '.......gggg.....',
-	2: '.......g...d....',
-	3: '.......g...d....',
-	4: '.......gd.......',
-	5: '...ddd.gd.......',
-	6: '...d...gd.......',
-	7: '.......gd.......',
-	8: '.......gd.......',
-	9: '..l....gd....l..',
-	10: '..ll...gd...ll..',
-	11: '...ll..gd..lL...',
-	12: '...lLl.gd.lLd...',
-	13: '....lLdgdlLd....',
-	14: '.....lLgdLd.....',
-	15: '......lgdd......',
+	1: '......gggggg....',
+	2: '.....g.g....g...',
+	3: '.....g......g...',
+	4: '..gg.g..........',
+	5: '..g..g..........',
+	6: '.....g..........',
+	7: '.....g..........',
+	8: '.....g..........',
+	9: '.....g..........',
+	10: '..h..g...hl.....',
+	11: '..lL.g..hLd.....',
+	12: '...lLg.hLd......',
+	13: '....lgLLd.......',
+	14: '.....gd.........',
+	15: '.....g..........',
 }, GREEN);
 const bellBud = art('bell_bud', {
-	4: '..........WL....',
-	5: '..........LM....',
-	6: '...........D....',
-	7: '..WL............',
-	8: '..LM............',
-	9: '...D............',
+	3: '.......VL.......',
+	4: '.......MN...VL..',
+	5: '............MN..',
+	6: '..VL............',
+	7: '..MN............',
 }, GRAY);
 const bellSingle = art('bell_petals_single', {
-	4: '..........WLW...',
-	5: '.........WLMLW..',
-	6: '.........LMMML..',
-	7: '..WLW....D.D.D..',
-	8: '.WLMLW..........',
-	9: '.LMMML..........',
-	10: '.D.D.D..........',
+	3: '.......VL.......',
+	4: '......VLMN..VL..',
+	5: '......LMMD.VLMN.',
+	6: '..VL..MNDE.LMMD.',
+	7: '.VLMN.L..D.MNDE.',
+	8: '.LMMD......L..D.',
+	9: '.MNDE...........',
+	10: '.L..D...........',
 }, GRAY);
 const bellDouble = art('bell_petals_double', {
-	3: '..........WWW...',
-	4: '.........WLLLW..',
-	5: '........WLMMMLW.',
-	6: '........LMMMMML.',
-	7: '..WWW...DLDLDLD.',
-	8: '.WLLLW..........',
-	9: 'WLMMMLW.........',
-	10: 'LMMMMML.........',
-	11: 'DLDLDLD.........',
+	3: '.......VL.......',
+	4: '......VLMN..VL..',
+	5: '......LMMD.VLMN.',
+	6: '..VL..VLMN.LMMD.',
+	7: '.VLMN.MNDE.VLMN.',
+	8: '.LMMD.L..D.MNDE.',
+	9: '.VLMN......L..D.',
+	10: '.MNDE...........',
+	11: '.L..D...........',
 }, GRAY);
 
+// The rose stem has thorns and a green calyx under the flower.
 const roseStem = art('rose_stem', {
-	7: '.......gd.......',
-	8: '.......gdt......',
-	9: '..l...tgd....l..',
-	10: '..ll...gd...ll..',
-	11: '...ll..gdt.lL...',
-	12: '...lLl.gd.lLd...',
-	13: '....lLdgdlLd....',
-	14: '.....lLgdLd.....',
-	15: '......lgdd......',
-}, THORN);
+	8: '......kgk.......',
+	9: '.......g........',
+	10: '.......gk.......',
+	11: '..hl..kg...hl...',
+	12: '...lL..g..hLd...',
+	13: '....lLdg.hLd....',
+	14: '......Lgkd......',
+	15: '.......g........',
+}, GREEN);
 const roseBud = art('rose_bud', {
-	4: '.......WW.......',
-	5: '......WLLW......',
-	6: '......LMML......',
-	7: '.......DD.......',
+	4: '.......V........',
+	5: '......VLM.......',
+	6: '......LMN.......',
+	7: '.......D........',
 }, GRAY);
+// Single: five open petals around a darker heart (like a wild rose or a poppy).
 const roseSingle = art('rose_petals_single', {
-	1: '.....WWWWWW.....',
-	2: '....WLLLLLLW....',
-	3: '...WLLMMMMLLW...',
-	4: '...LLMDDDDMLL...',
-	5: '...DLLMMMMLLD...',
-	6: '....DLLLLLLD....',
-	7: '......DDDD......',
+	2: '.....VW..WV.....',
+	3: '....VLLVVLLM....',
+	4: '...VLMLLLLMMN...',
+	5: '...LMNMEEMNMN...',
+	6: '...MNMEDDENMD...',
+	7: '....NDNMMNDD....',
+	8: '......DDDE......',
 }, GRAY);
+// Double: a full rose with petals wound around the middle.
 const roseDouble = art('rose_petals_double', {
-	0: '.....WWWWWW.....',
-	1: '...WWLLLLLLWW...',
-	2: '..WLLMLLLLMLLW..',
-	3: '..WLMLDMMDLMLW..',
-	4: '..LLMDLMMLDMLL..',
-	5: '..DLMLDDDDLMLD..',
-	6: '...DLLMMMMLLD...',
-	7: '....DDLLLLDD....',
-	8: '......DDDD......',
+	1: '......VWWV......',
+	2: '....VLWVVLLM....',
+	3: '...VLMLLMMLMN...',
+	4: '..VLMNMLLNMLMN..',
+	5: '..LMLNMDDNLMNM..',
+	6: '..MLMNDMMDNMND..',
+	7: '...NMNMLLMNND...',
+	8: '....DNMMMMND....',
+	9: '......DDDE......',
 }, GRAY);
 
 for (const [name, pic] of Object.entries({
@@ -349,10 +370,19 @@ for (const [name, pic] of Object.entries({
 	bell_stem: bellStem, bell_bud: bellBud, bell_petals_single: bellSingle, bell_petals_double: bellDouble,
 	rose_stem: roseStem, rose_bud: roseBud, rose_petals_single: roseSingle, rose_petals_double: roseDouble,
 })) writeTexture('block', name, pic);
-for (const [strain, single, dbl] of [['daisy', daisySingle, daisyDouble], ['bell', bellSingle, bellDouble], ['rose', roseSingle, roseDouble]]) {
-	writeTexture('block', `${strain}_picotee_single`, outline(single, 'fbf8ff'));
-	writeTexture('block', `${strain}_picotee_double`, outline(dbl, 'fbf8ff'));
+// The white edge (picotee) sits on the petal tips; bells hang down, so theirs is on the rim of the mouth.
+for (const [strain, single, dbl, side] of [['daisy', daisySingle, daisyDouble, 'tips'], ['bell', bellSingle, bellDouble, 'bottom'],
+	['rose', roseSingle, roseDouble, 'top']]) {
+	writeTexture('block', `${strain}_picotee_single`, picotee(single, side));
+	writeTexture('block', `${strain}_picotee_double`, picotee(dbl, side));
 }
+
+// Item pictures are separate files on the item atlas: an item model may not mix the block and item atlases (26.x).
+const ITEM_PETALS = {tulip: tulipSingle, daisy: daisySingle, bell: bellSingle, rose: roseSingle};
+for (const [strain, pic] of Object.entries(ITEM_PETALS)) writeTexture('item', `${strain}_plant_petals`, pic);
+writeTexture('item', 'daisy_plant_center', daisyCenter);
+writeTexture('item', 'cut_flower_petals', tulipSingle);
+writeTexture('item', 'cut_flower_stem', tulipStem);
 
 writeTexture('block', 'flowerbed_soil_top', noise('flowerbed_soil_top', 7, (x, y, r) => {
 	if (y % 4 === 3) return r < 0.5 ? '3b2716' : '442d1a';
@@ -821,15 +851,17 @@ function itemModel(name, layers, tinted) {
 	writeJson(`items/${name}.json`, {model});
 }
 
-itemModel('tulip_plant', [T('tulip_petals_single'), `${NS}:item/tulip_plant_base`], true);
+itemModel('tulip_plant', [`${NS}:item/tulip_plant_petals`, `${NS}:item/tulip_plant_base`], true);
 itemModel('tulip_seeds', [`${NS}:item/tulip_seeds`], false);
 for (const strain of ['daisy', 'bell', 'rose']) {
-	itemModel(`${strain}_plant`, [T(`${strain}_petals_single`), `${NS}:item/tulip_plant_base`], true);
+	const layers = [`${NS}:item/${strain}_plant_petals`, `${NS}:item/tulip_plant_base`];
+	if (strain === 'daisy') layers.splice(1, 0, `${NS}:item/daisy_plant_center`);
+	itemModel(`${strain}_plant`, layers, true);
 	itemModel(`${strain}_seeds`, [`${NS}:item/${strain}_seeds`], false);
 }
 itemModel('sport_fertilizer', [`${NS}:item/sport_fertilizer`], false);
 for (const name of ['gold', 'silver', 'bronze', 'effort']) itemModel(`${name}_ribbon`, [`${NS}:item/${name}_ribbon`], false);
-itemModel('cut_flower', [T('tulip_petals_single'), T('tulip_stem')], true);
+itemModel('cut_flower', [`${NS}:item/cut_flower_petals`, `${NS}:item/cut_flower_stem`], true);
 itemModel('trowel', [`${NS}:item/trowel`], false);
 itemModel('graft_shears', [`${NS}:item/graft_shears`], false);
 // The brush shows pollen on its tip while it holds some (ak_garden:pollen).
