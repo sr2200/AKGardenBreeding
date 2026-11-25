@@ -1,0 +1,17 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "ak_trade_expansion"
+      ]
+    }
+  ],
+  "item": "ak_garden:cut_flower",
+  "components": {
+    "ak_garden:variety": "rose/blue/normal/double/medium/plain/none"
+  },
+  "base_price": 49,
+  "elasticity": 32,
+  "target_stock": 8
+}

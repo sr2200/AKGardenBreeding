@@ -381,5 +381,8 @@
 	"advancements.ak_garden.show_gold.title": "Gold at the Show",
 	"advancements.ak_garden.show_gold.description": "Win gold in any division of the flower show",
 	"advancements.ak_garden.theme_gold.title": "Gold for the Theme",
-	"advancements.ak_garden.theme_gold.description": "Win gold in the theme division"
+	"advancements.ak_garden.theme_gold.description": "Win gold in the theme division",
+
+	"message.ak_garden.show.prize": "Received a prize of %s copper",
+	"biome.ak_garden.market": "Market"
 }

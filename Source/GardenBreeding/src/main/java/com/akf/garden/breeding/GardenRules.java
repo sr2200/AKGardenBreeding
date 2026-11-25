@@ -8,6 +8,7 @@ import com.akf.garden.core.inherit.CrossoverSettings;
 import com.akf.garden.core.inherit.MutationBoost;
 import com.akf.garden.core.inherit.MutationRates;
 import com.akf.garden.core.kinship.InbreedingEffect;
+import com.akf.garden.core.show.Ribbon;
 
 /**
  * 遊びの決まりの数（設計書 8.2）。段階10で設定ファイル・設定画面から変えられるようにする。それまでは既定の値。
@@ -56,6 +57,16 @@ public final class GardenRules {
 	public static final int SHOW_GARDEN_HEIGHT = 3;
 	/** 鉢植え台を出せる、看板からの距離（既定 8）。 */
 	public static final int SHOW_STAND_RANGE = 8;
+
+	/** 品評会の賞金（銅貨換算。AK Trade Expansion が入っている時だけ。設計書 11.2）。 */
+	public static long prizeOf(Ribbon ribbon) {
+		return switch (ribbon) {
+			case GOLD -> 300;
+			case SILVER -> 150;
+			case BRONZE -> 60;
+			case EFFORT -> 20;
+		};
+	}
 
 	// ---- 近い血
 	public static final InbreedingEffect INBREEDING = InbreedingEffect.DEFAULT;

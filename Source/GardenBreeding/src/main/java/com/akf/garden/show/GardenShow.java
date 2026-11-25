@@ -5,6 +5,7 @@ import com.akf.garden.block.DisplayStandBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.ShowSignBlockEntity;
 import com.akf.garden.breeding.GardenRules;
+import com.akf.garden.compat.trade.TradeCompat;
 import com.akf.garden.breeding.Randoms;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.RibbonData;
@@ -154,6 +155,7 @@ public final class GardenShow {
 			ItemStack stack = new ItemStack(ribbonItem(ribbon));
 			stack.set(ModDataComponents.RIBBON, new RibbonData(r.show() + 1, r.division(), r.score(), Optional.ofNullable(theme).map(ShowThemes.Theme::name)));
 			FlowerActions.give(player, stack, player.level(), player.blockPosition());
+			TradeCompat.prize(player, ribbon);
 			if (ribbon == Ribbon.GOLD) {
 				GardenAlmanac.event(player.level().getServer(), player.getUUID(), GardenAlmanac.SHOW_GOLD);
 				if (r.division().equals(Division.THEME.id())) GardenAlmanac.event(player.level().getServer(), player.getUUID(), GardenAlmanac.THEME_GOLD);

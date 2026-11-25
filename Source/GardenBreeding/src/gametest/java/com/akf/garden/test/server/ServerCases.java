@@ -48,6 +48,7 @@ import com.akf.garden.data.ShowThemes;
 import com.akf.garden.show.GardenShow;
 import com.akf.garden.show.ShowJudge;
 import com.akf.garden.state.ShowState;
+import com.akf.garden.core.appearance.VarietyKey;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -143,7 +144,8 @@ public final class ServerCases {
 				}),
 				new ServerCase("themes-loaded", helper -> check(!ShowThemes.all().isEmpty(), "no show themes")),
 				new ServerCase("display-stand-shows-plant", ServerCases::displayStandShowsPlant),
-				new ServerCase("show-entry-and-ribbon", ServerCases::showEntryAndRibbon));
+				new ServerCase("show-entry-and-ribbon", ServerCases::showEntryAndRibbon),
+				new ServerCase("trade-data-parses", ServerCases::tradeDataParses));
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -502,6 +504,34 @@ public final class ServerCases {
 		for (ItemStack stack : player.getInventory()) ribbon |= stack.get(ModDataComponents.RIBBON) != null;
 		check(ribbon, "no ribbon was given");
 		check(!state.lastResults(player.getUUID()).isEmpty(), "no last results");
+	}
+
+	/**
+	 * 連携のデータ（設計書 11.1）が Garden の決まりで読める：切り花の見た目のキーと、種の遺伝の情報。Trade Expansion が入っていなくても
+	 * 確かめられるように、jar の中のファイルを直接読む。
+	 */
+	private static void tradeDataParses(GameTestHelper helper) {
+		var manager = helper.getLevel().getServer().getResourceManager();
+		var found = manager.listResources("ak_trade_expansion/goods", id -> id.getNamespace().equals(AkGarden.MOD_ID) && id.getPath().endsWith(".json"));
+		check(found.size() >= 40, "trade goods " + found.size());
+		int seeds = 0;
+		for (var e : found.entrySet()) {
+			try (var reader = e.getValue().openAsReader()) {
+				var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+				var components = json.getAsJsonObject("components");
+				if (components.has("ak_garden:variety")) {
+					String key = components.get("ak_garden:variety").getAsString();
+					check(VarietyKey.parse(key) != null, e.getKey() + ": bad variety key " + key);
+				}
+				if (components.has("ak_garden:genome")) {
+					GenomeData.CODEC.parse(JsonOps.INSTANCE, components.get("ak_garden:genome")).getOrThrow();
+					seeds++;
+				}
+			} catch (java.io.IOException ex) {
+				throw new AssertionError(e.getKey() + ": " + ex);
+			}
+		}
+		check(seeds > 0, "no seed goods");
 	}
 
 	private static ItemStack plant(String genome) {

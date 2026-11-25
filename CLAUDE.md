@@ -19,8 +19,9 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 ## 現在の状態
 
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 初版ドラフト（もとは `NextMod案` の案９.md）。
-- 段階8（品評会。3部門・点数・お題・リボン・品評会の日・鉢植え台・看板）まで済み。0.1 に入れる段階（1〜6）はそろっている。次は段階9（Trade Expansion との連携）。
+- 段階9（Trade Expansion との連携。切り花・種の商品、村ごとの好み、品評会の賞金）まで済み。0.1 に入れる段階（1〜6）はそろっている。次は段階10（仕上げ：設定画面・言語・自動テスト）。
 - テクスチャ・モデル・ブロックステートは `Source/GardenBreeding/tools/assets/gen.js` で作る（`node tools/assets/gen.js`）。手で書き換えず、スクリプトを直して作り直す。
+- Trade Expansion 連携のデータ（`data/ak_garden/ak_trade_expansion/`）は `tools/data/trade.js` で作る（`node tools/data/trade.js`）。名前付き品種や系統の見本を変えたら作り直す。系統の見本は `ModStrains` とスクリプトの両方にあるので、そろえる
 - 最初に出す版（0.1）は設計書 14章の段階 1〜6。
 
 ## ディレクトリ構成
@@ -37,7 +38,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 - 識別子は `Identifier`（`ResourceLocation` ではない）
 - Minecraft 26.x は難読化されていない。**名前は Mojang 公式名を使う**（Yarn の名前は使わない）
 - 任意の依存：Mod Menu `21.0.0`・YACL `3.9.7+26.3-fabric`（`compileOnly` と `localRuntime`。jar に同梱しない。`fabric.mod.json` の `suggests`）
-- AK Trade Expansion：`compileOnly`。開発中は Trade Expansion で `gradlew publishToMavenLocal` をして、`mavenLocal()` から `com.akf.tradeexpansion:ak_trade_expansion:<版>` に依存する
+- AK Trade Expansion：`compileOnly`（API の jar だけ、`gradle.properties` の `trade_expansion_version`）。開発中は Trade Expansion で `gradlew publishToMavenLocal` をして、`mavenLocal()` から `com.akf.tradeexpansion:ak_trade_expansion:<版>:api` に依存する
 
 ## 実装ルール（詳細は設計書）
 

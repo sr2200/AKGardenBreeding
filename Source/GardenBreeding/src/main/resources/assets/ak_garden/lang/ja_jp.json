@@ -381,5 +381,8 @@
 	"advancements.ak_garden.show_gold.title": "品評会で金賞",
 	"advancements.ak_garden.show_gold.description": "品評会のどれかの部門で金賞を取る",
 	"advancements.ak_garden.theme_gold.title": "お題の部で金賞",
-	"advancements.ak_garden.theme_gold.description": "お題の部で金賞を取る"
+	"advancements.ak_garden.theme_gold.description": "お題の部で金賞を取る",
+
+	"message.ak_garden.show.prize": "賞金 %s（銅貨）を受け取った",
+	"biome.ak_garden.market": "市場"
 }

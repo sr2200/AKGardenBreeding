@@ -88,6 +88,9 @@ dependencies {
 	localRuntime "dev.isxander:yet-another-config-lib:${project.yacl_version}"
 	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
 
+	// Optional: AK Trade Expansion (design 11). Only its public API (com.akf.tradeexpansion.api) is used, and only when it is loaded.
+	compileOnly("com.akf.tradeexpansion:ak_trade_expansion:${project.trade_expansion_version}:api") { transitive = false }
+
 	// Unit tests for the Minecraft-independent core (com.akf.garden.core, design 12.2).
 	testImplementation platform("org.junit:junit-bom:5.12.2")
 	testImplementation "org.junit.jupiter:junit-jupiter"

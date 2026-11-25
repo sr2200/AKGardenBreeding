@@ -1,0 +1,17 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "ak_trade_expansion"
+      ]
+    }
+  ],
+  "item": "ak_garden:cut_flower",
+  "components": {
+    "ak_garden:variety": "tulip/white/normal/single/medium/picotee/none"
+  },
+  "base_price": 31,
+  "elasticity": 32,
+  "target_stock": 8
+}
