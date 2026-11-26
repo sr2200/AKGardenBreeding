@@ -53,7 +53,20 @@ public final class AlmanacRewards {
 			new Reward("rose", false, 40, p -> seeds(p, ModStrains.ROSE)),
 			new Reward("fertilizer_named", true, 10, p -> give(p, new ItemStack(ModItems.SPORT_FERTILIZER, 4))));
 
+	/** 図鑑の画面に出す、ごほうび1つの条件（設計書 6.4）。 */
+	public record Goal(String id, boolean named, int count) {
+		/** もらった印（図鑑の進捗の印）。 */
+		public String flag() {
+			return "reward:" + id;
+		}
+	}
+
 	private AlmanacRewards() {
+	}
+
+	/** ごほうびの条件の一覧（渡す順）。 */
+	public static List<Goal> goals() {
+		return REWARDS.stream().map(r -> new Goal(r.id(), r.named(), r.count())).toList();
 	}
 
 	/** そろったごほうびを渡す。 */

@@ -1,5 +1,7 @@
 package com.akf.garden.client;
 
+import com.akf.garden.almanac.AlmanacRewards;
+import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
@@ -21,6 +23,7 @@ import com.akf.garden.strain.Strain;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -38,23 +41,24 @@ import java.util.Map;
 /**
  * 図鑑の画面（設計書 6.4）。サーバーから届いた図鑑（{@link PlayerAlmanac}）と名前付き品種・登録品種の名簿を見せるだけ。
  * タブ：品種（色の一覧表）・名前付き・記録・家系図・登録品種。「品種登録」で名前を入れる画面を開く。
+ * どのタブも、いちばん上にそのタブの説明を出す。長い行は折り返す。画面が低い時は図鑑を低くして、1ページの行数を減らす。
  */
 public class AlmanacScreen extends Screen {
-	private static final int W = 300, H = 214;
-	private static final int LINE_H = 11;
-	private static final int CONTENT_Y = 28, CONTENT_H = 154;
+	private static final int W = 300, MAX_H = 214, MIN_H = 130;
+	private static final int LINE_H = 11, WRAP_INDENT = 6;
+	/** 中身の始まり（タブのボタンは 6〜22、濃さの見出しは 27）と、下のボタンの分の高さ。 */
+	private static final int CONTENT_Y = 38, HEADER_Y = 27, BOTTOM = 30;
 	private static final int CELL_W = 34, CELL_H = 10, LABEL_W = 60;
-	private static final int TEXT = 0xFF3A2A18, DIM = 0xFF7A6A58, GOLD = 0xFF9A6A00, PAPER = 0xFFF3E9D2, EDGE = 0xFF6B4A2B;
+	private static final int TEXT = 0xFF3A2A18, DIM = 0xFF7A6A58, GOLD = 0xFF9A6A00, PAPER = 0xFFF3E9D2, EDGE = 0xFF6B4A2B, RULE = 0xFFD8CBB0;
 
 	private enum Tab {
 		VARIETIES, NAMED, RECORDS, FAMILY, REGISTRY
 	}
 
-	/** 1行：文字、字下げ、色。{@code colorName} があれば、色の一覧表の1行（{@code strain} の系統）。 */
-	private record Line(Component text, int indent, int color, String strain, String colorName) {
-		Line(Component text, int indent, int color) {
-			this(text, indent, color, null, null);
-		}
+	/**
+	 * 1行：文字（折り返したあと）、字下げ、色。{@code colorName} があれば、色の一覧表の1行（{@code strain} の系統、左の文字は {@code label}）。
+	 */
+	private record Line(FormattedCharSequence text, int indent, int color, Component label, String strain, String colorName) {
 	}
 
 	private final PlayerAlmanac almanac;
@@ -62,6 +66,7 @@ public class AlmanacScreen extends Screen {
 	private final List<Line> lines = new ArrayList<>();
 	private int scroll;
 	private Button registerButton;
+	private boolean registerTipSet;
 
 	public AlmanacScreen(PlayerAlmanac almanac) {
 		super(Component.translatable("screen.ak_garden.almanac.title"));
@@ -72,8 +77,13 @@ public class AlmanacScreen extends Screen {
 		return (width - W) / 2;
 	}
 
+	/** 図鑑の高さ。画面が低い時は低くする。 */
+	private int h() {
+		return Math.max(MIN_H, Math.min(MAX_H, height - 8));
+	}
+
 	private int top() {
-		return (height - H) / 2;
+		return Math.max(0, (height - h()) / 2);
 	}
 
 	@Override
@@ -89,9 +99,11 @@ public class AlmanacScreen extends Screen {
 			}).bounds(left() + 8 + i * tw, top() + 6, tw - 2, 16).build());
 		}
 		registerButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.almanac.register"),
-				b -> minecraft.gui.setScreen(new RegisterVarietyScreen(this))).bounds(left() + 8, top() + H - 24, 110, 16).build());
-		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left() + W - 78, top() + H - 24, 70, 16).build());
+				b -> minecraft.gui.setScreen(new RegisterVarietyScreen(this))).bounds(left() + 8, top() + h() - 24, 110, 16).build());
+		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left() + W - 78, top() + h() - 24, 70, 16).build());
 		rebuild();
+		registerTipSet = false;
+		tick();
 	}
 
 	@Override
@@ -99,7 +111,13 @@ public class AlmanacScreen extends Screen {
 		if (registerButton == null || minecraft == null || minecraft.player == null) return;
 		ItemStack held = minecraft.player.getMainHandItem();
 		GenomeData genome = held.get(ModDataComponents.GENOME);
-		registerButton.active = held.getItem() instanceof GenomeItem && genome != null && !genome.isRegistered();
+		boolean can = held.getItem() instanceof GenomeItem && genome != null && !genome.isRegistered();
+		if (can != registerButton.active || !registerTipSet) {
+			registerTipSet = true;
+			registerButton.active = can;
+			registerButton.setTooltip(Tooltip.create(Component.translatable(
+					can ? "screen.ak_garden.almanac.register_ready" : "screen.ak_garden.almanac.register_hint")));
+		}
 	}
 
 	// ---- 中身の行
@@ -113,40 +131,100 @@ public class AlmanacScreen extends Screen {
 			case FAMILY -> family();
 			case REGISTRY -> registry();
 		}
+		scroll = Math.max(0, Math.min(maxScroll(), scroll));
 	}
 
+	/** 1行を足す。幅に入らなければ折り返す（続きの行は少し下げる）。 */
 	private void add(Component text, int indent, int color) {
-		lines.add(new Line(text, indent, color));
+		List<FormattedCharSequence> wrapped = font.split(text, W - 20 - indent - WRAP_INDENT);
+		if (wrapped.isEmpty()) {
+			blank();
+			return;
+		}
+		for (int i = 0; i < wrapped.size(); i++) {
+			lines.add(new Line(wrapped.get(i), i == 0 ? indent : indent + WRAP_INDENT, color, null, null, null));
+		}
+	}
+
+	private void blank() {
+		lines.add(new Line(FormattedCharSequence.EMPTY, 0, TEXT, null, null, null));
+	}
+
+	/** タブのいちばん上の説明と、そのあとの1行あけ。 */
+	private void help(String tabName) {
+		add(Component.translatable("screen.ak_garden.almanac.help." + tabName), 0, DIM);
+		blank();
 	}
 
 	private void varieties() {
+		help("varieties");
+		int cells = 0;
+		for (String ignored : ColorMap.DEFAULT.colors()) cells += Depth.values().length;
+		boolean first = true;
 		for (Strain strain : ModStrains.all()) {
-			long found = almanac.varieties().keySet().stream().filter(k -> k.startsWith(strain.id() + "/")).count();
-			add(Component.translatable("screen.ak_garden.almanac.strain", Component.translatable(strain.translationKey()), found), 0, TEXT);
-			for (String color : ColorMap.DEFAULT.colors()) lines.add(new Line(Component.translatable("flower.ak_garden.color." + color), 4, TEXT, strain.id(), color));
+			if (!first) blank();
+			first = false;
+			String prefix = strain.id() + "/";
+			long found = almanac.varieties().keySet().stream().filter(k -> k.startsWith(prefix)).count();
+			int colors = 0;
+			for (String color : ColorMap.DEFAULT.colors()) {
+				for (Depth depth : Depth.values()) if (!found(strain.id(), color, depth).isEmpty()) colors++;
+			}
+			add(Component.translatable("screen.ak_garden.almanac.strain", Component.translatable(strain.translationKey()), colors, cells, found), 0, GOLD);
+			for (String color : ColorMap.DEFAULT.colors()) {
+				lines.add(new Line(FormattedCharSequence.EMPTY, 4, TEXT, Component.translatable("flower.ak_garden.color." + color), strain.id(), color));
+			}
 		}
-		add(Component.translatable("screen.ak_garden.almanac.grid_help"), 0, DIM);
 	}
 
 	private void named() {
+		help("named");
 		int found = almanac.named().size();
 		add(Component.translatable("screen.ak_garden.almanac.named_count", found, NamedVarieties.all().size()), 0, TEXT);
 		int hints = VarietyPattern.hintCount(found);
 		for (Strain strain : ModStrains.all()) {
-			for (NamedVarieties.Named n : NamedVarieties.ofStrain(strain.id())) {
+			List<NamedVarieties.Named> ofStrain = NamedVarieties.ofStrain(strain.id());
+			if (ofStrain.isEmpty()) continue;
+			long foundHere = ofStrain.stream().filter(n -> almanac.named().containsKey(n.id().toString())).count();
+			blank();
+			add(Component.translatable("screen.ak_garden.almanac.named_strain", Component.translatable(strain.translationKey()), foundHere, ofStrain.size()), 0, GOLD);
+			for (NamedVarieties.Named n : ofStrain) {
 				Integer day = almanac.named().get(n.id().toString());
 				if (day != null) {
-					add(Component.translatable("screen.ak_garden.almanac.named_found", n.name(), day), 0, GOLD);
-					add(withCondition(parts(n.pattern().hint(VarietyPattern.PARTS)), n.condition()), 10, DIM);
+					add(Component.translatable("screen.ak_garden.almanac.named_found", n.name(), day), 4, TEXT);
+					add(withCondition(parts(n.pattern().hint(VarietyPattern.PARTS)), n.condition()), 14, DIM);
 				} else {
-					add(withCondition(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), n.condition()), 0, DIM);
+					add(withCondition(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), n.condition()), 4, DIM);
 				}
 			}
 		}
 	}
 
 	private void records() {
-		add(Component.translatable("screen.ak_garden.almanac.record.varieties", almanac.varieties().size()), 0, TEXT);
+		help("records");
+		int known = almanac.varieties().size();
+		add(Component.translatable("screen.ak_garden.almanac.record.rewards"), 0, GOLD);
+		for (AlmanacRewards.Goal goal : AlmanacRewards.goals()) {
+			int have = goal.named() ? almanac.named().size() : known;
+			Component need = Component.translatable("screen.ak_garden.almanac.reward_need." + (goal.named() ? "named" : "varieties"), goal.count());
+			Component what = Component.translatable("message.ak_garden.reward." + goal.id());
+			if (almanac.progress().contains(goal.flag()) || have >= goal.count()) {
+				add(Component.translatable("screen.ak_garden.almanac.reward_done", need, what), 10, DIM);
+			} else {
+				add(Component.translatable("screen.ak_garden.almanac.reward_todo", need, what, goal.count() - have), 10, TEXT);
+			}
+		}
+		add(Component.translatable("screen.ak_garden.almanac.record.magnifier"), 0, GOLD);
+		if (known < GardenRules.MAGNIFIER_MARKS_AT) {
+			add(Component.translatable("screen.ak_garden.almanac.magnifier.marks", GardenRules.MAGNIFIER_MARKS_AT - known), 10, TEXT);
+		}
+		if (known < GardenRules.MAGNIFIER_GENES_AT) {
+			add(Component.translatable("screen.ak_garden.almanac.magnifier.genes", GardenRules.MAGNIFIER_GENES_AT - known), 10, TEXT);
+		} else {
+			add(Component.translatable("screen.ak_garden.almanac.magnifier.all"), 10, DIM);
+		}
+		blank();
+		add(Component.translatable("screen.ak_garden.almanac.record.varieties", known), 0, TEXT);
 		add(Component.translatable("screen.ak_garden.almanac.record.named", almanac.named().size(), NamedVarieties.all().size()), 0, TEXT);
 		add(Component.translatable("screen.ak_garden.almanac.record.longest", almanac.longestGeneration()), 0, TEXT);
 		MutableComponent rare = Component.empty();
@@ -174,7 +252,11 @@ public class AlmanacScreen extends Screen {
 			add(Component.translatable("screen.ak_garden.almanac.family_empty"), 0, DIM);
 			return;
 		}
+		help("family");
+		boolean first = true;
 		for (PlayerAlmanac.Inspected r : almanac.inspected()) {
+			if (!first) blank();
+			first = false;
 			GenomeData g = r.genome();
 			VarietyKey key = VarietyKey.of(r.strain(), Phenotype.of(g.genome()), ColorMap.DEFAULT);
 			MutableComponent head = Component.translatable("screen.ak_garden.almanac.dated", FlowerText.describe(key), r.day());
@@ -205,6 +287,7 @@ public class AlmanacScreen extends Screen {
 	}
 
 	private void registry() {
+		help("registry");
 		Map<Integer, RegistryState.Entry> all = SyncedRegistry.all();
 		if (all.isEmpty()) {
 			add(Component.translatable("screen.ak_garden.almanac.registry_empty"), 0, DIM);
@@ -269,28 +352,34 @@ public class AlmanacScreen extends Screen {
 
 	// ---- 描く
 
+	/** 1ページの行数（図鑑の高さから決める）。 */
 	private int visibleLines() {
-		return CONTENT_H / LINE_H;
+		return Math.max(1, (h() - CONTENT_Y - BOTTOM) / LINE_H);
+	}
+
+	private int maxScroll() {
+		return Math.max(0, lines.size() - visibleLines());
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		int max = Math.max(0, lines.size() - visibleLines());
-		scroll = Math.max(0, Math.min(max, scroll - (int) Math.signum(scrollY)));
+		scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(scrollY)));
 		return true;
 	}
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
-		int x = left(), y = top();
-		g.fill(x - 1, y - 1, x + W + 1, y + H + 1, EDGE);
-		g.fill(x, y, x + W, y + H, PAPER);
+		int x = left(), y = top(), h = h();
+		g.fill(x - 1, y - 1, x + W + 1, y + h + 1, EDGE);
+		g.fill(x, y, x + W, y + h, PAPER);
+		g.fill(x + 6, y + CONTENT_Y - 3, x + W - 6, y + CONTENT_Y - 2, RULE);
+		g.fill(x + 6, y + h - BOTTOM + 1, x + W - 6, y + h - BOTTOM + 2, RULE);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		int x = left(), y = top();
+		int x = left(), y = top(), h = h();
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		int cy = y + CONTENT_Y;
 		int shown = visibleLines();
@@ -300,7 +389,7 @@ public class AlmanacScreen extends Screen {
 			int ly = cy + i * LINE_H;
 			int lx = x + 10 + line.indent();
 			if (line.colorName() != null) {
-				g.text(font, line.text(), lx, ly + 1, TEXT, false);
+				g.text(font, line.label(), lx, ly + 1, TEXT, false);
 				for (Depth depth : Depth.values()) {
 					int cx = x + 10 + LABEL_W + depth.ordinal() * (CELL_W + 4);
 					List<String> found = found(line.strain(), line.colorName(), depth);
@@ -311,17 +400,16 @@ public class AlmanacScreen extends Screen {
 					if (mouseX >= cx && mouseX < cx + CELL_W && mouseY >= ly && mouseY < ly + CELL_H) tooltip = cellTooltip(line, depth, found);
 				}
 			} else {
-				List<FormattedCharSequence> wrapped = font.split(line.text(), W - 20 - line.indent());
-				g.text(font, wrapped.isEmpty() ? FormattedCharSequence.EMPTY : wrapped.getFirst(), lx, ly + 1, line.color(), false);
+				g.text(font, line.text(), lx, ly + 1, line.color(), false);
 			}
 		}
 		if (lines.size() > shown) {
-			g.text(font, (scroll + 1) + "-" + Math.min(lines.size(), scroll + shown) + " / " + lines.size(), x + 124, y + H - 20, DIM, false);
+			g.text(font, (scroll + 1) + "-" + Math.min(lines.size(), scroll + shown) + " / " + lines.size(), x + 124, y + h - 20, DIM, false);
 		}
 		if (tab == Tab.VARIETIES) {
 			for (Depth depth : Depth.values()) {
 				g.text(font, Component.translatable("flower.ak_garden.depth." + depth.id()), x + 10 + LABEL_W + depth.ordinal() * (CELL_W + 4),
-						y + CONTENT_Y - 10, DIM, false);
+						y + HEADER_Y, DIM, false);
 			}
 		}
 		if (tooltip != null) g.setTooltipForNextFrame(font, tooltip.stream().map(Component::getVisualOrderText).toList(), mouseX, mouseY);

@@ -550,10 +550,14 @@ public final class ServerCases {
 		config.life.seedRounds = 0;
 		config.fitness.landVisible = 7;
 		config.fitness.landTotal = 7;
+		config.almanac.marksAt = 4;
+		config.almanac.genesAt = 9;
 		try {
 			com.akf.garden.config.ConfigManager.apply(config);
 			check(com.akf.garden.breeding.GardenRules.SEED_ROUNDS == 0, "seed rounds were not applied");
 			check(com.akf.garden.network.ConfigSyncS2C.current().landVisible() == 7, "the sync does not carry the land setting");
+			check(com.akf.garden.network.ConfigSyncS2C.current().magnifierMarksAt() == 4 && com.akf.garden.network.ConfigSyncS2C.current().magnifierGenesAt() == 9,
+					"the sync does not carry the magnifier settings");
 		} finally {
 			com.akf.garden.config.ConfigManager.apply(com.akf.garden.config.GardenConfig.defaults());
 		}
