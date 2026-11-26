@@ -25,6 +25,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
@@ -50,6 +51,8 @@ public class AlmanacScreen extends Screen {
 	private static final int CONTENT_Y = 38, HEADER_Y = 27, BOTTOM = 30;
 	private static final int CELL_W = 34, CELL_H = 10, LABEL_W = 60;
 	private static final int TEXT = 0xFF3A2A18, DIM = 0xFF7A6A58, GOLD = 0xFF9A6A00, PAPER = 0xFFF3E9D2, EDGE = 0xFF6B4A2B, RULE = 0xFFD8CBB0;
+	/** スクロールバーの幅・右の端からの間、溝とつまみの色。 */
+	private static final int BAR_W = 4, BAR_RIGHT = 6, TRACK = 0xFFDDD0B6, THUMB = 0xFFA08660;
 
 	private enum Tab {
 		VARIETIES, NAMED, RECORDS, FAMILY, REGISTRY
@@ -67,6 +70,9 @@ public class AlmanacScreen extends Screen {
 	private int scroll;
 	private Button registerButton;
 	private boolean registerTipSet;
+	/** スクロールバーのつまみを引いている間と、つまみの上の端から押した所までの高さ。 */
+	private boolean dragging;
+	private double dragOffset;
 
 	public AlmanacScreen(PlayerAlmanac almanac) {
 		super(Component.translatable("screen.ak_garden.almanac.title"));
@@ -136,7 +142,7 @@ public class AlmanacScreen extends Screen {
 
 	/** 1行を足す。幅に入らなければ折り返す（続きの行は少し下げる）。 */
 	private void add(Component text, int indent, int color) {
-		List<FormattedCharSequence> wrapped = font.split(text, W - 20 - indent - WRAP_INDENT);
+		List<FormattedCharSequence> wrapped = font.split(text, W - 20 - BAR_W - BAR_RIGHT - indent - WRAP_INDENT);
 		if (wrapped.isEmpty()) {
 			blank();
 			return;
@@ -367,6 +373,75 @@ public class AlmanacScreen extends Screen {
 		return true;
 	}
 
+	// ---- スクロールバー（1ページに入らない時だけ。右の端。つまみを引くか、溝を押すとそこへ動く）
+
+	private int barX() {
+		return left() + W - BAR_RIGHT - BAR_W;
+	}
+
+	private int barTop() {
+		return top() + CONTENT_Y - 1;
+	}
+
+	private int barHeight() {
+		return visibleLines() * LINE_H;
+	}
+
+	private int thumbHeight() {
+		return Math.max(10, barHeight() * visibleLines() / Math.max(1, lines.size()));
+	}
+
+	private int thumbY() {
+		int max = maxScroll();
+		return barTop() + (max == 0 ? 0 : (barHeight() - thumbHeight()) * scroll / max);
+	}
+
+	private boolean onBar(double mouseX, double mouseY) {
+		return maxScroll() > 0 && mouseX >= barX() - 1 && mouseX < barX() + BAR_W + 1 && mouseY >= barTop() && mouseY < barTop() + barHeight();
+	}
+
+	/** つまみの上の端が {@code thumbTop} になるように、スクロールの位置を決める。 */
+	private void scrollToThumb(double thumbTop) {
+		int room = barHeight() - thumbHeight();
+		if (room <= 0) return;
+		double t = (thumbTop - barTop()) / room;
+		scroll = (int) Math.round(Math.max(0, Math.min(1, t)) * maxScroll());
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (event.button() == 0 && onBar(event.x(), event.y())) {
+			int ty = thumbY();
+			if (event.y() >= ty && event.y() < ty + thumbHeight()) {
+				dragOffset = event.y() - ty;
+			} else {
+				dragOffset = thumbHeight() / 2.0;
+				scrollToThumb(event.y() - dragOffset);
+			}
+			dragging = true;
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (dragging) {
+			scrollToThumb(event.y() - dragOffset);
+			return true;
+		}
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (dragging && event.button() == 0) {
+			dragging = false;
+			return true;
+		}
+		return super.mouseReleased(event);
+	}
+
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
@@ -405,6 +480,10 @@ public class AlmanacScreen extends Screen {
 		}
 		if (lines.size() > shown) {
 			g.text(font, (scroll + 1) + "-" + Math.min(lines.size(), scroll + shown) + " / " + lines.size(), x + 124, y + h - 20, DIM, false);
+			int bx = barX(), by = barTop(), ty = thumbY(), th = thumbHeight();
+			boolean hot = dragging || onBar(mouseX, mouseY);
+			g.fill(bx, by, bx + BAR_W, by + barHeight(), TRACK);
+			g.fill(bx, ty, bx + BAR_W, ty + th, hot ? EDGE : THUMB);
 		}
 		if (tab == Tab.VARIETIES) {
 			for (Depth depth : Depth.values()) {
