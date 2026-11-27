@@ -75,9 +75,12 @@ public class StuckFlowerBlock extends VegetationBlock implements EntityBlock {
 		return state.getValue(GLOW) ? BreedFlowerBlock.GLOW_LIGHT : 0;
 	}
 
-	/** 挿せる地面：土の仲間（草ブロック・土・粗い土・ポドゾルなど）と花壇の土の仲間。 */
+	/**
+	 * 挿せる地面：地上の土（{@code #minecraft:substrate_overworld}。草ブロック・ポドゾル・菌糸・土・粗い土・泥・苔など）と花壇の土の仲間。
+	 * 26.3 の {@code #minecraft:dirt} には草ブロックが入っていないので使わない。
+	 */
 	public static boolean isGround(BlockState state) {
-		return state.is(BlockTags.DIRT) || state.getBlock() instanceof FlowerbedSoilBlock;
+		return state.is(BlockTags.SUBSTRATE_OVERWORLD) || state.getBlock() instanceof FlowerbedSoilBlock;
 	}
 
 	@Override
