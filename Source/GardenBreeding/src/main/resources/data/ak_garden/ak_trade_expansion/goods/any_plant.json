@@ -1,0 +1,29 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "ak_trade_expansion"
+      ]
+    }
+  ],
+  "item": "ak_garden:tulip_plant",
+  "components": {
+    "minecraft:item_name": {
+      "translate": "goods.ak_garden.any_plant"
+    },
+    "minecraft:lore": [
+      {
+        "translate": "goods.ak_garden.any.lore",
+        "color": "gray",
+        "italic": false
+      }
+    ]
+  },
+  "base_price": 12,
+  "elasticity": 64,
+  "target_stock": 16,
+  "buy": false,
+  "sell": true,
+  "auto_add": []
+}

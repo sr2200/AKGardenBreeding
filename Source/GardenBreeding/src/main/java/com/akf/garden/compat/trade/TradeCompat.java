@@ -1,5 +1,6 @@
 package com.akf.garden.compat.trade;
 
+import com.akf.garden.AkGarden;
 import com.akf.garden.core.show.Ribbon;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +14,19 @@ public final class TradeCompat {
 	public static final boolean LOADED = FabricLoader.getInstance().isModLoaded(MOD_ID);
 
 	private TradeCompat() {
+	}
+
+	/**
+	 * 初期化（メインの初期化から、サーバーとクライアントの両方で）：どの切り花・株・種も売れる値付けを登録する（設計書 11.3）。
+	 * 値付けの仕組みが無い古い Trade Expansion（0.3.22 より前）なら、ログに出して飛ばす（ほかの連携は動く）。
+	 */
+	public static void init() {
+		if (!LOADED) return;
+		try {
+			TradeIntegration.registerValuations();
+		} catch (LinkageError e) {
+			AkGarden.LOGGER.warn("AK Trade Expansion is too old to price every cut flower, plant and seed (needs 0.3.22 or later): {}", e.toString());
+		}
 	}
 
 	/** 品評会の賞金（入っていなければ何もしない）。 */

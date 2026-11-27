@@ -74,6 +74,10 @@
 	"flower.ak_garden.adaptation.shade": "Shade",
 
 	"tooltip.ak_garden.generation": "Generation %s",
+	"goods.ak_garden.any_cut_flower": "Cut Flower (any)",
+	"goods.ak_garden.any_plant": "Plant (any)",
+	"goods.ak_garden.any_seeds": "Seeds (any)",
+	"goods.ak_garden.any.lore": "Any kind is bought. Rarer ones pay more (plants and seeds also by generation, registered varieties even more)",
 	"tooltip.ak_garden.no_genome": "No genetic data (cannot be planted)",
 	"tooltip.ak_garden.sport": "Sport",
 	"tooltip.ak_garden.pollen": "Pollen: %s",

@@ -74,6 +74,10 @@
 	"flower.ak_garden.adaptation.shade": "日陰",
 
 	"tooltip.ak_garden.generation": "%s世代目",
+	"goods.ak_garden.any_cut_flower": "切り花（どれでも）",
+	"goods.ak_garden.any_plant": "株（どれでも）",
+	"goods.ak_garden.any_seeds": "種（どれでも）",
+	"goods.ak_garden.any.lore": "どれでも買い取る。珍しいほど高い（株と種は世代が進むほど、登録品種はさらに）",
 	"tooltip.ak_garden.no_genome": "遺伝の情報が無い（植えられない）",
 	"tooltip.ak_garden.sport": "変わり咲き",
 	"tooltip.ak_garden.pollen": "花粉：%s",

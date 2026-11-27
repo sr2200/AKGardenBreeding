@@ -4,6 +4,7 @@
 //   goods/cut_<variety>.json         a cut flower of each named variety, with a fixed look (the pattern's "*" filled in)
 //   goods/cut_wild_<strain>_<n>.json a cut flower of each strain sample (the wild look)
 //   goods/seeds_<strain>_<n>.json    pure seeds of each strain sample (buy only)
+//   goods/any_{cut_flower,plant,seeds}.json  any cut flower / plant / seed, at every market, priced by Garden (11.3)
 //   market_profile_addition/<village>.json  the flowers each kind of village likes
 // Every file only loads when AK Trade Expansion is installed. Run again after changing the varieties or the samples.
 'use strict';
@@ -125,6 +126,29 @@ for (const [strain, samples] of Object.entries(SAMPLES)) {
 			target_stock: 8,
 		});
 		seeds.push(`${NS}:seeds_${strain}_${i + 1}`);
+	});
+}
+
+// Goods that take any cut flower / plant / seed at every market (design 11.3). Garden prices each item through
+// Trade Expansion's ItemValuation (compat/trade/TradeIntegration); the item_name and lore here name the row and match no real item.
+const ANY = [
+	{id: 'any_cut_flower', item: `${NS}:cut_flower`, base_price: 6},
+	{id: 'any_plant', item: `${NS}:tulip_plant`, base_price: 12},
+	{id: 'any_seeds', item: `${NS}:tulip_seeds`, base_price: 3},
+];
+for (const any of ANY) {
+	writeJson(`goods/${any.id}.json`, {
+		item: any.item,
+		components: {
+			'minecraft:item_name': {translate: `goods.${NS}.${any.id}`},
+			'minecraft:lore': [{translate: `goods.${NS}.any.lore`, color: 'gray', italic: false}],
+		},
+		base_price: any.base_price,
+		elasticity: 64,
+		target_stock: 16,
+		buy: false,
+		sell: true,
+		auto_add: [],
 	});
 }
 
