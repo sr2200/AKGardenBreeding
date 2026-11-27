@@ -2,11 +2,11 @@ package com.akf.garden.almanac;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.core.appearance.Traits;
 import com.akf.garden.core.appearance.VarietyCondition;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.core.appearance.Traits.Size;
 import com.akf.garden.core.appearance.Traits.Special;
@@ -15,6 +15,7 @@ import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.network.AlmanacS2C;
 import com.akf.garden.network.RegistryS2C;
+import com.akf.garden.network.ColorMapS2C;
 import com.akf.garden.network.VarietiesS2C;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
@@ -70,7 +71,10 @@ public final class GardenAlmanac {
 	public static void init() {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer(), server));
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
-			for (ServerPlayer p : server.getPlayerList().getPlayers()) ServerPlayNetworking.send(p, VarietiesS2C.current());
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+				ServerPlayNetworking.send(p, ColorMapS2C.current());
+				ServerPlayNetworking.send(p, VarietiesS2C.current());
+			}
 		});
 	}
 
@@ -83,8 +87,9 @@ public final class GardenAlmanac {
 		return AlmanacState.get(server);
 	}
 
-	/** つないだ時：名前付き品種と名簿を送り、図鑑の印から進捗を知らせ直す。 */
+	/** つないだ時：色の表・名前付き品種・名簿を送り、図鑑の印から進捗を知らせ直す。 */
 	private static void onJoin(ServerPlayer player, MinecraftServer server) {
+		ServerPlayNetworking.send(player, ColorMapS2C.current());
 		ServerPlayNetworking.send(player, VarietiesS2C.current());
 		ServerPlayNetworking.send(player, RegistryS2C.of(RegistryState.get(server)));
 		PlayerAlmanac almanac = state(server).of(player.getUUID());
@@ -153,7 +158,7 @@ public final class GardenAlmanac {
 		ServerPlayer online = server.getPlayerList().getPlayer(owner);
 		int day = day(server);
 		Phenotype look = Phenotype.of(genome.genome()).withSize(bloomSize);
-		VarietyKey key = VarietyKey.of(strain, look, ColorMap.DEFAULT);
+		VarietyKey key = VarietyKey.of(strain, look, GardenColors.get());
 		boolean newVariety = almanac.recordBloom(key.toString(), day, genome.visibleGeneration());
 		if (newVariety && online != null) {
 			online.sendOverlayMessage(Component.translatable("message.ak_garden.almanac.new_variety", FlowerText.describe(key))
@@ -223,7 +228,7 @@ public final class GardenAlmanac {
 		PlayerAlmanac almanac = state.of(player.getUUID());
 		int day = day(server);
 		for (Strain strain : ModStrains.all()) {
-			for (String color : ColorMap.DEFAULT.colors()) {
+			for (String color : GardenColors.get().colors()) {
 				for (Traits.Depth depth : Traits.Depth.values()) {
 					for (Traits.Form form : Traits.Form.values()) {
 						for (Size size : Size.values()) {

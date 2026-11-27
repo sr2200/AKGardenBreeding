@@ -3,15 +3,16 @@ package com.akf.garden.item;
 import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
+import com.akf.garden.block.StuckFlowerBlockEntity;
 import com.akf.garden.breeding.FlowerFitness;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.fitness.Environment;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.genome.GenomeNotation;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.state.RegistryState;
@@ -33,7 +34,7 @@ import java.util.Locale;
 /**
  * 虫めがね（設計書 5.2・6.3）：品種の花を右クリックすると、見た目・適合度と合わない理由・世代・近交・家系を会話の欄に出し、
  * 家系図の欄に記録する。図鑑に載せた見た目の品種が {@link GardenRules#MAGNIFIER_MARKS_AT} 以上で「隠れた変異」と固まっているか、{@link GardenRules#MAGNIFIER_GENES_AT} 以上で遺伝子まで見える。
- * ほかのブロックを右クリックすると、その上の場所の環境の値を出す。
+ * 挿した切り花は見た目だけを出す。ほかのブロックを右クリックすると、その上の場所の環境の値を出す。
  */
 public class MagnifierItem extends Item {
 
@@ -49,6 +50,12 @@ public class MagnifierItem extends Item {
 		if (state.getBlock() instanceof BreedFlowerBlock block && level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower
 				&& flower.genome() != null) {
 			inspectFlower(player, level, pos, block, flower);
+		} else if (level.getBlockEntity(pos) instanceof StuckFlowerBlockEntity stuck && stuck.variety() != null) {
+			// 挿した切り花（設計書 5.1.5）：見た目だけ
+			MutableComponent look = Component.translatable("message.ak_garden.magnifier.stuck", FlowerText.describe(stuck.variety()));
+			NamedVarieties.Named named = NamedVarieties.nameFor(stuck.variety());
+			if (named != null) look.append(" ").append(named.name().copy().withStyle(ChatFormatting.GOLD));
+			player.sendSystemMessage(look);
 		} else {
 			inspectPlace(player, level, pos.above());
 		}
@@ -58,7 +65,7 @@ public class MagnifierItem extends Item {
 
 	private static void inspectFlower(ServerPlayer player, ServerLevel level, BlockPos pos, BreedFlowerBlock block, BreedFlowerBlockEntity flower) {
 		GenomeData genome = flower.genome();
-		VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT);
+		VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), GardenColors.get());
 		MutableComponent look = Component.translatable("message.ak_garden.magnifier.look", FlowerText.describe(key));
 		NamedVarieties.Named named = NamedVarieties.nameFor(key);
 		if (named != null) look.append(" ").append(named.name().copy().withStyle(ChatFormatting.GOLD));

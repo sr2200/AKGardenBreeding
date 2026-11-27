@@ -2,6 +2,7 @@ package com.akf.garden.data;
 
 import com.akf.garden.component.GoalData;
 import com.akf.garden.core.goal.Goal;
+import com.akf.garden.core.show.ThemeEmblem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.chat.Component;
@@ -25,17 +26,28 @@ public final class ShowThemes {
 	 * @param goal       目指す姿
 	 * @param biome      咲いた土地（{@code null} ならどこでもよい）
 	 * @param difficulty 難しさ（1〜3）
+	 * @param emblem     リボンの絵柄（書いていなければ {@code null}。目標から選ぶ。設計書 7.5）
 	 */
-	public record Theme(Identifier id, Component name, Goal goal, String biome, int difficulty) {
+	public record Theme(Identifier id, Component name, Goal goal, String biome, int difficulty, String emblem) {
+		/** リボンの真ん中の絵柄（{@link ThemeEmblem}）。 */
+		public String ribbonEmblem() {
+			return ThemeEmblem.of(emblem, goal, biome != null);
+		}
+
+		/** リボンの絵柄の色（0xRRGGBB）。 */
+		public int ribbonColor() {
+			return ThemeEmblem.color(goal, GardenColors.get());
+		}
 	}
 
 	/** データパックの1ファイル。 */
-	public record Definition(Component name, Goal goal, Optional<String> biome, int difficulty) {
+	public record Definition(Component name, Goal goal, Optional<String> biome, int difficulty, Optional<String> emblem) {
 		public static final Codec<Definition> CODEC = RecordCodecBuilder.create(i -> i.group(
 				ComponentSerialization.CODEC.fieldOf("name").forGetter(Definition::name),
 				GoalData.CODEC.fieldOf("goal").forGetter(Definition::goal),
 				Codec.STRING.optionalFieldOf("biome").forGetter(Definition::biome),
-				Codec.intRange(1, 3).optionalFieldOf("difficulty", 1).forGetter(Definition::difficulty)
+				Codec.intRange(1, 3).optionalFieldOf("difficulty", 1).forGetter(Definition::difficulty),
+				Codec.STRING.optionalFieldOf("emblem").forGetter(Definition::emblem)
 		).apply(i, Definition::new));
 	}
 

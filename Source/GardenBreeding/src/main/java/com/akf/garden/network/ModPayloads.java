@@ -13,6 +13,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(RegisterVarietyC2S.TYPE, RegisterVarietyC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ConfigSyncS2C.TYPE, ConfigSyncS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(VarietiesS2C.TYPE, VarietiesS2C.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ColorMapS2C.TYPE, ColorMapS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RegistryS2C.TYPE, RegistryS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AlmanacS2C.TYPE, AlmanacS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowInfoS2C.TYPE, ShowInfoS2C.CODEC);

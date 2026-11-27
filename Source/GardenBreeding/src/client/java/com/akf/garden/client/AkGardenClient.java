@@ -4,9 +4,11 @@ import com.akf.garden.AkGarden;
 import com.akf.garden.client.mixin.ItemTintSourcesAccessor;
 import com.akf.garden.client.mixin.SelectItemModelPropertiesAccessor;
 import com.akf.garden.config.ConfigManager;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.network.AlmanacS2C;
+import com.akf.garden.network.ColorMapS2C;
 import com.akf.garden.network.ConfigSyncS2C;
 import com.akf.garden.network.RegistryS2C;
 import com.akf.garden.network.ShowInfoS2C;
@@ -32,21 +34,29 @@ import java.util.List;
 public class AkGardenClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// 花びら（tintindex 0）と葉のつや（tintindex 1）。挿した切り花は葉が無いので花びらだけ（設計書 5.4）
 		for (Strain strain : ModStrains.all()) {
-			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), strain.block());
+			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE, LeafGloss.INSTANCE), strain.block());
+			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.stuckFor(strain.id()));
 		}
-		BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.DISPLAY_STAND);
+		BlockColorRegistry.register(List.of(FlowerTint.INSTANCE, LeafGloss.INSTANCE), ModBlocks.DISPLAY_STAND);
 		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("flower_color"), FlowerItemTint.CODEC);
+		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("ribbon_color"), RibbonColorTint.CODEC);
 		SelectItemModelPropertiesAccessor.akGarden$idMapper().put(AkGarden.id("strain"), FlowerStrainProperty.TYPE);
+		SelectItemModelPropertiesAccessor.akGarden$idMapper().put(AkGarden.id("ribbon_emblem"), RibbonEmblemProperty.TYPE);
 		BrushKinshipHint.init();
 		MenuScreens.register(ModMenus.BREEDING_BED, BreedingBedScreen::new);
 		MenuScreens.register(ModMenus.SEED_SHELF, SeedShelfScreen::new);
 
 		// サーバーの設定のうち表示に要る値（設計書 8.3）。抜けたら自分の設定ファイルに戻す
 		ClientPlayNetworking.registerGlobalReceiver(ConfigSyncS2C.TYPE, (payload, context) -> payload.applyOnClient());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ConfigManager.load());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ConfigManager.load();
+			GardenColors.replace(null);
+		});
 
-		// サーバーから届く名前付き品種・登録品種の名簿・図鑑（設計書 6章）
+		// サーバーから届く色の表（設計書 9.5）・名前付き品種・登録品種の名簿・図鑑（設計書 6章）
+		ClientPlayNetworking.registerGlobalReceiver(ColorMapS2C.TYPE, (payload, context) -> payload.applyOnClient());
 		ClientPlayNetworking.registerGlobalReceiver(VarietiesS2C.TYPE, (payload, context) -> NamedVarieties.replace(payload.varieties()));
 		ClientPlayNetworking.registerGlobalReceiver(RegistryS2C.TYPE, (payload, context) -> SyncedRegistry.replace(payload.entries()));
 		ClientPlayNetworking.registerGlobalReceiver(AlmanacS2C.TYPE, (payload, context) ->

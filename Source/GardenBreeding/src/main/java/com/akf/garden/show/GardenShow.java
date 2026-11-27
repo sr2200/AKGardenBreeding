@@ -4,22 +4,24 @@ import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.DisplayStandBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.ShowSignBlockEntity;
+import com.akf.garden.block.TrophyBlock;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.compat.trade.TradeCompat;
 import com.akf.garden.breeding.Randoms;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.RibbonData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.goal.Goal;
 import com.akf.garden.core.show.Ribbon;
 import com.akf.garden.core.show.ShowScoring.Division;
 import com.akf.garden.core.show.ThemePicker;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.ShowThemes;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.network.ShowInfoS2C;
+import com.akf.garden.registry.ModBlocks;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
 import com.akf.garden.state.AlmanacState;
@@ -153,14 +155,28 @@ public final class GardenShow {
 			player.sendSystemMessage(resultLine(r).withStyle(ChatFormatting.GOLD));
 			ShowThemes.Theme theme = r.theme().isEmpty() ? null : ShowThemes.byId(r.theme());
 			ItemStack stack = new ItemStack(ribbonItem(ribbon));
-			stack.set(ModDataComponents.RIBBON, new RibbonData(r.show() + 1, r.division(), r.score(), Optional.ofNullable(theme).map(ShowThemes.Theme::name)));
+			stack.set(ModDataComponents.RIBBON, ribbonData(r, theme));
 			FlowerActions.give(player, stack, player.level(), player.blockPosition());
 			TradeCompat.prize(player, ribbon);
 			if (ribbon == Ribbon.GOLD) {
+				// 部門で初めての金賞なら、トロフィーも渡す（設計書 7.5）
+				TrophyBlock trophy = ModBlocks.trophyFor(r.division());
+				if (trophy != null && ShowState.get(player.level().getServer()).awardTrophy(player.getUUID(), r.division())) {
+					FlowerActions.give(player, new ItemStack(trophy), player.level(), player.blockPosition());
+					player.sendSystemMessage(Component.translatable("show.ak_garden.trophy",
+							Component.translatable("show.ak_garden.division." + r.division())).withStyle(ChatFormatting.LIGHT_PURPLE));
+				}
 				GardenAlmanac.event(player.level().getServer(), player.getUUID(), GardenAlmanac.SHOW_GOLD);
 				if (r.division().equals(Division.THEME.id())) GardenAlmanac.event(player.level().getServer(), player.getUUID(), GardenAlmanac.THEME_GOLD);
 			}
 		}
+	}
+
+	/** リボンの付加情報。お題の部なら、お題の名前と絵柄・色も入れる（設計書 7.5）。 */
+	static RibbonData ribbonData(ShowState.Result r, ShowThemes.Theme theme) {
+		if (theme == null) return new RibbonData(r.show() + 1, r.division(), r.score(), Optional.empty(), Optional.empty(), Optional.empty());
+		return new RibbonData(r.show() + 1, r.division(), r.score(), Optional.of(theme.name()), Optional.of(theme.ribbonEmblem()),
+				Optional.of(theme.ribbonColor()));
 	}
 
 	/** 「第2回 庭の部：銀賞 62点（3人中 1位）」。 */
@@ -231,7 +247,7 @@ public final class GardenShow {
 	private static Component describe(DisplayStandBlockEntity stand) {
 		GenomeData genome = stand.genome();
 		if (genome == null || stand.flowerBlock() == null) return Component.literal("-");
-		return FlowerText.describe(VarietyKey.of(stand.flowerBlock().strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT));
+		return FlowerText.describe(VarietyKey.of(stand.flowerBlock().strainId(), Phenotype.of(genome.genome()), GardenColors.get()));
 	}
 
 	/** 看板の画面のボタン（設計書 7.2・7.5）。 */

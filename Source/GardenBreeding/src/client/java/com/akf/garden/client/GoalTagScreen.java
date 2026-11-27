@@ -1,12 +1,12 @@
 package com.akf.garden.client;
 
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Traits.Depth;
 import com.akf.garden.core.appearance.Traits.Form;
 import com.akf.garden.core.appearance.Traits.Pattern;
 import com.akf.garden.core.appearance.Traits.Size;
 import com.akf.garden.core.fitness.Adaptation;
 import com.akf.garden.core.goal.Goal;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.network.GoalWriteC2S;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -91,7 +91,7 @@ public class GoalTagScreen extends Screen {
 
 	private static List<String> colors() {
 		List<String> out = new ArrayList<>();
-		for (String c : ColorMap.DEFAULT.colors()) out.add(c);
+		for (String c : GardenColors.get().colors()) out.add(c);
 		return out;
 	}
 
@@ -118,7 +118,8 @@ public class GoalTagScreen extends Screen {
 	}
 
 	private static <T> Component row(String item, T value, Function<T, String> key) {
-		Component shown = value == null ? Component.translatable("screen.ak_garden.goal.any") : Component.translatable(key.apply(value));
+		Component shown = value == null ? Component.translatable("screen.ak_garden.goal.any")
+				: Component.translatableWithFallback(key.apply(value), String.valueOf(value));
 		return Component.translatable("screen.ak_garden.goal." + item, shown);
 	}
 

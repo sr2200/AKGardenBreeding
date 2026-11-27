@@ -6,6 +6,8 @@ import com.akf.garden.block.BreedingBedBlock;
 import com.akf.garden.block.DisplayStandBlock;
 import com.akf.garden.block.ShowSignBlock;
 import com.akf.garden.block.SeedShelfBlock;
+import com.akf.garden.block.StuckFlowerBlock;
+import com.akf.garden.block.TrophyBlock;
 import com.akf.garden.block.FlowerbedSoilBlock;
 import com.akf.garden.core.fitness.Environment;
 import net.minecraft.core.Registry;
@@ -46,6 +48,17 @@ public final class ModBlocks {
 	/** 品評会の看板（設計書 7.5）。 */
 	public static final ShowSignBlock SHOW_SIGN = register("show_sign", new ShowSignBlock(woodProperties("show_sign", MapColor.WOOD).noOcclusion()));
 
+	/** 挿した切り花（設計書 5.1.5、系統ごとに1つ）。アイテムは無い（切り花を挿して置く）。 */
+	public static final StuckFlowerBlock STUCK_TULIP = stuck("tulip");
+	public static final StuckFlowerBlock STUCK_DAISY = stuck("daisy");
+	public static final StuckFlowerBlock STUCK_BELL = stuck("bell");
+	public static final StuckFlowerBlock STUCK_ROSE = stuck("rose");
+
+	/** 品評会のトロフィー（設計書 7.5、部門ごとに1つ）。 */
+	public static final TrophyBlock SINGLE_TROPHY = trophy("single");
+	public static final TrophyBlock GARDEN_TROPHY = trophy("garden");
+	public static final TrophyBlock THEME_TROPHY = trophy("theme");
+
 	private ModBlocks() {
 	}
 
@@ -64,6 +77,42 @@ public final class ModBlocks {
 				.strength(2.5f)
 				.sound(SoundType.WOOD)
 				.ignitedByLava();
+	}
+
+	/** その系統の挿した切り花のブロック（無い系統なら {@code null}）。 */
+	public static StuckFlowerBlock stuckFor(String strain) {
+		return switch (strain) {
+			case "tulip" -> STUCK_TULIP;
+			case "daisy" -> STUCK_DAISY;
+			case "bell" -> STUCK_BELL;
+			case "rose" -> STUCK_ROSE;
+			default -> null;
+		};
+	}
+
+	/** その部門のトロフィー（無い部門なら {@code null}）。 */
+	public static TrophyBlock trophyFor(String division) {
+		return switch (division) {
+			case "single" -> SINGLE_TROPHY;
+			case "garden" -> GARDEN_TROPHY;
+			case "theme" -> THEME_TROPHY;
+			default -> null;
+		};
+	}
+
+	private static StuckFlowerBlock stuck(String strain) {
+		String name = "stuck_" + strain;
+		return registerBlock(name, new StuckFlowerBlock(strain, flowerProperties(name).lightLevel(StuckFlowerBlock::lightOf)));
+	}
+
+	private static TrophyBlock trophy(String division) {
+		String name = division + "_trophy";
+		return register(name, new TrophyBlock(division, BlockBehaviour.Properties.of()
+				.setId(blockKey(name))
+				.mapColor(MapColor.GOLD)
+				.strength(1.5f)
+				.sound(SoundType.METAL)
+				.noOcclusion()));
 	}
 
 	private static BreedFlowerBlock flower(String strain) {

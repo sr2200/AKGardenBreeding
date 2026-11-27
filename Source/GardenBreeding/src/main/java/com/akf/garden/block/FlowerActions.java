@@ -7,7 +7,6 @@ import com.akf.garden.breeding.Pollination;
 import com.akf.garden.breeding.Randoms;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.Traits.Size;
 import com.akf.garden.core.appearance.VarietyKey;
@@ -16,6 +15,7 @@ import com.akf.garden.core.fitness.FitnessEffect;
 import com.akf.garden.core.fitness.LandStreak;
 import com.akf.garden.core.fitness.LastBloom;
 import com.akf.garden.core.genome.Locus;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.registry.ModDataComponents;
@@ -304,12 +304,12 @@ public final class FlowerActions {
 
 	private static ItemStack cutFlower(String strainId, Phenotype phenotype) {
 		ItemStack stack = new ItemStack(ModItems.CUT_FLOWER);
-		stack.set(ModDataComponents.VARIETY, VarietyKey.of(strainId, phenotype, ColorMap.DEFAULT).toString());
+		stack.set(ModDataComponents.VARIETY, VarietyKey.of(strainId, phenotype, GardenColors.get()).toString());
 		return stack;
 	}
 
 	public static VarietyKey variety(BreedFlowerBlock block, GenomeData genome) {
-		return VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT);
+		return VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), GardenColors.get());
 	}
 
 	/** 手に入れる：持ち物に入らなければ足もとに落とす。 */

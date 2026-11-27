@@ -3,7 +3,6 @@ package com.akf.garden.client;
 import com.akf.garden.almanac.AlmanacRewards;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.Traits.Depth;
 import com.akf.garden.core.appearance.VarietyCondition;
@@ -11,6 +10,7 @@ import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.appearance.VarietyPattern;
 import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.item.GenomeItem;
@@ -165,7 +165,7 @@ public class AlmanacScreen extends Screen {
 	private void varieties() {
 		help("varieties");
 		int cells = 0;
-		for (String ignored : ColorMap.DEFAULT.colors()) cells += Depth.values().length;
+		for (String ignored : GardenColors.get().colors()) cells += Depth.values().length;
 		boolean first = true;
 		for (Strain strain : ModStrains.all()) {
 			if (!first) blank();
@@ -173,12 +173,12 @@ public class AlmanacScreen extends Screen {
 			String prefix = strain.id() + "/";
 			long found = almanac.varieties().keySet().stream().filter(k -> k.startsWith(prefix)).count();
 			int colors = 0;
-			for (String color : ColorMap.DEFAULT.colors()) {
+			for (String color : GardenColors.get().colors()) {
 				for (Depth depth : Depth.values()) if (!found(strain.id(), color, depth).isEmpty()) colors++;
 			}
 			add(Component.translatable("screen.ak_garden.almanac.strain", Component.translatable(strain.translationKey()), colors, cells, found), 0, GOLD);
-			for (String color : ColorMap.DEFAULT.colors()) {
-				lines.add(new Line(FormattedCharSequence.EMPTY, 4, TEXT, Component.translatable("flower.ak_garden.color." + color), strain.id(), color));
+			for (String color : GardenColors.get().colors()) {
+				lines.add(new Line(FormattedCharSequence.EMPTY, 4, TEXT, FlowerText.color(color), strain.id(), color));
 			}
 		}
 	}
@@ -264,7 +264,7 @@ public class AlmanacScreen extends Screen {
 			if (!first) blank();
 			first = false;
 			GenomeData g = r.genome();
-			VarietyKey key = VarietyKey.of(r.strain(), Phenotype.of(g.genome()), ColorMap.DEFAULT);
+			VarietyKey key = VarietyKey.of(r.strain(), Phenotype.of(g.genome()), GardenColors.get());
 			MutableComponent head = Component.translatable("screen.ak_garden.almanac.dated", FlowerText.describe(key), r.day());
 			NamedVarieties.Named named = NamedVarieties.nameFor(key);
 			if (named != null) head.append(" ").append(named.name());
@@ -468,7 +468,7 @@ public class AlmanacScreen extends Screen {
 				for (Depth depth : Depth.values()) {
 					int cx = x + 10 + LABEL_W + depth.ordinal() * (CELL_W + 4);
 					List<String> found = found(line.strain(), line.colorName(), depth);
-					int fill = found.isEmpty() ? 0xFFCFC4AE : 0xFF000000 | ColorMap.DEFAULT.rgb(line.colorName(), depth);
+					int fill = found.isEmpty() ? 0xFFCFC4AE : 0xFF000000 | GardenColors.get().rgb(line.colorName(), depth);
 					g.fill(cx - 1, ly - 1, cx + CELL_W + 1, ly + CELL_H + 1, EDGE);
 					g.fill(cx, ly, cx + CELL_W, ly + CELL_H, fill);
 					if (!found.isEmpty()) g.text(font, Integer.toString(found.size()), cx + 2, ly + 1, 0xFF202020, false);
@@ -504,7 +504,7 @@ public class AlmanacScreen extends Screen {
 
 	private List<Component> cellTooltip(Line line, Depth depth, List<String> found) {
 		List<Component> out = new ArrayList<>();
-		out.add(Component.translatable("flower.ak_garden.color." + line.colorName()).append(Component.translatable("flower.ak_garden.separator"))
+		out.add(FlowerText.color(line.colorName()).append(Component.translatable("flower.ak_garden.separator"))
 				.append(Component.translatable("flower.ak_garden.depth." + depth.id())));
 		if (found.isEmpty()) out.add(Component.translatable("screen.ak_garden.almanac.not_found").withStyle(ChatFormatting.GRAY));
 		int n = 0;

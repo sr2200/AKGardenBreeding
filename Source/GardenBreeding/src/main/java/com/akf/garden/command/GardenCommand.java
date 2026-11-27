@@ -14,7 +14,6 @@ import com.akf.garden.breeding.Randoms;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.config.ConfigManager;
 import com.akf.garden.config.ServerConfig;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.fitness.Environment;
@@ -24,6 +23,7 @@ import com.akf.garden.core.genome.GenomeNotation;
 import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
 import com.akf.garden.core.kinship.Lineage;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.env.EnvironmentReader;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.registry.ModDataComponents;
@@ -284,7 +284,7 @@ public final class GardenCommand {
 		BreedFlowerBlock block = (BreedFlowerBlock) player.level().getBlockState(pos).getBlock();
 		BreedFlowerBlockEntity flower = (BreedFlowerBlockEntity) player.level().getBlockEntity(pos);
 		GenomeData genome = flower.genome();
-		VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT);
+		VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), GardenColors.get());
 		String owner = flower.owner() == null ? "-" : nameOf(c.getSource(), flower.owner());
 		CommandSourceStack source = c.getSource();
 		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.genome",

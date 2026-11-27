@@ -1,7 +1,6 @@
 package com.akf.garden.breeding;
 
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.evolve.HiddenGenerations;
 import com.akf.garden.core.fitness.Environment;
@@ -15,6 +14,7 @@ import com.akf.garden.core.inherit.MutationRates;
 import com.akf.garden.core.kinship.Ancestors;
 import com.akf.garden.core.kinship.Kinship;
 import com.akf.garden.core.kinship.Lineage;
+import com.akf.garden.data.GardenColors;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -140,7 +140,7 @@ public record BreedingBedRun(String strain, List<Genome> population, int done, i
 		Goal g = goal == null ? Goal.ANY : goal;
 		ToIntFunction<Genome> fit = Pollination.fitnessScore(strain, environment, template.inbreeding(), g.strengthen());
 		if (g.isEmpty()) return fit;
-		return genome -> fit.applyAsInt(genome) * GoalDistance.closeness(g, genome, ColorMap.DEFAULT) / 100;
+		return genome -> fit.applyAsInt(genome) * GoalDistance.closeness(g, genome, GardenColors.get()) / 100;
 	}
 
 	/**

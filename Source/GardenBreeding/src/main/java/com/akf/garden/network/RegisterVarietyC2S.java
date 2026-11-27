@@ -3,9 +3,9 @@ package com.akf.garden.network;
 import com.akf.garden.AkGarden;
 import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.item.GenomeItem;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.state.RegistryState;
@@ -60,7 +60,7 @@ public record RegisterVarietyC2S(String name) implements CustomPacketPayload {
 		MinecraftServer server = player.level().getServer();
 		RegistryState registry = RegistryState.get(server);
 		if (registry.nameTaken(name)) return Result.NAME_TAKEN;
-		String variety = VarietyKey.of(item.block().strainId(), Phenotype.of(genome.genome()), ColorMap.DEFAULT).toString();
+		String variety = VarietyKey.of(item.block().strainId(), Phenotype.of(genome.genome()), GardenColors.get()).toString();
 		RegistryState.Entry entry = registry.register(name, player.getUUID(), player.getGameProfile().name(), System.currentTimeMillis(),
 				genome.visibleGeneration(), variety);
 		stack.set(ModDataComponents.GENOME, genome.withRegistered(entry.id()));

@@ -3,8 +3,11 @@
   "textures": {
     "particle": "ak_garden:block/rose_petals_double",
     "stem": "ak_garden:block/rose_stem",
+    "gloss": "ak_garden:block/rose_stem_gloss",
     "petals": "ak_garden:block/rose_petals_double",
-    "edge": "ak_garden:block/rose_picotee_double"
+    "edge": "ak_garden:block/rose_picotee_double",
+    "top": "ak_garden:block/rose_top_double",
+    "top_edge": "ak_garden:block/rose_top_picotee_double"
   },
   "elements": [
     {
@@ -123,6 +126,186 @@
             16,
             16
           ],
+          "texture": "#gloss",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        8.02,
+        0,
+        0.8
+      ],
+      "to": [
+        8.02,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        7.98
+      ],
+      "to": [
+        15.2,
+        16,
+        7.98
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        7.98,
+        0,
+        0.8
+      ],
+      "to": [
+        7.98,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        8.04
+      ],
+      "to": [
+        15.2,
+        16,
+        8.04
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
           "texture": "#petals",
           "tintindex": 0
         },
@@ -140,12 +323,12 @@
     },
     {
       "from": [
-        8.02,
+        8.04,
         0,
         0.8
       ],
       "to": [
-        8.02,
+        8.04,
         16,
         15.2
       ],
@@ -187,12 +370,102 @@
       "from": [
         0.8,
         0,
-        8.04
+        7.96
       ],
       "to": [
         15.2,
         16,
-        8.04
+        7.96
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        7.96,
+        0,
+        0.8
+      ],
+      "to": [
+        7.96,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        8.06
+      ],
+      "to": [
+        15.2,
+        16,
+        8.06
       ],
       "rotation": {
         "origin": [
@@ -228,12 +501,12 @@
     },
     {
       "from": [
-        8.04,
+        8.06,
         0,
         0.8
       ],
       "to": [
-        8.04,
+        8.06,
         16,
         15.2
       ],
@@ -266,6 +539,160 @@
             16
           ],
           "texture": "#edge"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        7.94
+      ],
+      "to": [
+        15.2,
+        16,
+        7.94
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#edge"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#edge"
+        }
+      }
+    },
+    {
+      "from": [
+        7.94,
+        0,
+        0.8
+      ],
+      "to": [
+        7.94,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#edge"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#edge"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        13.5,
+        2.5
+      ],
+      "to": [
+        13.5,
+        13.5,
+        13.5
+      ],
+      "shade_direction_override": "up",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        13.52,
+        2.5
+      ],
+      "to": [
+        13.5,
+        13.52,
+        13.5
+      ],
+      "shade_direction_override": "up",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top_edge"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top_edge"
         }
       }
     }

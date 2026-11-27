@@ -1,6 +1,172 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "ak_garden:item/bronze_ribbon"
+    "type": "minecraft:select",
+    "property": "ak_garden:ribbon_emblem",
+    "cases": [
+      {
+        "when": "flower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_flower",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "double",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_double",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "picotee",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_picotee",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "large",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_large",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "small",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_small",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "sun",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_sun",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "snow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_snow",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "drop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_drop",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "moon",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_moon",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "leaf",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bronze_ribbon_leaf",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:ribbon_color"
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "ak_garden:item/bronze_ribbon"
+    }
   }
 }

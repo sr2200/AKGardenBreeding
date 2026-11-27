@@ -1,10 +1,11 @@
 package com.akf.garden.block;
 
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.SpecialTint;
+import com.akf.garden.core.fitness.FitnessClass;
 import com.akf.garden.core.fitness.FitnessEffect;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.item.GenomeItem;
 import com.akf.garden.registry.ModBlockEntities;
 import com.akf.garden.registry.ModDataComponents;
@@ -62,13 +63,16 @@ public class DisplayStandBlockEntity extends BlockEntity implements RenderDataBl
 			return;
 		}
 		Phenotype look = Phenotype.of(genome.genome());
-		int rgb = SpecialTint.apply(ColorMap.DEFAULT.rgb(look), look.special(), SpecialTint.shiftOf(worldPosition.asLong()));
+		int rgb = SpecialTint.apply(GardenColors.get().rgb(look), look.special(), SpecialTint.shiftOf(worldPosition.asLong()));
 		petalColor = genome.lastBloom() == null ? rgb : FitnessEffect.tint(rgb, genome.lastBloom().fitness());
 	}
 
 	@Override
 	public Object getRenderData() {
-		return petalColor;
+		// 葉のつやは、咲いた所の記録の適合度で決める（設計書 4.5.3）
+		GenomeData genome = genome();
+		boolean glossy = genome != null && genome.lastBloom() != null && FitnessClass.of(genome.lastBloom().fitness()) == FitnessClass.GOOD;
+		return new FlowerLook(petalColor, glossy);
 	}
 
 	/** 壊れた時：株を落とす。 */

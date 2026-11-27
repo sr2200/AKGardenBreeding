@@ -17,9 +17,14 @@ public final class FlowerText {
 	private FlowerText() {
 	}
 
+	/** 色の名前。データパック（color_map）で足した色に言語ファイルの名前が無ければ、名前をそのまま出す。 */
+	public static MutableComponent color(String color) {
+		return Component.translatableWithFallback("flower.ak_garden.color." + color, color);
+	}
+
 	/** 「橙・濃い・八重・大輪」のような1行。模様・特別は、ある時だけ足す。 */
 	public static MutableComponent describe(VarietyKey key) {
-		MutableComponent text = Component.translatable("flower.ak_garden.color." + key.color())
+		MutableComponent text = color(key.color())
 				.append(sep()).append(Component.translatable("flower.ak_garden.depth." + key.depth().id()))
 				.append(sep()).append(Component.translatable("flower.ak_garden.form." + key.form().id()))
 				.append(sep()).append(Component.translatable("flower.ak_garden.size." + key.size().id()));

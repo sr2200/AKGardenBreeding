@@ -9,6 +9,7 @@ import java.util.Map;
 /**
  * 色の対応表（設計書 4.2.1・データパック {@code color_map}）：色素（赤・黄・青）の組み合わせから色の名前を、
  * 色の名前と濃さから着色の色（0xRRGGBB）を引く。8色 × 3段 = 24色。変えられない値。
+ * 既定の表は {@link #DEFAULT}。データパックで書き換えた表は {@link #toBuilder()} から作る。
  */
 public final class ColorMap {
 	/** 表に無い時の色（灰色）。 */
@@ -59,6 +60,22 @@ public final class ColorMap {
 
 	public int rgb(Phenotype phenotype) {
 		return rgb(colorOf(phenotype), phenotype.depth());
+	}
+
+	/** 色の名前の着色の色（淡い・ふつう・濃いの3つ）。表に無い時は {@code null}。 */
+	public int[] rgbOf(String color) {
+		int[] values = rgb.get(color);
+		return values == null ? null : values.clone();
+	}
+
+	/** この表をもとにした組み立て用（データパックで一部を書き換える時）。 */
+	public Builder toBuilder() {
+		Builder b = new Builder();
+		for (int i = 0; i < names.length; i++) {
+			int[] v = rgb.get(names[i]);
+			b.color(i, names[i], v[0], v[1], v[2]);
+		}
+		return b;
 	}
 
 	/** 表にある色の名前（色素の順。重なりは1つにまとめる）。 */

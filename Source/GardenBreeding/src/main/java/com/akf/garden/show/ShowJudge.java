@@ -7,11 +7,11 @@ import com.akf.garden.block.FlowerStage;
 import com.akf.garden.breeding.FlowerFitness;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.goal.GoalDistance;
 import com.akf.garden.core.show.ShowScoring;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.data.ShowThemes;
 import net.minecraft.core.BlockPos;
@@ -47,7 +47,7 @@ public final class ShowJudge {
 	public static int theme(DisplayStandBlockEntity stand, ShowThemes.Theme theme) {
 		GenomeData genome = stand.genome();
 		if (genome == null || theme == null) return -1;
-		int closeness = GoalDistance.closeness(theme.goal(), genome.genome(), ColorMap.DEFAULT);
+		int closeness = GoalDistance.closeness(theme.goal(), genome.genome(), GardenColors.get());
 		int fitness = genome.lastBloom() == null ? 0 : genome.lastBloom().fitness();
 		boolean landOk = theme.biome() == null || genome.lastBloom() != null && theme.biome().equals(genome.lastBloom().biome());
 		return ShowScoring.theme(closeness, fitness, landOk);
@@ -77,7 +77,7 @@ public final class ShowJudge {
 			GenomeData genome = flower.genome();
 			if (genome == null) continue;
 			Phenotype look = Phenotype.of(genome.genome()).withSize(state.getValue(BreedFlowerBlock.SIZE).size());
-			VarietyKey key = VarietyKey.of(block.strainId(), look, ColorMap.DEFAULT);
+			VarietyKey key = VarietyKey.of(block.strainId(), look, GardenColors.get());
 			NamedVarieties.Named named = NamedVarieties.nameFor(key);
 			int fitness = FlowerFitness.of(level, p.immutable(), flower).value();
 			boolean land = genome.lastBloom() != null && genome.lastBloom().isLandVariety(GardenRules.LAND);
@@ -85,7 +85,7 @@ public final class ShowJudge {
 					named == null ? null : named.id().toString(), land));
 		}
 		if (blooms.isEmpty()) return -1;
-		return ShowScoring.garden(blooms, withered, ColorMap.DEFAULT);
+		return ShowScoring.garden(blooms, withered, GardenColors.get());
 	}
 
 	private static boolean closerToOther(BlockPos flower, BlockPos sign, List<BlockPos> others) {

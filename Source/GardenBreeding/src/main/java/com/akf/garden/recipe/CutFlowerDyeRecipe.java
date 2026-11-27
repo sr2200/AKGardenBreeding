@@ -1,8 +1,8 @@
 package com.akf.garden.recipe;
 
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.DyeMatch;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
 import com.mojang.serialization.MapCodec;
@@ -48,7 +48,7 @@ public class CutFlowerDyeRecipe extends CustomRecipe {
 			names[i] = dyes[i].getSerializedName();
 			colors[i] = dyes[i].getTextureDiffuseColor() & 0xFFFFFF;
 		}
-		return DyeMatch.dyeOf(key.color(), key.depth(), ColorMap.DEFAULT.rgb(key.color(), key.depth()), names, colors);
+		return DyeMatch.dyeOf(key.color(), key.depth(), GardenColors.get().rgb(key.color(), key.depth()), names, colors);
 	}
 
 	/** 作業台に切り花がちょうど1つだけある時、その見た目のキー。 */

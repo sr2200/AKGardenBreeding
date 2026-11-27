@@ -3,7 +3,9 @@
   "textures": {
     "particle": "ak_garden:block/rose_petals_single",
     "stem": "ak_garden:block/rose_stem",
-    "petals": "ak_garden:block/rose_petals_single"
+    "gloss": "ak_garden:block/rose_stem_gloss",
+    "petals": "ak_garden:block/rose_petals_single",
+    "top": "ak_garden:block/rose_top_single"
   },
   "elements": [
     {
@@ -122,8 +124,8 @@
             16,
             16
           ],
-          "texture": "#petals",
-          "tintindex": 0
+          "texture": "#gloss",
+          "tintindex": 1
         },
         "south": {
           "uv": [
@@ -132,8 +134,8 @@
             16,
             16
           ],
-          "texture": "#petals",
-          "tintindex": 0
+          "texture": "#gloss",
+          "tintindex": 1
         }
       }
     },
@@ -167,6 +169,186 @@
             16,
             16
           ],
+          "texture": "#gloss",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        7.98
+      ],
+      "to": [
+        15.2,
+        16,
+        7.98
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        7.98,
+        0,
+        0.8
+      ],
+      "to": [
+        7.98,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#gloss",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        8.04
+      ],
+      "to": [
+        15.2,
+        16,
+        8.04
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        8.04,
+        0,
+        0.8
+      ],
+      "to": [
+        8.04,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
           "texture": "#petals",
           "tintindex": 0
         },
@@ -178,6 +360,131 @@
             16
           ],
           "texture": "#petals",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        7.96
+      ],
+      "to": [
+        15.2,
+        16,
+        7.96
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        7.96,
+        0,
+        0.8
+      ],
+      "to": [
+        7.96,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#petals",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        12.5,
+        3
+      ],
+      "to": [
+        13,
+        12.5,
+        13
+      ],
+      "shade_direction_override": "up",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top",
           "tintindex": 0
         }
       }

@@ -21,17 +21,39 @@ import java.util.Optional;
 
 /**
  * データパックの読み込み（設計書 9章）。サーバーの起動時と {@code /reload} で読む。
- * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。{@code strain}（系統ごとの決まり）・{@code wild}（野生の花）・{@code variety}（名前付き品種）・{@code theme}（品評会のお題）。
+ * 置き場所は {@code data/<名前空間>/ak_garden/<種類>/}。{@code strain}（系統ごとの決まり）・{@code wild}（野生の花）・{@code variety}（名前付き品種）・{@code theme}（品評会のお題）・
+ * {@code color_map}（色の対応表）。
  */
 public final class GardenData {
 	private GardenData() {
 	}
 
 	public static void init() {
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("color_map"), new Colors());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("strain"), new Strain());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("wild"), new Wild());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("variety"), new Variety());
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(AkGarden.id("theme"), new Theme());
+	}
+
+	/** 色の対応表（{@code ak_garden/color_map}）。既定の表に、ファイルの名前の順に上書きする。 */
+	private static final class Colors extends SimpleJsonResourceReloadListener<GardenColors.Definition> {
+		Colors() {
+			super(GardenColors.Definition.CODEC, FileToIdConverter.json(AkGarden.MOD_ID + "/color_map"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, GardenColors.Definition> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			List<GardenColors.Definition> files = new ArrayList<>();
+			loaded.keySet().stream().sorted().forEach(id -> files.add(loaded.get(id)));
+			try {
+				GardenColors.replace(GardenColors.build(files));
+			} catch (RuntimeException e) {
+				AkGarden.LOGGER.warn("Colour table: {}; the default table is used", e.getMessage());
+				GardenColors.replace(null);
+			}
+			if (!files.isEmpty()) AkGarden.LOGGER.info("Loaded {} colour table files", files.size());
+		}
 	}
 
 	/** 系統ごとの決まり（{@code ak_garden/strain}）。ファイルの名前が系統の名前。知らない系統は飛ばす。 */
@@ -111,7 +133,8 @@ public final class GardenData {
 		@Override
 		protected void apply(Map<Identifier, ShowThemes.Definition> loaded, ResourceManager manager, ProfilerFiller profiler) {
 			List<ShowThemes.Theme> list = new ArrayList<>();
-			loaded.forEach((id, def) -> list.add(new ShowThemes.Theme(id, def.name(), def.goal(), def.biome().orElse(null), def.difficulty())));
+			loaded.forEach((id, def) -> list.add(new ShowThemes.Theme(id, def.name(), def.goal(), def.biome().orElse(null), def.difficulty(),
+					def.emblem().orElse(null))));
 			ShowThemes.replace(list);
 			AkGarden.LOGGER.info("Loaded {} show themes", list.size());
 		}

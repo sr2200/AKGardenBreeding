@@ -6,6 +6,7 @@ import com.akf.garden.block.BreedingBedBlockEntity;
 import com.akf.garden.block.DisplayStandBlockEntity;
 import com.akf.garden.block.ShowSignBlockEntity;
 import com.akf.garden.block.SeedShelfBlockEntity;
+import com.akf.garden.block.StuckFlowerBlockEntity;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,6 +33,12 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<ShowSignBlockEntity> SHOW_SIGN = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("show_sign"),
 			FabricBlockEntityTypeBuilder.create(ShowSignBlockEntity::new, ModBlocks.SHOW_SIGN).build());
+
+	/** 挿した切り花（全部の系統で1つの種類）。 */
+	public static final BlockEntityType<StuckFlowerBlockEntity> STUCK_FLOWER = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("stuck_flower"),
+			FabricBlockEntityTypeBuilder.create(StuckFlowerBlockEntity::new, ModBlocks.STUCK_TULIP, ModBlocks.STUCK_DAISY, ModBlocks.STUCK_BELL,
+					ModBlocks.STUCK_ROSE).build());
 
 	private ModBlockEntities() {
 	}

@@ -1,7 +1,6 @@
 package com.akf.garden.breeding;
 
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.evolve.HiddenGenerations;
@@ -17,6 +16,7 @@ import com.akf.garden.core.kinship.Ancestor;
 import com.akf.garden.core.kinship.Ancestors;
 import com.akf.garden.core.kinship.Kinship;
 import com.akf.garden.core.kinship.Lineage;
+import com.akf.garden.data.GardenColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,7 +112,7 @@ public final class Pollination {
 	/** 先祖の記録にする1株（株の番号・見た目のキー・変わり咲きか）。 */
 	public static Ancestor ancestorOf(String strain, GenomeData plant) {
 		Genome genome = plant.genome();
-		String variety = VarietyKey.of(strain, Phenotype.of(genome), ColorMap.DEFAULT).toString();
+		String variety = VarietyKey.of(strain, Phenotype.of(genome), GardenColors.get()).toString();
 		return new Ancestor(plant.plantId(), variety, Phenotype.isSport(genome));
 	}
 }

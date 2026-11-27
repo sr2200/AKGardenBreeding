@@ -7,9 +7,9 @@ import com.akf.garden.block.FlowerActions;
 import com.akf.garden.breeding.Pollination;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -110,7 +110,7 @@ public class PollinatorBrushItem extends Item {
 	}
 
 	private static Component describe(PollenData pollen) {
-		return FlowerText.describe(VarietyKey.of(pollen.strain(), Phenotype.of(pollen.father().genome()), ColorMap.DEFAULT));
+		return FlowerText.describe(VarietyKey.of(pollen.strain(), Phenotype.of(pollen.father().genome()), GardenColors.get()));
 	}
 
 	private static void tell(Player player, Component message) {

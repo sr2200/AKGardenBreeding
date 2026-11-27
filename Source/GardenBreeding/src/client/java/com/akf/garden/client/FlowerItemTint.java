@@ -1,10 +1,10 @@
 package com.akf.garden.client;
 
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.SpecialTint;
 import com.akf.garden.core.appearance.VarietyKey;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.registry.ModDataComponents;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.color.item.ItemTintSource;
@@ -25,10 +25,10 @@ public record FlowerItemTint() implements ItemTintSource {
 		GenomeData genome = stack.get(ModDataComponents.GENOME);
 		if (genome != null) {
 			Phenotype look = Phenotype.of(genome.genome());
-			return 0xFF000000 | SpecialTint.apply(ColorMap.DEFAULT.rgb(look), look.special(), SpecialTint.ITEM_SHIFT);
+			return 0xFF000000 | SpecialTint.apply(GardenColors.get().rgb(look), look.special(), SpecialTint.ITEM_SHIFT);
 		}
 		VarietyKey key = VarietyKey.parse(stack.get(ModDataComponents.VARIETY));
-		if (key != null) return 0xFF000000 | SpecialTint.apply(ColorMap.DEFAULT.rgb(key.color(), key.depth()), key.special(), SpecialTint.ITEM_SHIFT);
+		if (key != null) return 0xFF000000 | SpecialTint.apply(GardenColors.get().rgb(key.color(), key.depth()), key.special(), SpecialTint.ITEM_SHIFT);
 		return WHITE;
 	}
 

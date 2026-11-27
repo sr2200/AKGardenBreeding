@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ak_garden:item/effort_ribbon_theme",
+    "layer1": "ak_garden:item/ribbon_emblem_flower"
+  }
+}

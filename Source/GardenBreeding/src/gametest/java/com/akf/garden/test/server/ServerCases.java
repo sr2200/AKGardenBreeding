@@ -5,6 +5,7 @@ import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.BreedingBedBlockEntity;
 import com.akf.garden.block.SeedShelfBlockEntity;
+import com.akf.garden.block.StuckFlowerBlock;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerSize;
 import com.akf.garden.block.FlowerStage;
@@ -155,7 +156,58 @@ public final class ServerCases {
 					check(new ItemStack(com.akf.garden.registry.ModItems.TULIP_PLANT).has(net.minecraft.core.component.DataComponents.COMPOSTABLE), "plants");
 					check(new ItemStack(com.akf.garden.registry.ModItems.ROSE_SEEDS).has(net.minecraft.core.component.DataComponents.COMPOSTABLE), "seeds");
 					check(new ItemStack(com.akf.garden.registry.ModItems.CUT_FLOWER).has(net.minecraft.core.component.DataComponents.COMPOSTABLE), "cut flowers");
+				}),
+				new ServerCase("stuck-cut-flower-returns-same", ServerCases::stuckCutFlower),
+				new ServerCase("first-gold-trophy-once", ServerCases::firstGoldTrophy),
+				new ServerCase("theme-ribbon-emblems", helper -> {
+					for (ShowThemes.Theme t : ShowThemes.all()) {
+						check(com.akf.garden.core.show.ThemeEmblem.isKnown(t.ribbonEmblem()), t.id() + " emblem " + t.ribbonEmblem());
+					}
+				}),
+				new ServerCase("color-map-sync-roundtrip", helper -> {
+					com.akf.garden.core.appearance.ColorMap before = com.akf.garden.data.GardenColors.get();
+					com.akf.garden.network.ColorMapS2C.current().applyOnClient();
+					com.akf.garden.core.appearance.ColorMap after = com.akf.garden.data.GardenColors.get();
+					for (int i = 0; i < 8; i++) {
+						check(before.colorOf(i).equals(after.colorOf(i)), "name " + i);
+						check(java.util.Arrays.equals(before.rgbOf(before.colorOf(i)), after.rgbOf(after.colorOf(i))), "rgb " + i);
+					}
 				}));
+	}
+
+	/** 切り花を土・花壇の土に挿せて、石には挿せない。抜くと同じ付加情報のまま1つ戻る（設計書 5.1.5）。 */
+	private static void stuckCutFlower(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ItemStack cut = new ItemStack(ModItems.CUT_FLOWER);
+		cut.set(ModDataComponents.VARIETY, "rose/red/deep/double/large/picotee/glow");
+		cut.set(ModDataComponents.REGISTERED, 7);
+		BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 1));
+		level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+		check(ModBlocks.STUCK_ROSE.stick(level, ground.above(), cut), "could not stick on grass");
+		BlockState state = level.getBlockState(ground.above());
+		check(state.is(ModBlocks.STUCK_ROSE), "not a stuck rose: " + state);
+		check(state.getValue(StuckFlowerBlock.SIZE) == FlowerSize.LARGE && state.getValue(StuckFlowerBlock.DOUBLE)
+				&& state.getValue(StuckFlowerBlock.PICOTEE) && state.getValue(StuckFlowerBlock.GLOW), "look " + state);
+		List<ItemStack> drops = Block.getDrops(state, level, ground.above(), level.getBlockEntity(ground.above()));
+		check(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.get(0), cut) && drops.get(0).getCount() == 1, "drops " + drops);
+		check(!ModBlocks.STUCK_TULIP.stick(level, ground.above(), cut), "a rose was stuck as a tulip");
+
+		BlockPos soil = helper.absolutePos(new BlockPos(3, 1, 1));
+		level.setBlockAndUpdate(soil, ModBlocks.SANDY_FLOWERBED_SOIL.defaultBlockState());
+		check(ModBlocks.STUCK_ROSE.stick(level, soil.above(), cut), "could not stick on flowerbed soil");
+		BlockPos stone = helper.absolutePos(new BlockPos(5, 1, 1));
+		level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+		check(!ModBlocks.STUCK_ROSE.stick(level, stone.above(), cut), "stuck on stone");
+	}
+
+	/** トロフィーは部門ごとに1人1回だけ（設計書 7.5）。 */
+	private static void firstGoldTrophy(GameTestHelper helper) {
+		ShowState state = ShowState.get(helper.getLevel().getServer());
+		UUID player = UUID.randomUUID();
+		check(state.awardTrophy(player, "single"), "no first trophy");
+		check(!state.awardTrophy(player, "single"), "a second trophy for the same division");
+		check(state.awardTrophy(player, "theme"), "no trophy for another division");
+		for (String d : new String[] {"single", "garden", "theme"}) check(ModBlocks.trophyFor(d) != null, "no trophy block for " + d);
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {

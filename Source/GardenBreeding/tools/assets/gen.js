@@ -1,6 +1,6 @@
 // AK Garden Breeding: makes the textures, block models, blockstates and item models (design 5.4).
 //   node tools/assets/gen.js
-// Petals are drawn in gray and coloured by the tint (tintindex 0); stems and leaves are not tinted.
+// Petals are drawn in gray and coloured by the tint (tintindex 0); stems and leaves are not tinted, except the leaf gloss (tintindex 1).
 // The files go to src/main/resources/assets/ak_garden/. Run again after changing the pictures below.
 'use strict';
 const fs = require('fs');
@@ -89,7 +89,8 @@ function art(name, rows, palette) {
 
 /**
  * White edge (覆輪) of a picture's petals, drawn untinted over the tinted petals. Only the outer rim gets it:
- * "top" the upper edge and the upper sides (cups), "bottom" the lower edge (hanging bells), "tips" the ends of thin rays (daisies).
+ * "top" the upper edge and the upper sides (cups), "bottom" the lower edge (hanging bells), "tips" the ends of thin rays (daisies),
+ * "rim" the outer edge of a head seen from above.
  */
 function picotee(pixels, side) {
 	const opaque = (x, y) => y >= 0 && y < 16 && x >= 0 && x < 16 && pixels[y][x][3] > 0;
@@ -104,7 +105,8 @@ function picotee(pixels, side) {
 		const up = !opaque(x, y - 1), down = !opaque(x, y + 1), sides = !opaque(x - 1, y) || !opaque(x + 1, y);
 		const neighbours = [opaque(x, y - 1), opaque(x, y + 1), opaque(x - 1, y), opaque(x + 1, y)].filter(Boolean).length;
 		let edge;
-		if (side === 'bottom') edge = down;
+		if (side === 'rim') edge = (up || down || sides) && Math.hypot(x - 7.5, y - 7.5) >= 4.5;
+		else if (side === 'bottom') edge = down;
 		else if (side === 'tips') edge = neighbours <= 1 || (up && y < upper) || (sides && Math.abs(x - 7.5) >= 5);
 		else edge = up || (sides && y <= upper);
 		return edge ? white : CLEAR;
@@ -377,6 +379,118 @@ for (const [strain, single, dbl, side] of [['daisy', daisySingle, daisyDouble, '
 	writeTexture('block', `${strain}_picotee_double`, picotee(dbl, side));
 }
 
+// ---- the head seen from above (design 5.4): crossed planes look like thin lines from above, so blooms get a flat head too.
+// Drawn from a shape formula in the same seven grays (lit from the upper left). Bells hang down and have none.
+
+const SHADES = ['E', 'D', 'N', 'M', 'L', 'V', 'W'];
+
+/** A 16x16 picture from fn(r, t, dx, dy) around the middle: a brightness 0..1, or null for transparent. */
+function radial(fn) {
+	const pixels = [];
+	for (let y = 0; y < 16; y++) {
+		const row = [];
+		for (let x = 0; x < 16; x++) {
+			const dx = x - 7.5, dy = y - 7.5;
+			const v = fn(Math.hypot(dx, dy), Math.atan2(dy, dx), dx, dy);
+			if (v == null) row.push(CLEAR);
+			else row.push(hex(GRAY[SHADES[Math.max(0, Math.min(6, Math.round((v - 0.06 * (dx + dy) / 7) * 6)))]]));
+		}
+		pixels.push(row);
+	}
+	return pixels;
+}
+
+const TOP_HEADS = {
+	// Six petals around a deep cup, with the seams between the outer petals.
+	tulip_single: (r, t) => {
+		const R = 6.6 + 0.8 * Math.cos(6 * t);
+		if (r > R) return null;
+		let v = 0.15 + 0.85 * Math.pow(r / R, 0.7);
+		if (r > 1.5 && Math.abs(Math.sin(3 * t)) < 0.18) v -= 0.3;
+		return v;
+	},
+	// Ruffled, layered petals winding around the middle.
+	tulip_double: (r, t) => {
+		const R = 7.2 + 0.45 * Math.cos(8 * t);
+		if (r > R) return null;
+		return 0.3 + 0.55 * (r / R) + 0.18 * Math.cos(5 * t + r * 1.1);
+	},
+	// Twelve rays that narrow to their tips (the yellow eye is a separate untinted layer).
+	daisy_single: (r, t) => {
+		if (r > 7.4) return null;
+		if (r > 2.4 && Math.cos(12 * t) < -0.1 + 0.75 * Math.pow(r / 7.4, 2)) return null;
+		return 0.5 + 0.45 * (r / 7.4) + 0.12 * Math.sin(12 * t);
+	},
+	// Two rings of rays, the inner ring full.
+	daisy_double: (r, t) => {
+		if (r > 7.5) return null;
+		if (r > 4.6 && Math.cos(16 * t) < -0.35 + 0.9 * Math.pow(r / 7.5, 2)) return null;
+		return 0.45 + 0.45 * (r / 7.5) + 0.12 * Math.sin(16 * t + (r < 4.6 ? 1.5 : 0));
+	},
+	// Five rounded petals around a darker heart.
+	rose_single: (r, t) => {
+		const lobe = Math.abs(Math.cos(2.5 * t));
+		const R = 5.9 + 1.4 * lobe;
+		if (r > R) return null;
+		if (r < 1.6) return 0.05;
+		return 0.3 + 0.65 * (r / R) - (r > 2 && lobe < 0.2 ? 0.25 : 0);
+	},
+	// A full rose: petals wound in a spiral.
+	rose_double: (r, t) => {
+		const R = 7.0 + 0.45 * Math.cos(7 * t);
+		if (r > R) return null;
+		if (r < 1.2) return 0.1;
+		return 0.45 + 0.3 * (r / R) + 0.25 * Math.cos(2 * Math.PI * r / 2.4 + t);
+	},
+};
+for (const [name, fn] of Object.entries(TOP_HEADS)) {
+	const [strain, form] = name.split('_');
+	const pic = radial(fn);
+	writeTexture('block', `${strain}_top_${form}`, pic);
+	writeTexture('block', `${strain}_top_picotee_${form}`, picotee(pic, 'rim'));
+}
+// The daisy's yellow eye seen from above, lit from the upper left.
+writeTexture('block', 'daisy_top_center', (() => {
+	const pixels = [];
+	for (let y = 0; y < 16; y++) {
+		const row = [];
+		for (let x = 0; x < 16; x++) {
+			const dx = x - 7.5, dy = y - 7.5, r = Math.hypot(dx, dy);
+			if (r > 2.4) row.push(CLEAR);
+			else row.push(hex(CENTER[r > 2 ? 'b' : dx + dy < -1 ? 'y' : dx + dy < 1 ? 'Y' : 'o']));
+		}
+		pixels.push(row);
+	}
+	return pixels;
+})());
+
+/**
+ * Where the head sits (design 5.4): "row" is the picture row of the cross planes it lines up with, "width" its size in the
+ * model at full scale (one picture pixel of the crossed planes is about 1.27 model units wide).
+ */
+const HEADS = {
+	tulip: {single: {row: 3.5, width: 7.5}, double: {row: 2.5, width: 11}},
+	daisy: {single: {row: 4.5, width: 12}, double: {row: 4.5, width: 13}},
+	rose: {single: {row: 3.5, width: 10}, double: {row: 2.5, width: 11}},
+};
+
+// Leaf gloss (design 4.5.3・5.4): white dots over every other pixel of the leaves' middle green, on its own layer (tintindex 1). The tint is that green
+// (the dots vanish) unless the flower is well suited, when it is a pale shine. Must match LeafGloss.LEAF / GLOSS in the client.
+const GLOSS_UNDER = hex(GREEN.L);
+function glossOf(pixels) {
+	return pixels.map((row, y) => row.map((p, x) => ((x + y) % 2 === 0 && p[3] > 0 && p[0] === GLOSS_UNDER[0] && p[1] === GLOSS_UNDER[1]
+		&& p[2] === GLOSS_UNDER[2] ? [255, 255, 255, 255] : CLEAR)));
+}
+// A cut flower stuck in the ground (design 5.1.5): the strain's stem without its leaves, so it is not taken for a growing flower.
+const STEM_ONLY = [hex(GREEN.g), hex(GREEN.k)];
+function leafless(pixels) {
+	return pixels.map((row) => row.map((p) => (p[3] > 0 && STEM_ONLY.some((c) => c[0] === p[0] && c[1] === p[1] && c[2] === p[2]) ? p : CLEAR)));
+}
+for (const [strain, stem] of Object.entries({tulip: tulipStem, daisy: daisyStem, bell: bellStem, rose: roseStem})) {
+	writeTexture('block', `${strain}_stem_gloss`, glossOf(stem));
+	writeTexture('block', `${strain}_cut_stem`, leafless(stem));
+}
+
 // Item pictures are separate files on the item atlas: an item model may not mix the block and item atlases (26.x).
 const ITEM_PETALS = {tulip: tulipSingle, daisy: daisySingle, bell: bellSingle, rose: roseSingle};
 for (const [strain, pic] of Object.entries(ITEM_PETALS)) writeTexture('item', `${strain}_plant_petals`, pic);
@@ -523,18 +637,67 @@ writeTexture('item', 'graft_shears', art('graft_shears', {
 	12: '.....cccC.......',
 }, {s: 'c8c8c8', S: '8f8f8f', c: 'c46a3a', C: '9c4f28'}));
 
+// Seed pouch (design 5.2・5.4): a leather pouch tied with a green cord, flat when empty and bulging when full (bundle/fullness).
+// While a seed is picked in the inventory it opens like the bundle: the back, the picked seed, then the front.
+const POUCH = {l: '7a4f2a', L: 'a06a3a', H: 'c08452', g: '4a8f33', G: '6bbf4a', k: '3a2412', d: '5e3a1e', s: 'd8c49a', b: '8a6a3a', B: 'b08a50'};
 writeTexture('item', 'seed_pouch', art('seed_pouch', {
+	3: '......gGg.......',
+	4: '.......g........',
+	5: '......lLl.......',
+	6: '.....lLLLl......',
+	7: '.....lLHLl......',
+	8: '....lLHLLLl.....',
+	9: '....lLLLLLl.....',
+	10: '....lLLLLLl.....',
+	11: '....llLLLll.....',
+	12: '.....lllll......',
+}, POUCH));
+writeTexture('item', 'seed_pouch_some', art('seed_pouch_some', {
 	2: '......gGg.......',
 	3: '.......g........',
 	4: '......lLl.......',
 	5: '.....lLLLl......',
-	6: '....lLLLLLl.....',
-	7: '...lLLLLLLLl....',
-	8: '...lLLLLLLLl....',
-	9: '...lLLLLLLLl....',
+	6: '....lLHLLLl.....',
+	7: '...lLHLLLLLl....',
+	8: '...lLLLLsLLl....',
+	9: '...lLLLsLLLl....',
 	10: '...llLLLLLll....',
 	11: '....lllllll.....',
-}, {l: '7a4f2a', L: 'a06a3a', g: '4a8f33', G: '6bbf4a'}));
+}, POUCH));
+writeTexture('item', 'seed_pouch_full', art('seed_pouch_full', {
+	1: '......bBb.......',
+	2: '.....BgGgb......',
+	3: '.......g........',
+	4: '.....lLLLl......',
+	5: '....lLLLLLl.....',
+	6: '...lLHLLLLLl....',
+	7: '..lLHLLLLLLLl...',
+	8: '..lLHLLLLsLLl...',
+	9: '..lLLLLLsLLLl...',
+	10: '..lLLLLLLLLLl...',
+	11: '..llLLLLLLLll...',
+	12: '...lllllllll....',
+}, POUCH));
+writeTexture('item', 'seed_pouch_open_back', art('seed_pouch_open_back', {
+	3: '....dlllllld....',
+	4: '...lkkkkkkkkl...',
+	5: '...lkkkkkkkkl...',
+	6: '...lkkkkkkkkl...',
+	7: '...lLLLLLLLLl...',
+	8: '...lLLLLLLLLl...',
+	9: '...lLLLLLLLLl...',
+	10: '...lLLLLLLLLl...',
+	11: '...llLLLLLLll...',
+	12: '....llllllll....',
+}, POUCH));
+writeTexture('item', 'seed_pouch_open_front', art('seed_pouch_open_front', {
+	7: '..gddddddddddg..',
+	8: '...lLHLLLLLLl...',
+	9: '...lLHLLLsLLl...',
+	10: '...lLLLLsLLLl...',
+	11: '...llLLLLLLll...',
+	12: '....llllllll....',
+}, POUCH));
 
 writeTexture('item', 'mulch', art('mulch', {
 	9: '......aBa.......',
@@ -639,28 +802,74 @@ writeTexture('block', 'seed_shelf_top', noise('seed_shelf_top', 47, (x, y, r) =>
 
 const SIZES = {small: 0.7, medium: 0.85, large: 1.0};
 
-/** Two crossed planes (like minecraft:block/cross), scaled from the bottom middle; offset avoids z-fighting between layers. */
-function cross(texture, scale, offset, tinted, lift = 0) {
-	const half = 7.2 * scale;
-	const h = 16 * scale + lift;
-	const face = tinted ? {uv: [0, 0, 16, 16], texture, tintindex: 0} : {uv: [0, 0, 16, 16], texture};
-	const rotation = {origin: [8, 8, 8], axis: 'y', angle: 45, rescale: true};
-	const r = (v) => Math.round(v * 1000) / 1000;
-	return [
-		{from: [r(8 - half), lift, r(8 + offset)], to: [r(8 + half), r(h), r(8 + offset)], rotation, shade_direction_override: 'up', faces: {north: face, south: face}},
-		{from: [r(8 + offset), lift, r(8 - half)], to: [r(8 + offset), r(h), r(8 + half)], rotation, shade_direction_override: 'up', faces: {west: face, east: face}},
-	];
+const round3 = (v) => Math.round(v * 1000) / 1000;
+
+/** A face; "tint" is false (not tinted), true (tintindex 0) or the tint index. */
+function face(texture, tint) {
+	if (tint === false || tint == null) return {uv: [0, 0, 16, 16], texture};
+	return {uv: [0, 0, 16, 16], texture, tintindex: tint === true ? 0 : tint};
 }
 
-/** A model of crossed planes, one pair per layer. "lift" raises every layer (the flower shown on a display stand). */
+/**
+ * Two crossed planes (like minecraft:block/cross), scaled from the bottom middle; offset avoids z-fighting between layers.
+ * An upper layer (offset > 0) is put on both sides of the planes, so it is in front of the lower layers from every side.
+ */
+function cross(texture, scale, offset, tint, lift = 0) {
+	const half = 7.2 * scale;
+	const h = 16 * scale + lift;
+	const f = face(texture, tint);
+	const rotation = {origin: [8, 8, 8], axis: 'y', angle: 45, rescale: true};
+	const r = round3;
+	const elements = [];
+	for (const o of offset === 0 ? [0] : [offset, -offset]) {
+		elements.push(
+			{from: [r(8 - half), lift, r(8 + o)], to: [r(8 + half), r(h), r(8 + o)], rotation, shade_direction_override: 'up', faces: {north: f, south: f}},
+			{from: [r(8 + o), lift, r(8 - half)], to: [r(8 + o), r(h), r(8 + half)], rotation, shade_direction_override: 'up', faces: {west: f, east: f}});
+	}
+	return elements;
+}
+
+/** The flat head seen from above (HEADS): a level square at the height of picture row head.row, seen from above and below. */
+function topHead(texture, scale, head, tint, lift, offset) {
+	const w = head.width * scale / 2;
+	const y = round3(lift + scale * (16 - head.row) + offset);
+	const f = face(texture, tint);
+	return {from: [round3(8 - w), y, round3(8 - w)], to: [round3(8 + w), y, round3(8 + w)], shade_direction_override: 'up', faces: {up: f, down: f}};
+}
+
+/**
+ * A model of layers: crossed planes, or a flat head when the layer has a head (the 5th item). "lift" raises every layer (the flower
+ * shown on a display stand). Layer: [texture key, texture, scale, tint, head].
+ */
 function blockModel(name, particle, layers, lift = 0) {
 	const textures = {particle};
 	const elements = [];
-	layers.forEach(([key, texture, scale, tinted], i) => {
+	let heads = 0;
+	layers.forEach(([key, texture, scale, tint, head], i) => {
 		textures[key] = texture;
-		elements.push(...cross('#' + key, scale, i * 0.02, tinted, lift));
+		if (head) elements.push(topHead('#' + key, scale, head, tint, lift, 0.02 * heads++));
+		else elements.push(...cross('#' + key, scale, i * 0.02, tint, lift));
 	});
 	writeJson(`models/block/${name}.json`, {ambientocclusion: false, textures, elements});
+}
+
+/**
+ * The layers of an open bloom: stem (with its gloss layer unless it is a cut stem), petals, white edge, the daisy's eye, then the
+ * head seen from above with its own edge and eye.
+ */
+function bloomLayers(strain, form, pattern, scale, center, stem) {
+	const layers = [['stem', T(stem), scale, false]];
+	if (stem === `${strain}_stem`) layers.push(['gloss', T(`${strain}_stem_gloss`), scale, 1]);
+	layers.push(['petals', T(`${strain}_petals_${form}`), scale, true]);
+	if (pattern === 'picotee') layers.push(['edge', T(`${strain}_picotee_${form}`), scale, false]);
+	if (center) layers.push(['center', T(center), scale, false]);
+	const head = HEADS[strain] && HEADS[strain][form];
+	if (head) {
+		layers.push(['top', T(`${strain}_top_${form}`), scale, true, head]);
+		if (pattern === 'picotee') layers.push(['top_edge', T(`${strain}_top_picotee_${form}`), scale, false, head]);
+		if (center) layers.push(['top_center', T('daisy_top_center'), scale, false, head]);
+	}
+	return layers;
 }
 
 const T = (n) => `${NS}:block/${n}`;
@@ -675,15 +884,20 @@ blockModel('tulip_withered', T('tulip_withered'), [['withered', T('tulip_withere
  */
 function flowerModels(strain, center) {
 	const variants = {};
+	const stuckVariants = {};
 	for (const [size, scale] of Object.entries(SIZES)) {
-		blockModel(`${strain}_bud_${size}`, T(`${strain}_stem`), [['stem', T(`${strain}_stem`), scale, false], ['bud', T(`${strain}_bud`), scale, true]]);
-		blockModel(`${strain}_seed_${size}`, T(`${strain}_stem`), [['stem', T(`${strain}_stem`), scale, false], ['pod', T('tulip_seed_pod'), scale, false]]);
+		const stem = [['stem', T(`${strain}_stem`), scale, false], ['gloss', T(`${strain}_stem_gloss`), scale, 1]];
+		blockModel(`${strain}_bud_${size}`, T(`${strain}_stem`), [...stem, ['bud', T(`${strain}_bud`), scale, true]]);
+		blockModel(`${strain}_seed_${size}`, T(`${strain}_stem`), [...stem, ['pod', T('tulip_seed_pod'), scale, false]]);
 		for (const form of ['single', 'double']) {
 			for (const pattern of ['plain', 'picotee']) {
-				const layers = [['stem', T(`${strain}_stem`), scale, false], ['petals', T(`${strain}_petals_${form}`), scale, true]];
-				if (pattern === 'picotee') layers.push(['edge', T(`${strain}_picotee_${form}`), scale, false]);
-				if (center) layers.push(['center', T(center), scale, false]);
-				blockModel(`${strain}_bloom_${size}_${form}_${pattern}`, T(`${strain}_petals_${form}`), layers);
+				blockModel(`${strain}_bloom_${size}_${form}_${pattern}`, T(`${strain}_petals_${form}`),
+					bloomLayers(strain, form, pattern, scale, center, `${strain}_stem`));
+				// The same bloom on a leafless stem, stuck in the ground (design 5.1.5).
+				blockModel(`stuck_${strain}_${size}_${form}_${pattern}`, T(`${strain}_petals_${form}`),
+					bloomLayers(strain, form, pattern, scale, center, `${strain}_cut_stem`));
+				stuckVariants[`double=${form === 'double'},picotee=${pattern === 'picotee'},size=${size}`] =
+					{model: `${NS}:block/stuck_${strain}_${size}_${form}_${pattern}`};
 			}
 		}
 		for (const dbl of [false, true]) {
@@ -699,13 +913,13 @@ function flowerModels(strain, center) {
 		}
 	}
 	writeJson(`blockstates/${strain}.json`, {variants});
+	// "glow" only sets the light level, so it is left out of the keys.
+	writeJson(`blockstates/stuck_${strain}.json`, {variants: stuckVariants});
 	// The same bloom (medium) lifted onto a display stand (design 7.5).
 	for (const form of ['single', 'double']) {
 		for (const pattern of ['plain', 'picotee']) {
-			const layers = [['stem', T(`${strain}_stem`), SIZES.medium, false], ['petals', T(`${strain}_petals_${form}`), SIZES.medium, true]];
-			if (pattern === 'picotee') layers.push(['edge', T(`${strain}_picotee_${form}`), SIZES.medium, false]);
-			if (center) layers.push(['center', T(center), SIZES.medium, false]);
-			blockModel(`stand_${strain}_${form}_${pattern}`, T(`${strain}_petals_${form}`), layers, STAND_TOP);
+			blockModel(`stand_${strain}_${form}_${pattern}`, T(`${strain}_petals_${form}`),
+				bloomLayers(strain, form, pattern, SIZES.medium, center, `${strain}_stem`), STAND_TOP);
 		}
 	}
 }
@@ -820,26 +1034,133 @@ for (const [facing, y] of Object.entries(FACING_Y)) signVariants[`facing=${facin
 writeJson('blockstates/show_sign.json', {variants: signVariants});
 writeJson('items/show_sign.json', {model: {type: 'minecraft:model', model: `${NS}:block/show_sign`}});
 
-// Ribbons (design 7.5): a rosette with two tails, in the colour of the prize.
-const ribbonRows = {
-	1: '.....cCCCc......',
-	2: '....cCwwwCc.....',
-	3: '...cCwCCCwCc....',
-	4: '...CwCcccCwC....',
-	5: '...CwCcccCwC....',
-	6: '...cCwCCCwCc....',
-	7: '....cCwwwCc.....',
-	8: '.....cCCCc......',
-	9: '.....tT.Tt......',
-	10: '....tT...Tt.....',
-	11: '....tT...Tt.....',
-	12: '...tT.....Tt....',
-	13: '...tT.....Tt....',
-	14: '..tt.......tt...',
+// Ribbons (design 5.4・7.5): a pleated rosette with two notched tails, in the colours of the prize. The theme section's ribbon has a
+// white disc in the middle with the theme's emblem on its own layer, tinted with the theme's colour (ak_garden:ribbon_color).
+const RIBBON_CX = 7, RIBBON_CY = 6, DISC = 3.3, RING = 5.8;
+function rosette(colors, disc) {
+	const hexOf = (c) => hex(c);
+	const pixels = [];
+	for (let y = 0; y < 16; y++) {
+		const row = [];
+		for (let x = 0; x < 16; x++) {
+			const dx = x - RIBBON_CX, dy = y - RIBBON_CY, r = Math.hypot(dx, dy);
+			if (r <= DISC) {
+				if (disc === 'white') row.push(hexOf(r > 2.6 ? 'e2dccb' : dx + dy < -1 ? 'ffffff' : 'f6f1e4'));
+				else row.push(hexOf(dx + dy < -2 && r < 2.6 ? 'ffffff' : r > 2.6 ? colors.c : colors.C));
+			} else if (r <= RING) {
+				const pleat = Math.floor((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI) * 16) % 2;
+				row.push(hexOf(r > 5.0 ? colors.c : pleat ? colors.C : colors.m));
+			} else {
+				row.push(CLEAR);
+			}
+		}
+		pixels.push(row);
+	}
+	// Tails hang from under the rosette, outward; the outer pixel is longer (the notch).
+	for (let y = 10; y < 16; y++) {
+		const step = Math.round((y - 10) * 0.45);
+		const left = 5 - step, right = 8 + step;
+		const put = (x, c) => { if (pixels[y][x][3] === 0) pixels[y][x] = hex(c); };
+		if (y < 15) { put(left + 1, colors.T); put(right, colors.T); }
+		put(left, colors.t); put(right + 1, colors.t);
+	}
+	return pixels;
+}
+const RIBBON_COLORS = {
+	gold: {c: 'b07c00', m: 'e0aa10', C: 'f8d44a', t: 'a02424', T: 'd84444'},
+	silver: {c: '7a7a8c', m: 'b4b4c6', C: 'dcdcea', t: '24489c', T: '4472d4'},
+	bronze: {c: '7a4018', m: 'a8622c', C: 'cc8448', t: '24703a', T: '44a056'},
+	effort: {c: '3e6c98', m: '6c9cc8', C: '96c2e8', t: '6c4e9c', T: '9c7ccc'},
 };
-for (const [name, c, C, t, T2] of [['gold', 'c08a00', 'f5c518', 'b02828', 'e04848'], ['silver', '8a8a9a', 'd0d0e0', '2850b0', '4878e0'],
-	['bronze', '8a4a20', 'c47a3a', '2a7a3a', '48a858'], ['effort', '4a7aa8', '8ab8e0', '7a5aa8', 'a888d8']]) {
-	writeTexture('item', `${name}_ribbon`, art(`${name}_ribbon`, ribbonRows, {c, C, w: 'ffffff', t, T: T2}));
+for (const [name, colors] of Object.entries(RIBBON_COLORS)) {
+	writeTexture('item', `${name}_ribbon`, rosette(colors, 'prize'));
+	writeTexture('item', `${name}_ribbon_theme`, rosette(colors, 'white'));
+}
+// The theme emblems (design 7.5、core/show/ThemeEmblem): 5x5 marks in the middle of the disc, drawn white and tinted.
+// Must match ThemeEmblem's ids.
+const EMBLEMS = {
+	flower: ['..X..', '.XXX.', 'XX.XX', '.XXX.', '..X..'],
+	double: ['.XXX.', 'XX.XX', 'X.X.X', 'XX.XX', '.XXX.'],
+	picotee: ['.XXX.', 'X...X', 'X...X', 'X...X', '.XXX.'],
+	large: ['.XXX.', 'XXXXX', 'XXXXX', 'XXXXX', '.XXX.'],
+	small: ['.....', '..X..', '.XXX.', '..X..', '.....'],
+	sun: ['X.X.X', '.XXX.', 'XXXXX', '.XXX.', 'X.X.X'],
+	snow: ['X.X.X', '.X.X.', 'XX.XX', '.X.X.', 'X.X.X'],
+	drop: ['..X..', '.XXX.', '.XXX.', 'XXXXX', '.XXX.'],
+	moon: ['.XXX.', 'XX...', 'XX...', 'XX...', '.XXX.'],
+	leaf: ['...XX', '..XXX', '.XXX.', 'XXX..', 'X....'],
+};
+for (const [name, rows] of Object.entries(EMBLEMS)) {
+	const lines = {};
+	rows.forEach((row, i) => (lines[RIBBON_CY - 2 + i] = '.'.repeat(RIBBON_CX - 2) + row + '.'.repeat(16 - RIBBON_CX - 3)));
+	writeTexture('item', `ribbon_emblem_${name}`, art(`ribbon_emblem_${name}`, lines, {X: 'ffffff'}));
+}
+
+// Trophies (design 5.4・7.5): a dark wooden base with a gold plaque, and a gold cup. One a division: the single plant's cup holds one
+// flower, the garden's wide bowl three, and the theme's cup has a gold star.
+writeTexture('block', 'trophy_plaque', noise('trophy_plaque', 53, (x, y, r) => {
+	if (y < 6 || y > 9 || x < 4 || x > 11) return r < 0.5 ? '3e2a17' : '4a3220';
+	if (y === 6 || y === 9 || x === 4 || x === 11) return 'd9a521';
+	return (x === 6 || x === 9) && (y === 7 || y === 8) ? 'f5d24a' : '2a1d10';
+}));
+writeTexture('block', 'trophy_star', art('trophy_star', {
+	3: '.......y........',
+	4: '.......y........',
+	5: '......yYy.......',
+	6: '..yyyyYYYyyyy...',
+	7: '....yYYwYYy.....',
+	8: '.....yYYYy......',
+	9: '.....yYyYy......',
+	10: '....yYy.yYy.....',
+	11: '....yy...yy.....',
+}, {y: 'c8901a', Y: 'f5c518', w: 'fff6c0'}));
+const GOLD = 'minecraft:block/gold_block';
+const WOOD = 'minecraft:block/dark_oak_planks';
+function cuboid(from, to, textures) {
+	const faces = {};
+	for (const d of ['down', 'up', 'north', 'south', 'west', 'east']) faces[d] = {texture: textures[d] || textures.all};
+	return {from, to, faces};
+}
+/** A small vanilla flower (crossed planes) standing at x, z from height y. */
+function smallFlower(texture, x, z, y, size) {
+	const half = size / 2;
+	const rotation = {origin: [x, y, z], axis: 'y', angle: 45, rescale: false};
+	const f = {uv: [0, 0, 16, 16], texture};
+	return [
+		{from: [x - half, y, z], to: [x + half, y + size, z], rotation, shade_direction_override: 'up', faces: {north: f, south: f}},
+		{from: [x, y, z - half], to: [x, y + size, z + half], rotation, shade_direction_override: 'up', faces: {west: f, east: f}},
+	];
+}
+const trophyBase = [
+	cuboid([3, 0, 3], [13, 2, 13], {all: '#wood'}),
+	{...cuboid([4, 2, 4], [12, 6, 12], {all: '#wood'}), faces: {
+		down: {texture: '#wood'}, up: {texture: '#wood'}, west: {texture: '#wood'}, east: {texture: '#wood'}, south: {texture: '#wood'},
+		north: {uv: [4, 6, 12, 10], texture: '#plaque'}}},
+	cuboid([7, 6, 7], [9, 8, 9], {all: '#gold'}),
+];
+const cup = [
+	cuboid([5.5, 8, 5.5], [10.5, 9, 10.5], {all: '#gold'}),
+	cuboid([5, 9, 5], [11, 13, 11], {all: '#gold'}),
+	cuboid([4, 10, 7.5], [5, 12, 8.5], {all: '#gold'}),
+	cuboid([11, 10, 7.5], [12, 12, 8.5], {all: '#gold'}),
+];
+const TROPHIES = {
+	single: [...trophyBase, ...cup, ...smallFlower('#poppy', 8, 8, 12.5, 6)],
+	garden: [...trophyBase, cuboid([6, 8, 6], [10, 9, 10], {all: '#gold'}), cuboid([3.5, 9, 3.5], [12.5, 11, 12.5], {all: '#gold'}),
+		...smallFlower('#poppy', 6.5, 7, 10.5, 5.5), ...smallFlower('#dandelion', 9.5, 7.5, 10.5, 5), ...smallFlower('#cornflower', 8, 10, 10.5, 5)],
+	theme: [...trophyBase, ...cup, ...smallFlower('#star', 8, 8, 12.5, 6)],
+};
+for (const [division, elements] of Object.entries(TROPHIES)) {
+	writeJson(`models/block/${division}_trophy.json`, {
+		parent: 'minecraft:block/block',
+		textures: {wood: WOOD, gold: GOLD, plaque: T('trophy_plaque'), poppy: 'minecraft:block/poppy', dandelion: 'minecraft:block/dandelion',
+			cornflower: 'minecraft:block/cornflower', star: T('trophy_star'), particle: GOLD},
+		elements,
+	});
+	const variants = {};
+	for (const [facing, y] of Object.entries(FACING_Y)) variants[`facing=${facing}`] = y === 0 ? {model: `${NS}:block/${division}_trophy`} : {model: `${NS}:block/${division}_trophy`, y};
+	writeJson(`blockstates/${division}_trophy.json`, {variants});
+	writeJson(`items/${division}_trophy.json`, {model: {type: 'minecraft:model', model: `${NS}:block/${division}_trophy`}});
 }
 
 // ---- item models
@@ -864,7 +1185,24 @@ for (const strain of ['daisy', 'bell', 'rose']) {
 	itemModel(`${strain}_seeds`, [`${NS}:item/${strain}_seeds`], false);
 }
 itemModel('sport_fertilizer', [`${NS}:item/sport_fertilizer`], false);
-for (const name of ['gold', 'silver', 'bronze', 'effort']) itemModel(`${name}_ribbon`, [`${NS}:item/${name}_ribbon`], false);
+// Ribbons: the theme section's ribbon picks its emblem by "ak_garden:ribbon_emblem" (ak_garden:ribbon's emblem); the emblem layer
+// (tintindex 1) is tinted with the theme's colour. Other ribbons have no emblem and fall back to the plain rosette.
+for (const name of Object.keys(RIBBON_COLORS)) {
+	writeJson(`models/item/${name}_ribbon.json`, {parent: 'minecraft:item/generated', textures: {layer0: `${NS}:item/${name}_ribbon`}});
+	const cases = [];
+	for (const emblem of Object.keys(EMBLEMS)) {
+		writeJson(`models/item/${name}_ribbon_${emblem}.json`, {parent: 'minecraft:item/generated',
+			textures: {layer0: `${NS}:item/${name}_ribbon_theme`, layer1: `${NS}:item/ribbon_emblem_${emblem}`}});
+		cases.push({when: emblem, model: {type: 'minecraft:model', model: `${NS}:item/${name}_ribbon_${emblem}`,
+			tints: [{type: 'minecraft:constant', value: -1}, {type: `${NS}:ribbon_color`}]}});
+	}
+	writeJson(`items/${name}_ribbon.json`, {model: {
+		type: 'minecraft:select',
+		property: `${NS}:ribbon_emblem`,
+		cases,
+		fallback: {type: 'minecraft:model', model: `${NS}:item/${name}_ribbon`},
+	}});
+}
 // Cut flower: one item, a picture per strain chosen by "ak_garden:strain" (the strain of its variety key). Tulip when unknown.
 const cutModels = {};
 for (const strain of Object.keys(CUT)) {
@@ -894,7 +1232,36 @@ writeJson('items/pollinator_brush.json', {model: {
 	on_true: {type: 'minecraft:model', model: `${NS}:item/pollinator_brush_pollen`},
 	on_false: {type: 'minecraft:model', model: `${NS}:item/pollinator_brush`},
 }});
-itemModel('seed_pouch', [`${NS}:item/seed_pouch`], false);
+// Seed pouch: three pictures by how full it is; while a seed is picked in the inventory, open like the bundle with that seed showing.
+for (const name of ['seed_pouch', 'seed_pouch_some', 'seed_pouch_full']) {
+	writeJson(`models/item/${name}.json`, {parent: 'minecraft:item/generated', textures: {layer0: `${NS}:item/${name}`}});
+}
+writeJson('models/item/seed_pouch_open_back.json', {parent: 'minecraft:item/template_bundle_open_back', textures: {layer0: `${NS}:item/seed_pouch_open_back`}});
+writeJson('models/item/seed_pouch_open_front.json', {parent: 'minecraft:item/template_bundle_open_front', textures: {layer0: `${NS}:item/seed_pouch_open_front`}});
+const pouchByFullness = {
+	type: 'minecraft:range_dispatch',
+	property: 'minecraft:bundle/fullness',
+	entries: [
+		{threshold: 0.01, model: {type: 'minecraft:model', model: `${NS}:item/seed_pouch_some`}},
+		{threshold: 0.75, model: {type: 'minecraft:model', model: `${NS}:item/seed_pouch_full`}},
+	],
+	fallback: {type: 'minecraft:model', model: `${NS}:item/seed_pouch`},
+};
+writeJson('items/seed_pouch.json', {model: {
+	type: 'minecraft:select',
+	property: 'minecraft:display_context',
+	cases: [{when: 'gui', model: {
+		type: 'minecraft:condition',
+		property: 'minecraft:bundle/has_selected_item',
+		on_true: {type: 'minecraft:composite', models: [
+			{type: 'minecraft:model', model: `${NS}:item/seed_pouch_open_back`},
+			{type: 'minecraft:bundle/selected_item'},
+			{type: 'minecraft:model', model: `${NS}:item/seed_pouch_open_front`},
+		]},
+		on_false: pouchByFullness,
+	}}],
+	fallback: pouchByFullness,
+}});
 itemModel('mulch', [`${NS}:item/mulch`], false);
 itemModel('goal_tag', [`${NS}:item/goal_tag`], false);
 itemModel('almanac', [`${NS}:item/almanac`], false);

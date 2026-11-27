@@ -2,12 +2,12 @@ package com.akf.garden.block;
 
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.PollenData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.core.appearance.SpecialTint;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessClass;
 import com.akf.garden.core.fitness.FitnessEffect;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.registry.ModBlockEntities;
 import net.fabricmc.fabric.api.blockgetter.v2.RenderDataBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）、受粉した時の父（{@code pollen}）、
  * 種を付けた回数（{@code seed_rounds}）、最後に出した適合度（{@code fitness}）を持つ。
- * 遺伝子と適合度は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色。
+ * 遺伝子と適合度は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色と葉のつや（{@link FlowerLook}）。
  */
 public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlockEntity {
 	private GenomeData genome;
@@ -128,13 +128,14 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 			return;
 		}
 		Phenotype look = Phenotype.of(genome.genome());
-		int rgb = SpecialTint.apply(ColorMap.DEFAULT.rgb(look), look.special(), SpecialTint.shiftOf(worldPosition.asLong()));
+		int rgb = SpecialTint.apply(GardenColors.get().rgb(look), look.special(), SpecialTint.shiftOf(worldPosition.asLong()));
 		petalColor = fitness < 0 ? rgb : FitnessEffect.tint(rgb, fitness);
 	}
 
 	@Override
 	public Object getRenderData() {
-		return petalColor;
+		// よく合う花（適合度 80 以上）は葉につやが出る（設計書 4.5.3）
+		return new FlowerLook(petalColor, genome != null && fitness >= 0 && FitnessClass.of(fitness) == FitnessClass.GOOD);
 	}
 
 	@Override

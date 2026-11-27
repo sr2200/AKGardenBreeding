@@ -1,9 +1,9 @@
 package com.akf.garden.block;
 
 import com.akf.garden.component.GenomeData;
-import com.akf.garden.core.appearance.ColorMap;
 import com.akf.garden.core.goal.Goal;
 import com.akf.garden.core.goal.GoalDistance;
+import com.akf.garden.data.GardenColors;
 import com.akf.garden.item.GenomeItem;
 import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.menu.SeedShelfMenu;
@@ -120,7 +120,7 @@ public class SeedShelfBlockEntity extends BaseContainerBlockEntity implements Wo
 	/** その種の、札の目標への近さ（0〜100）。遺伝子が無ければ 0。 */
 	public static int closeness(Goal goal, ItemStack seed) {
 		GenomeData genome = seed.get(ModDataComponents.GENOME);
-		return genome == null ? 0 : GoalDistance.closeness(goal, genome.genome(), ColorMap.DEFAULT);
+		return genome == null ? 0 : GoalDistance.closeness(goal, genome.genome(), GardenColors.get());
 	}
 
 	/**

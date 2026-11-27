@@ -16,7 +16,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 品評会（SavedData {@code ak_garden:show}、設計書 7.4・10章）：今の回とお題、看板、申し込み、まだ渡していない結果、前の回の結果。
+ * 品評会（SavedData {@code ak_garden:show}、設計書 7.4・10章）：今の回とお題、看板、申し込み、まだ渡していない結果、前の回の結果、
+ * トロフィーを渡した部門。
  */
 public final class ShowState extends SavedData {
 	/**
@@ -68,7 +69,8 @@ public final class ShowState extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, GlobalPos.CODEC).optionalFieldOf("signs", Map.of()).forGetter(s -> s.signs),
 			Entry.CODEC.listOf().optionalFieldOf("entries", List.of()).forGetter(s -> s.entries),
 			Result.CODEC.listOf().optionalFieldOf("pending", List.of()).forGetter(s -> s.pending),
-			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Result.CODEC.listOf()).optionalFieldOf("last_results", Map.of()).forGetter(s -> s.lastResults)
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Result.CODEC.listOf()).optionalFieldOf("last_results", Map.of()).forGetter(s -> s.lastResults),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING.listOf()).optionalFieldOf("trophies", Map.of()).forGetter(s -> s.trophies)
 	).apply(i, ShowState::new));
 
 	public static final SavedDataType<ShowState> TYPE = new SavedDataType<>(AkGarden.id("show"), ShowState::new, CODEC, null);
@@ -81,12 +83,14 @@ public final class ShowState extends SavedData {
 	private final List<Entry> entries = new ArrayList<>();
 	private final List<Result> pending = new ArrayList<>();
 	private final Map<UUID, List<Result>> lastResults = new HashMap<>();
+	/** トロフィーを渡した部門（人ごと。設計書 7.5）。 */
+	private final Map<UUID, List<String>> trophies = new HashMap<>();
 
 	private ShowState() {
 	}
 
 	private ShowState(int show, String theme, String lastTheme, Map<UUID, GlobalPos> signs, List<Entry> entries, List<Result> pending,
-					  Map<UUID, List<Result>> lastResults) {
+					  Map<UUID, List<Result>> lastResults, Map<UUID, List<String>> trophies) {
 		this.show = show;
 		this.theme = theme;
 		this.lastTheme = lastTheme;
@@ -94,6 +98,7 @@ public final class ShowState extends SavedData {
 		this.entries.addAll(entries);
 		this.pending.addAll(pending);
 		lastResults.forEach((k, v) -> this.lastResults.put(k, new ArrayList<>(v)));
+		trophies.forEach((k, v) -> this.trophies.put(k, new ArrayList<>(v)));
 	}
 
 	public static ShowState get(MinecraftServer server) {
@@ -190,5 +195,14 @@ public final class ShowState extends SavedData {
 	public void setLastResults(UUID player, List<Result> results) {
 		lastResults.put(player, new ArrayList<>(results));
 		setDirty();
+	}
+
+	/** その人がその部門のトロフィーをまだもらっていなければ、もらったことにして {@code true}（1人1部門に1回だけ）。 */
+	public boolean awardTrophy(UUID player, String division) {
+		List<String> got = trophies.computeIfAbsent(player, p -> new ArrayList<>());
+		if (got.contains(division)) return false;
+		got.add(division);
+		setDirty();
+		return true;
 	}
 }
