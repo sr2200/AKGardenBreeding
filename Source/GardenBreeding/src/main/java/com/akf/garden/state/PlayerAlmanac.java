@@ -22,6 +22,8 @@ public final class PlayerAlmanac {
 	public static final int MAX_SPORTS = 32;
 	/** 家系図の欄に残す数。 */
 	public static final int MAX_INSPECTED = 16;
+	/** 庭の日記に残す数（設計書 6.7）。 */
+	public static final int MAX_DIARY = 200;
 
 	/**
 	 * 見た目の品種1つの記録。
@@ -63,6 +65,25 @@ public final class PlayerAlmanac {
 		).apply(i, Inspected::new));
 	}
 
+	/**
+	 * 庭の日記の1件（設計書 6.7）。文はクライアントで言語ファイルから作る。
+	 *
+	 * @param day  ゲームの日
+	 * @param kind 種類（{@code start}・{@code first_bloom} など）
+	 * @param args 中身（系統・見た目のキー・ID・バイオームなど。種類ごとに決まる）
+	 */
+	public record DiaryEntry(int day, String kind, List<String> args) {
+		public static final Codec<DiaryEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.INT.optionalFieldOf("day", 1).forGetter(DiaryEntry::day),
+				Codec.STRING.fieldOf("kind").forGetter(DiaryEntry::kind),
+				Codec.STRING.listOf().optionalFieldOf("args", List.of()).forGetter(DiaryEntry::args)
+		).apply(i, DiaryEntry::new));
+
+		public DiaryEntry {
+			args = List.copyOf(args);
+		}
+	}
+
 	public static final Codec<PlayerAlmanac> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.unboundedMap(Codec.STRING, VarietyRecord.CODEC).optionalFieldOf("varieties", Map.of()).forGetter(a -> a.varieties),
 			Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("named", Map.of()).forGetter(a -> a.named),
@@ -72,7 +93,8 @@ public final class PlayerAlmanac {
 			Codec.INT.optionalFieldOf("longest_generation", 0).forGetter(a -> a.longestGeneration),
 			Inspected.CODEC.listOf().optionalFieldOf("inspected", List.of()).forGetter(a -> a.inspected),
 			Codec.INT.listOf().optionalFieldOf("grown_registered", List.of()).forGetter(a -> List.copyOf(a.grownRegistered)),
-			Codec.STRING.listOf().optionalFieldOf("progress", List.of()).forGetter(a -> List.copyOf(a.progress))
+			Codec.STRING.listOf().optionalFieldOf("progress", List.of()).forGetter(a -> List.copyOf(a.progress)),
+			DiaryEntry.CODEC.listOf().optionalFieldOf("diary", List.of()).forGetter(a -> a.diary)
 	).apply(i, PlayerAlmanac::new));
 
 	public static final StreamCodec<ByteBuf, PlayerAlmanac> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
@@ -86,12 +108,14 @@ public final class PlayerAlmanac {
 	private final List<Inspected> inspected = new ArrayList<>();
 	private final Set<Integer> grownRegistered = new LinkedHashSet<>();
 	private final Set<String> progress = new LinkedHashSet<>();
+	private final List<DiaryEntry> diary = new ArrayList<>();
 
 	public PlayerAlmanac() {
 	}
 
 	private PlayerAlmanac(Map<String, VarietyRecord> varieties, Map<String, Integer> named, Map<String, Integer> land, List<Dated> sports,
-						  List<String> rare, int longestGeneration, List<Inspected> inspected, List<Integer> grownRegistered, List<String> progress) {
+						  List<String> rare, int longestGeneration, List<Inspected> inspected, List<Integer> grownRegistered, List<String> progress,
+						  List<DiaryEntry> diary) {
 		this.varieties.putAll(varieties);
 		this.named.putAll(named);
 		this.land.putAll(land);
@@ -101,6 +125,7 @@ public final class PlayerAlmanac {
 		this.inspected.addAll(inspected);
 		this.grownRegistered.addAll(grownRegistered);
 		this.progress.addAll(progress);
+		this.diary.addAll(diary);
 	}
 
 	// ---- 読む
@@ -139,6 +164,11 @@ public final class PlayerAlmanac {
 
 	public Set<String> progress() {
 		return progress;
+	}
+
+	/** 庭の日記（新しい順）。 */
+	public List<DiaryEntry> diary() {
+		return diary;
 	}
 
 	// ---- 書く
@@ -193,6 +223,12 @@ public final class PlayerAlmanac {
 		return progress.add(event);
 	}
 
+	/** 庭の日記に書く（新しい順に {@link #MAX_DIARY} まで、設計書 6.7）。 */
+	public void addDiary(int day, String kind, String... args) {
+		diary.addFirst(new DiaryEntry(day, kind, List.of(args)));
+		while (diary.size() > MAX_DIARY) diary.removeLast();
+	}
+
 	/** 全部消す（{@code /akgarden almanac clear}）。 */
 	public void clear() {
 		varieties.clear();
@@ -204,5 +240,6 @@ public final class PlayerAlmanac {
 		inspected.clear();
 		grownRegistered.clear();
 		progress.clear();
+		diary.clear();
 	}
 }

@@ -78,6 +78,7 @@ public final class AlmanacRewards {
 			if (have < r.count() || !almanac.flag("reward:" + r.id())) continue;
 			state.setDirty();
 			r.give().accept(player);
+			GardenAlmanac.diary(player.level().getServer(), player.getUUID(), GardenAlmanac.DIARY_REWARD, r.id());
 			player.sendSystemMessage(Component.translatable("message.ak_garden.reward",
 					Component.translatable("message.ak_garden.reward." + r.id())).withStyle(ChatFormatting.GREEN));
 		}

@@ -33,6 +33,8 @@ const UNLOCKS = {
 	breeding_bed: ['decorations', {has_seeds: SEEDS}],
 	display_stand: ['decorations', {has_plant: PLANTS, has_cut_flower: [`${NS}:cut_flower`]}],
 	show_sign: ['decorations', {has_plant: PLANTS, has_cut_flower: [`${NS}:cut_flower`]}],
+	// The no-cross tag (design 5.6) once natural crossing can happen: with the first plant.
+	no_cross_tag: ['decorations', {has_plant: PLANTS}],
 };
 
 const out = path.join(DATA, 'advancement', 'recipes');

@@ -110,6 +110,8 @@ public final class GardenRules {
 	public static volatile boolean CATCH_UP = true;
 	/** ベッドで夜を飛ばした間に育つか（設計書 5.1.6）。 */
 	public static volatile boolean SLEEP_GROWTH = true;
+	/** 行商人が野生の種と花の地図を売るか（設計書 5.7）。 */
+	public static volatile boolean TRADER_OFFERS = true;
 	/** 追いつく時に、1回に数えるランダムティックのいちばん多い数（設計書 5.1.6）。 */
 	public static final int CATCH_UP_MAX_ROLLS = 256;
 	/** 変わり咲きの肥料を1回まくと、何回種ができるまで効くか（設計書 4.4.2）。ブロックステートの範囲なので変えられない。 */
@@ -179,6 +181,7 @@ public final class GardenRules {
 		PROTECT_OTHERS = l.protectOthers;
 		CATCH_UP = l.catchUp;
 		SLEEP_GROWTH = l.sleepGrowth;
+		TRADER_OFFERS = l.traderOffers;
 
 		GardenConfig.Natural c = config.natural;
 		NATURAL_CROSSING = c.enabled;

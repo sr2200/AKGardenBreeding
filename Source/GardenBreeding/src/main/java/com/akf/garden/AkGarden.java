@@ -3,6 +3,7 @@ package com.akf.garden;
 import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.ComposterMulch;
 import com.akf.garden.breeding.FlowerClock;
+import com.akf.garden.breeding.TraderOffers;
 import com.akf.garden.item.AlmanacLectern;
 import com.akf.garden.compat.trade.TradeCompat;
 import com.akf.garden.command.GardenCommand;
@@ -47,6 +48,7 @@ public class AkGarden implements ModInitializer {
 		GardenAlmanac.init();
 		GardenShow.init();
 		FlowerClock.init();
+		TraderOffers.init();
 		ServerConfig.init();
 		ComposterMulch.init();
 		AlmanacLectern.init();

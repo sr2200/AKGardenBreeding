@@ -20,6 +20,7 @@ import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.ShowThemes;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.item.GoalTagItem;
+import com.akf.garden.network.NoticeS2C;
 import com.akf.garden.network.ShowInfoS2C;
 import com.akf.garden.registry.ModBlocks;
 import com.akf.garden.registry.ModDataComponents;
@@ -110,7 +111,7 @@ public final class GardenShow {
 		state.start(show, theme == null ? "" : theme.id().toString());
 		Component message = Component.translatable("show.ak_garden.started", show + 1, themeName(theme),
 				daysLeft(show, GardenAlmanac.day(server))).withStyle(ChatFormatting.GOLD);
-		for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(message);
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) NoticeS2C.send(p, null, message, NoticeS2C.SOUND_NONE);
 	}
 
 	/** 今の回のお題（無ければ {@code null}）。 */
@@ -156,7 +157,11 @@ public final class GardenShow {
 		for (ShowState.Result r : results) {
 			Ribbon ribbon = Ribbon.byId(r.ribbon());
 			if (ribbon == null) continue;
-			player.sendSystemMessage(resultLine(r).withStyle(ChatFormatting.GOLD));
+			// 結果は会話の欄に（出すかはクライアントだけの設定、設計書 8.4）
+			NoticeS2C.send(player, null, resultLine(r).withStyle(ChatFormatting.GOLD), NoticeS2C.SOUND_NONE);
+			if (ribbon != Ribbon.EFFORT) {
+				GardenAlmanac.diary(player.level().getServer(), player.getUUID(), GardenAlmanac.DIARY_SHOW, r.division(), r.ribbon());
+			}
 			ShowThemes.Theme theme = r.theme().isEmpty() ? null : ShowThemes.byId(r.theme());
 			ItemStack stack = new ItemStack(ribbonItem(ribbon));
 			stack.set(ModDataComponents.RIBBON, ribbonData(r, theme));

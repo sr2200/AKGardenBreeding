@@ -5,6 +5,7 @@ import com.akf.garden.block.BreedFlowerBlockEntity;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerStage;
 import com.akf.garden.block.FlowerbedSoilBlock;
+import com.akf.garden.block.NoCrossTagBlock;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.evolve.FitnessSelection;
 import com.akf.garden.core.fitness.Fitness;
@@ -30,6 +31,7 @@ import java.util.random.RandomGenerator;
  * 裏の世代は {@link GardenRules#NATURAL_HIDDEN_GENERATIONS}（母の場所の適合度で選ぶ。設計書 4.6.2）。
  * <p>
  * 枯れた花が日数のあとで無くなり、落ちた種から芽が出る（設計書 5.1.1）のも、父の選び方が同じなのでここでする。
+ * 掛け合わせない札（{@link NoCrossTagBlock}）の周りの花は、母にも父にもならない（設計書 5.6）。
  */
 public final class NaturalCrossing {
 	private NaturalCrossing() {
@@ -51,9 +53,11 @@ public final class NaturalCrossing {
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity mother) || mother.genome() == null || mother.pollen() != null) {
 			return false;
 		}
+		List<BlockPos> tags = NoCrossTagBlock.tagsAround(level, pos);
+		if (NoCrossTagBlock.guarded(pos, tags)) return false;
 		List<BlockPos> soils = emptySoils(level, pos);
 		if (soils.isEmpty()) return false;
-		List<Candidate> fathers = fathers(level, pos, block);
+		List<Candidate> fathers = fathers(level, pos, block, tags);
 		if (fathers.isEmpty()) return false;
 		Candidate father = FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random);
 		Fitness motherFitness = FlowerFitness.of(level, pos, mother);
@@ -105,7 +109,9 @@ public final class NaturalCrossing {
 		UUID owner = mother.owner();
 		List<GenomeData> seeds = List.of();
 		if (motherGenome != null) {
-			List<Candidate> fathers = fathers(level, pos, block);
+			// 掛け合わせない札の周りの花は父にしない。枯れた花そのものが札の周りなら自家受粉（設計書 5.6）
+			List<BlockPos> tags = NoCrossTagBlock.tagsAround(level, pos);
+			List<Candidate> fathers = NoCrossTagBlock.guarded(pos, tags) ? List.of() : fathers(level, pos, block, tags);
 			GenomeData father = fathers.isEmpty() ? motherGenome
 					: FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random).genome;
 			Fitness fitness = FlowerFitness.of(level, pos, mother);
@@ -128,12 +134,12 @@ public final class NaturalCrossing {
 	private record Candidate(BlockPos pos, GenomeData genome, int fitness) {
 	}
 
-	/** 父になれる花：同じ系統で咲いている、母でない花（範囲の中）。 */
-	private static List<Candidate> fathers(ServerLevel level, BlockPos mother, BreedFlowerBlock block) {
+	/** 父になれる花：同じ系統で咲いている、母でない花（範囲の中）。掛け合わせない札の周りの花は入れない。 */
+	private static List<Candidate> fathers(ServerLevel level, BlockPos mother, BreedFlowerBlock block, List<BlockPos> tags) {
 		List<Candidate> out = new ArrayList<>();
 		int r = GardenRules.NATURAL_RANGE;
 		for (BlockPos p : BlockPos.betweenClosed(mother.offset(-r, -1, -r), mother.offset(r, 1, r))) {
-			if (p.equals(mother)) continue;
+			if (p.equals(mother) || NoCrossTagBlock.guarded(p, tags)) continue;
 			BlockState s = level.getBlockState(p);
 			if (s.getBlock() != block || s.getValue(BreedFlowerBlock.STAGE) != FlowerStage.BLOOM) continue;
 			if (!(level.getBlockEntity(p) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) continue;

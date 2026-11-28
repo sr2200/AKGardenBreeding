@@ -56,6 +56,10 @@ public class TrowelItem extends Item {
 		if (!(level instanceof ServerLevel serverLevel)) return state.is(BlockTags.FLOWERS) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		if (wild != null) {
 			ItemStack item = digWild(serverLevel, pos, wild);
+			// 初めて株を手に入れたら、庭の日記に「庭づくりを始めた」（設計書 6.7）
+			if (!item.isEmpty() && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+				com.akf.garden.almanac.GardenAlmanac.onFirstPlant(sp, wild.strain());
+			}
 			if (item.isEmpty()) return InteractionResult.FAIL;
 			finish(level, pos, player, item);
 			return InteractionResult.SUCCESS;

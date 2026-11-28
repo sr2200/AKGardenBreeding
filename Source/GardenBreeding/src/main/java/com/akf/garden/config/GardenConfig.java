@@ -362,11 +362,14 @@ public final class GardenConfig {
 		public boolean catchUp = true;
 		/** ベッドで夜を飛ばした間に育つか（設計書 5.1.6）。 */
 		public boolean sleepGrowth = true;
+		/** 行商人が野生の種と花の地図を売るか（設計書 5.7）。 */
+		public boolean traderOffers = true;
 
 		public Life() {
 		}
 
-		Life(int growthOneIn, double mulchGrowth, int seedRounds, int regrowDays, boolean protectOthers, boolean catchUp, boolean sleepGrowth) {
+		Life(int growthOneIn, double mulchGrowth, int seedRounds, int regrowDays, boolean protectOthers, boolean catchUp, boolean sleepGrowth,
+				 boolean traderOffers) {
 			this.growthOneIn = growthOneIn;
 			this.mulchGrowth = mulchGrowth;
 			this.seedRounds = seedRounds;
@@ -374,6 +377,7 @@ public final class GardenConfig {
 			this.protectOthers = protectOthers;
 			this.catchUp = catchUp;
 			this.sleepGrowth = sleepGrowth;
+			this.traderOffers = traderOffers;
 		}
 
 		static final Codec<Life> CODEC = RecordCodecBuilder.create(i -> {
@@ -385,7 +389,8 @@ public final class GardenConfig {
 					Codec.INT.fieldOf("regrow_days").orElse(d.regrowDays).forGetter(c -> c.regrowDays),
 					Codec.BOOL.fieldOf("protect_others").orElse(d.protectOthers).forGetter(c -> c.protectOthers),
 					Codec.BOOL.fieldOf("catch_up").orElse(d.catchUp).forGetter(c -> c.catchUp),
-					Codec.BOOL.fieldOf("sleep_growth").orElse(d.sleepGrowth).forGetter(c -> c.sleepGrowth)
+					Codec.BOOL.fieldOf("sleep_growth").orElse(d.sleepGrowth).forGetter(c -> c.sleepGrowth),
+					Codec.BOOL.fieldOf("trader_offers").orElse(d.traderOffers).forGetter(c -> c.traderOffers)
 			).apply(i, Life::new);
 		});
 	}

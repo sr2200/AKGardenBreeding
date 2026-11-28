@@ -4,6 +4,7 @@ import com.akf.garden.AkGarden;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedingBedBlock;
 import com.akf.garden.block.DisplayStandBlock;
+import com.akf.garden.block.NoCrossTagBlock;
 import com.akf.garden.block.ShowSignBlock;
 import com.akf.garden.block.SeedShelfBlock;
 import com.akf.garden.block.StuckFlowerBlock;
@@ -47,6 +48,15 @@ public final class ModBlocks {
 			.noOcclusion().lightLevel(DisplayStandBlock::lightOf)));
 	/** 品評会の看板（設計書 7.5）。 */
 	public static final ShowSignBlock SHOW_SIGN = register("show_sign", new ShowSignBlock(woodProperties("show_sign", MapColor.WOOD).noOcclusion()));
+	/** 掛け合わせない札（設計書 5.6）。 */
+	public static final NoCrossTagBlock NO_CROSS_TAG = register("no_cross_tag", new NoCrossTagBlock(BlockBehaviour.Properties.of()
+			.setId(blockKey("no_cross_tag"))
+			.mapColor(MapColor.WOOD)
+			.noCollision()
+			.instabreak()
+			.sound(SoundType.WOOD)
+			.pushReaction(PushReaction.POPPED)
+			.noOcclusion()));
 
 	/** 挿した切り花（設計書 5.1.5、系統ごとに1つ）。アイテムは無い（切り花を挿して置く）。 */
 	public static final StuckFlowerBlock STUCK_TULIP = stuck("tulip");

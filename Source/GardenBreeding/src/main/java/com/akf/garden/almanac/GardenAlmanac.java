@@ -3,6 +3,8 @@ package com.akf.garden.almanac;
 import com.akf.garden.AkGarden;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.appearance.BreedingCondition;
+import com.akf.garden.core.appearance.NextGoal;
+import com.akf.garden.core.appearance.VarietyPattern;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.core.appearance.Traits;
@@ -15,6 +17,7 @@ import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.network.AlmanacS2C;
+import com.akf.garden.network.NoticeS2C;
 import com.akf.garden.network.RegistryS2C;
 import com.akf.garden.network.ColorMapS2C;
 import com.akf.garden.network.VarietiesS2C;
@@ -36,6 +39,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -60,6 +65,21 @@ public final class GardenAlmanac {
 	public static final String NAMED_ALL = "named_all";
 	public static final String SHOW_GOLD = "show_gold";
 	public static final String THEME_GOLD = "theme_gold";
+
+	// 庭の日記の種類（設計書 6.7）。文はクライアントで言語ファイルから作る
+	public static final String DIARY_START = "start";
+	public static final String DIARY_FIRST_BLOOM = "first_bloom";
+	public static final String DIARY_FIRST_CROSS = "first_cross";
+	public static final String DIARY_NAMED = "named";
+	public static final String DIARY_SPORT = "sport";
+	public static final String DIARY_RARE = "rare";
+	public static final String DIARY_GENERATION = "generation";
+	public static final String DIARY_LAND = "land";
+	public static final String DIARY_REGISTER = "register";
+	public static final String DIARY_REWARD = "reward";
+	public static final String DIARY_SHOW = "show";
+	/** 日記に書く、見える世代の節目（設計書 6.7）。 */
+	private static final int[] GENERATION_MARKS = {10, 25, 50};
 
 	/** 「砂漠の花を雪原で咲かせる」の家系とバイオーム（設計書 6.2）。 */
 	private static final String DESERT = "minecraft:desert";
@@ -101,9 +121,45 @@ public final class GardenAlmanac {
 		AlmanacRewards.check(player);
 	}
 
-	/** 図鑑の画面を開く：その人の図鑑を送る（名簿はつないだ時と変わった時に送ってある）。 */
+	/** 図鑑の画面を開く：その人の図鑑と次のめあてを送る（名簿はつないだ時と変わった時に送ってある）。 */
 	public static void open(ServerPlayer player) {
-		ServerPlayNetworking.send(player, new AlmanacS2C(state(player.level().getServer()).of(player.getUUID())));
+		PlayerAlmanac almanac = state(player.level().getServer()).of(player.getUUID());
+		ServerPlayNetworking.send(player, new AlmanacS2C(almanac, nextGoal(almanac)));
+	}
+
+	/**
+	 * 次のめあて（設計書 6.6）：見つけた品種のある系統の、まだ見つけていない名前付き品種から、見つけた品種といちばんよく合うもの。
+	 * 図鑑が同じなら同じものになる。
+	 */
+	public static AlmanacS2C.NextGoalView nextGoal(PlayerAlmanac almanac) {
+		if (almanac.varieties().isEmpty()) return new AlmanacS2C.NextGoalView(AlmanacS2C.NextGoalView.START, "", "", 0, 0);
+		List<NamedVarieties.Named> unfound = new ArrayList<>();
+		for (NamedVarieties.Named n : NamedVarieties.all()) if (!almanac.named().containsKey(n.id().toString())) unfound.add(n);
+		if (unfound.isEmpty()) return new AlmanacS2C.NextGoalView(AlmanacS2C.NextGoalView.ALL_FOUND, "", "", 0, 0);
+		List<VarietyKey> found = new ArrayList<>();
+		for (String k : almanac.varieties().keySet()) {
+			VarietyKey key = VarietyKey.parse(k);
+			if (key != null) found.add(key);
+		}
+		List<VarietyPattern> patterns = unfound.stream().map(NamedVarieties.Named::pattern).toList();
+		NextGoal.Pick pick = NextGoal.choose(patterns, found);
+		// 見つけた品種の系統に、まだの名前付き品種が無い時は、図鑑の順で最初のまだのもの
+		if (pick == null) pick = new NextGoal.Pick(0, null, 0, patterns.getFirst().specificity());
+		return new AlmanacS2C.NextGoalView(AlmanacS2C.NextGoalView.GOAL, unfound.get(pick.index()).id().toString(),
+				pick.clue() == null ? "" : pick.clue().toString(), pick.matched(), pick.total());
+	}
+
+	/** 庭の日記に書く（設計書 6.7）。 */
+	public static void diary(MinecraftServer server, UUID player, String kind, String... args) {
+		AlmanacState state = state(server);
+		state.of(player).addDiary(day(server), kind, args);
+		state.setDirty();
+	}
+
+	/** 株を手に入れた（野生の花を掘った）：初めてなら日記に「庭づくりを始めた」（設計書 6.7）。 */
+	public static void onFirstPlant(ServerPlayer player, String strain) {
+		MinecraftServer server = player.level().getServer();
+		if (state(server).of(player.getUUID()).flag("diary:" + DIARY_START)) diary(server, player.getUUID(), DIARY_START, strain);
 	}
 
 	/** 名簿が変わった時：みんなに送り直す。 */
@@ -124,7 +180,10 @@ public final class GardenAlmanac {
 
 	/** 受粉させた（初めての掛け合わせ）。 */
 	public static void onPollinate(ServerPlayer player) {
-		event(player.level().getServer(), player.getUUID(), POLLINATE);
+		MinecraftServer server = player.level().getServer();
+		boolean first = !state(server).of(player.getUUID()).progress().contains(POLLINATE);
+		event(server, player.getUUID(), POLLINATE);
+		if (first) diary(server, player.getUUID(), DIARY_FIRST_CROSS);
 	}
 
 	/** 種を取った：近交 50 以上の親から近交 0 の種が取れたら「血を入れて立て直す」（設計書 6.2）。 */
@@ -143,6 +202,8 @@ public final class GardenAlmanac {
 		MinecraftServer server = player.level().getServer();
 		if (state(server).of(player.getUUID()).addGrown(registered)) state(server).setDirty();
 		event(server, player.getUUID(), REGISTER);
+		RegistryState.Entry entry = RegistryState.get(server).byId(registered);
+		diary(server, player.getUUID(), DIARY_REGISTER, entry == null ? Integer.toString(registered) : entry.name());
 	}
 
 	/**
@@ -161,10 +222,19 @@ public final class GardenAlmanac {
 		int day = day(server);
 		Phenotype look = Phenotype.of(genome.genome()).withSize(bloomSize);
 		VarietyKey key = VarietyKey.of(strain, look, GardenColors.get());
+		String strainPrefix = strain + "/";
+		boolean firstOfStrain = almanac.varieties().keySet().stream().noneMatch(k -> k.startsWith(strainPrefix));
 		boolean newVariety = almanac.recordBloom(key.toString(), day, genome.visibleGeneration());
+		if (firstOfStrain) almanac.addDiary(day, DIARY_FIRST_BLOOM, strain);
+		for (int mark : GENERATION_MARKS) {
+			if (genome.visibleGeneration() >= mark && almanac.flag("diary:generation_" + mark)) {
+				almanac.addDiary(day, DIARY_GENERATION, Integer.toString(mark));
+			}
+		}
 		VarietyCondition.Facts facts = facts(level, pos);
 		BreedingCondition.Plant plant = plant(genome);
 		Component notYet = null;
+		List<Component> newNamed = new ArrayList<>();
 		for (NamedVarieties.Named named : NamedVarieties.matching(key)) {
 			if (!named.growth().test(plant)) {
 				// 見た目は合うが育ての条件が足りない：まだ載っていなければ、足りない条件だけを知らせる（設計書 6.1）
@@ -176,9 +246,10 @@ public final class GardenAlmanac {
 				continue;
 			}
 			if (!named.condition().test(facts)) continue;
-			if (almanac.addNamed(named.id().toString(), day) && online != null) {
-				online.sendSystemMessage(Component.translatable("message.ak_garden.almanac.new_named", named.name().copy().withStyle(ChatFormatting.GOLD))
-						.withStyle(ChatFormatting.YELLOW));
+			if (almanac.addNamed(named.id().toString(), day)) {
+				almanac.addDiary(day, DIARY_NAMED, named.id().toString());
+				if (online != null) newNamed.add(Component.translatable("message.ak_garden.almanac.new_named",
+						named.name().copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
 			}
 		}
 		if (online != null && (newVariety || notYet != null)) {
@@ -188,17 +259,21 @@ public final class GardenAlmanac {
 					.withStyle(ChatFormatting.AQUA));
 			if (newVariety && notYet != null) overlay.append("  ");
 			if (notYet != null) overlay.append(notYet);
-			online.sendOverlayMessage(overlay);
+			// 知らせは控えめに：画面の下に短く、新しい見た目なら小さな音（設計書 6.1。出すかはクライアントだけの設定、8.4）
+			NoticeS2C.send(online, overlay, null, newVariety ? NoticeS2C.SOUND_VARIETY : NoticeS2C.SOUND_NONE);
 		}
+		// 名前付き品種は会話の欄にも出し、少し目立つ音を鳴らす
+		for (Component c : newNamed) NoticeS2C.send(online, c, c, NoticeS2C.SOUND_NAMED);
 		if (Phenotype.isSport(genome.genome())) {
 			almanac.addSport(key.toString(), day);
+			if (!almanac.progress().contains(SPORT)) almanac.addDiary(day, DIARY_SPORT, key.toString());
 			flag(almanac, online, SPORT);
 		}
-		if (look.special().rainbow()) almanac.addRare("rainbow");
-		if (look.special().glow()) almanac.addRare("glow");
+		if (look.special().rainbow() && almanac.addRare("rainbow")) almanac.addDiary(day, DIARY_RARE, "rainbow");
+		if (look.special().glow() && almanac.addRare("glow")) almanac.addDiary(day, DIARY_RARE, "glow");
 		if (look.special() != Special.NONE) flag(almanac, online, RARE_GENE);
 		if (genome.lastBloom() != null && genome.lastBloom().isLandVariety(GardenRules.LAND)) {
-			almanac.addLand(genome.lastBloom().biome(), day);
+			if (almanac.addLand(genome.lastBloom().biome(), day)) almanac.addDiary(day, DIARY_LAND, genome.lastBloom().biome());
 			flag(almanac, online, LAND_VARIETY);
 		}
 		if (genome.isRegistered()) almanac.addGrown(genome.registered());

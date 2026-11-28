@@ -1034,6 +1034,59 @@ for (const [facing, y] of Object.entries(FACING_Y)) signVariants[`facing=${facin
 writeJson('blockstates/show_sign.json', {variants: signVariants});
 writeJson('items/show_sign.json', {model: {type: 'minecraft:model', model: `${NS}:block/show_sign`}});
 
+// No-cross tag (design 5.6): a thin stake with a small white tag that shows a flower crossed out in red.
+writeTexture('block', 'no_cross_tag_front', art('no_cross_tag_front', {
+	0: 'kkkkkkkkkkkkkkkk',
+	1: 'kWWWWWWWWWWWWWWk',
+	2: 'kWWWWrrrrrrWWWWk',
+	3: 'kWWWrrWWWWrrWWWk',
+	4: 'kWWrrWWyyWWrrWWk',
+	5: 'kWWrWWyoyyWrrWWk',
+	6: 'kWrWWWyyyrWWWrWk',
+	7: 'kWrWWWWgrWWWWrWk',
+	8: 'kWrWWWWrgWWWWrWk',
+	9: 'kWrWWWrWgWWWWrWk',
+	10: 'kWWrWrWWgWWWrWWk',
+	11: 'kWWrrWWggWWrrWWk',
+	12: 'kWWWrrWWWWrrWWWk',
+	13: 'kWWWWrrrrrrWWWWk',
+	14: 'kWWWWWWWWWWWWWWk',
+	15: 'kkkkkkkkkkkkkkkk',
+}, {k: '7a6a58', W: 'f4efe2', r: 'c83030', y: 'f0b8c8', o: 'f5c518', g: '4a8a3a'}));
+writeJson('models/block/no_cross_tag.json', {
+	parent: 'minecraft:block/block',
+	textures: {post: 'minecraft:block/stripped_spruce_log', front: T('no_cross_tag_front'), particle: T('no_cross_tag_front')},
+	elements: [
+		{from: [7.5, 0, 7.5], to: [8.5, 9, 8.5], faces: {north: {texture: '#post'}, south: {texture: '#post'}, west: {texture: '#post'},
+			east: {texture: '#post'}, down: {texture: '#post'}, up: {texture: '#post'}}},
+		{from: [4.5, 8, 7.75], to: [11.5, 14, 8.25], faces: {
+			north: {uv: [0, 0, 16, 16], texture: '#front'}, south: {uv: [0, 0, 16, 16], texture: '#front'},
+			west: {uv: [0, 0, 1, 16], texture: '#front'}, east: {uv: [0, 0, 1, 16], texture: '#front'},
+			up: {uv: [0, 0, 16, 1], texture: '#front'}, down: {uv: [0, 15, 16, 16], texture: '#front'}}},
+	],
+});
+const noCrossVariants = {};
+for (const [facing, y] of Object.entries(FACING_Y)) noCrossVariants[`facing=${facing}`] = y === 0 ? {model: `${NS}:block/no_cross_tag`} : {model: `${NS}:block/no_cross_tag`, y};
+writeJson('blockstates/no_cross_tag.json', {variants: noCrossVariants});
+writeTexture('item', 'no_cross_tag', art('no_cross_tag_item', {
+	2: '.....kkkkkkk....',
+	3: '....kWWrrrWWk...',
+	4: '....kWrWyWrWk...',
+	5: '....krWyoyWrk...',
+	6: '....krWWgrWrk...',
+	7: '....krWWrWWrk...',
+	8: '....kWrrgWrWk...',
+	9: '....kWWrrrWWk...',
+	10: '.....kkkkkkk....',
+	11: '........s.......',
+	12: '........s.......',
+	13: '........s.......',
+	14: '........s.......',
+	15: '........s.......',
+}, {k: '7a6a58', W: 'f4efe2', r: 'c83030', y: 'f0b8c8', o: 'f5c518', g: '4a8a3a', s: 'a88a5a'}));
+writeJson('models/item/no_cross_tag.json', {parent: 'minecraft:item/generated', textures: {layer0: `${NS}:item/no_cross_tag`}});
+writeJson('items/no_cross_tag.json', {model: {type: 'minecraft:model', model: `${NS}:item/no_cross_tag`}});
+
 // Ribbons (design 5.4・7.5): a pleated rosette with two notched tails, in the colours of the prize. The theme section's ribbon has a
 // white disc in the middle with the theme's emblem on its own layer, tinted with the theme's colour (ak_garden:ribbon_color).
 const RIBBON_CX = 7, RIBBON_CY = 6, DISC = 3.3, RING = 5.8;

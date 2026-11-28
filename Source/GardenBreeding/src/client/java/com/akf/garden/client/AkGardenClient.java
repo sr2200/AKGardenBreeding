@@ -1,6 +1,7 @@
 package com.akf.garden.client;
 
 import com.akf.garden.AkGarden;
+import com.akf.garden.client.config.ClientConfig;
 import com.akf.garden.client.mixin.ItemTintSourcesAccessor;
 import com.akf.garden.client.mixin.SelectItemModelPropertiesAccessor;
 import com.akf.garden.config.ConfigManager;
@@ -10,6 +11,7 @@ import com.akf.garden.item.GoalTagItem;
 import com.akf.garden.network.AlmanacS2C;
 import com.akf.garden.network.ColorMapS2C;
 import com.akf.garden.network.ConfigSyncS2C;
+import com.akf.garden.network.NoticeS2C;
 import com.akf.garden.network.RegistryS2C;
 import com.akf.garden.network.ShowInfoS2C;
 import com.akf.garden.network.SyncedRegistry;
@@ -34,6 +36,10 @@ import java.util.List;
 public class AkGardenClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// クライアントだけの設定（設計書 8.4）。つないだら、サーバーが文を作るのに要る分を伝える
+		ClientConfig.load();
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ClientConfig.sendPrefs());
+		ClientPlayNetworking.registerGlobalReceiver(NoticeS2C.TYPE, (payload, context) -> ClientNotices.show(payload));
 		// 花びら（tintindex 0）と葉のつや（tintindex 1）。挿した切り花は葉が無いので花びらだけ（設計書 5.4）
 		for (Strain strain : ModStrains.all()) {
 			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE, LeafGloss.INSTANCE), strain.block());
@@ -60,7 +66,7 @@ public class AkGardenClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(VarietiesS2C.TYPE, (payload, context) -> NamedVarieties.replace(payload.varieties()));
 		ClientPlayNetworking.registerGlobalReceiver(RegistryS2C.TYPE, (payload, context) -> SyncedRegistry.replace(payload.entries()));
 		ClientPlayNetworking.registerGlobalReceiver(AlmanacS2C.TYPE, (payload, context) ->
-				context.client().gui.setScreen(new AlmanacScreen(payload.almanac())));
+				context.client().gui.setScreen(new AlmanacScreen(payload.almanac(), payload.nextGoal())));
 		ClientPlayNetworking.registerGlobalReceiver(ShowInfoS2C.TYPE, (payload, context) -> context.client().gui.setScreen(new ShowScreen(payload)));
 
 		// 目標の札を使うと、クライアントで書く画面を開く（設計書 4.9）。サーバー側の使い方は何もしない。

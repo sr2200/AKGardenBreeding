@@ -42,6 +42,7 @@ public final class ModCreativeTab {
 					output.accept(ModBlocks.SEED_SHELF);
 					output.accept(ModBlocks.DISPLAY_STAND);
 					output.accept(ModBlocks.SHOW_SIGN);
+					output.accept(ModBlocks.NO_CROSS_TAG);
 					output.accept(ModBlocks.SINGLE_TROPHY);
 					output.accept(ModBlocks.GARDEN_TROPHY);
 					output.accept(ModBlocks.THEME_TROPHY);

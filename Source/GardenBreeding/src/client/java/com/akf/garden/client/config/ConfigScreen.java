@@ -28,6 +28,8 @@ public final class ConfigScreen {
 	private static final String KEY = "config.ak_garden.";
 
 	private final GardenConfig edit;
+	/** クライアントだけの設定の写し（設計書 8.4）。どのサーバーでも変えられる。 */
+	private final ClientConfig client = ClientConfig.get().copy();
 	/** 自分で開いていないサーバーにつないでいる：サーバーの設定は変えられない。 */
 	private final boolean serverLocked;
 
@@ -105,7 +107,8 @@ public final class ConfigScreen {
 				.option(intField("life.regrow_days", dl.regrowDays, () -> l.regrowDays, v -> l.regrowDays = v, 0, 100))
 				.option(bool("life.protect_others", dl.protectOthers, () -> l.protectOthers, v -> l.protectOthers = v))
 				.option(bool("life.catch_up", dl.catchUp, () -> l.catchUp, v -> l.catchUp = v))
-				.option(bool("life.sleep_growth", dl.sleepGrowth, () -> l.sleepGrowth, v -> l.sleepGrowth = v));
+				.option(bool("life.sleep_growth", dl.sleepGrowth, () -> l.sleepGrowth, v -> l.sleepGrowth = v))
+				.option(bool("life.trader_offers", dl.traderOffers, () -> l.traderOffers, v -> l.traderOffers = v));
 
 		GardenConfig.Natural c = edit.natural, dc = d.natural;
 		ConfigCategory.Builder natural = category("natural")
@@ -138,6 +141,16 @@ public final class ConfigScreen {
 				.option(longField("show.prize_bronze", ds.prizeBronze, () -> s.prizeBronze, v -> s.prizeBronze = v))
 				.option(longField("show.prize_effort", ds.prizeEffort, () -> s.prizeEffort, v -> s.prizeEffort = v));
 
+		// クライアントだけの設定はいちばん後ろの「画面」のタブ（設計書 8.3・8.4）。ほかの人のサーバーでも変えられる
+		ClientConfig dc0 = new ClientConfig();
+		ConfigCategory.Builder screen = category("screen")
+				.option(clientBool("client.notify.overlay", dc0.overlay, () -> client.overlay, v -> client.overlay = v))
+				.option(clientBool("client.notify.chat", dc0.chat, () -> client.chat, v -> client.chat = v))
+				.option(clientBool("client.notify.sound", dc0.sound, () -> client.sound, v -> client.sound = v))
+				.option(clientBool("client.display.shelf_closeness", dc0.shelfCloseness, () -> client.shelfCloseness, v -> client.shelfCloseness = v))
+				.option(clientBool("client.display.magnifier_overlay", dc0.magnifierOverlay, () -> client.magnifierOverlay, v -> client.magnifierOverlay = v))
+				.option(clientBool("client.display.gene_words", dc0.geneWords, () -> client.geneWords, v -> client.geneWords = v));
+
 		return YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
 				.category(relaxed.build())
@@ -149,12 +162,14 @@ public final class ConfigScreen {
 				.category(natural.build())
 				.category(almanac.build())
 				.category(show.build())
+				.category(screen.build())
 				.save(this::save)
 				.build();
 	}
 
 	/** 範囲を直してファイルに書き、使う。自分で開いている世界なら、サーバーにも読み直させる。 */
 	private void save() {
+		ClientConfig.save(client);
 		if (serverLocked) return;
 		ConfigManager.save(edit);
 		IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
@@ -202,6 +217,16 @@ public final class ConfigScreen {
 				.description(description(key, relaxed))
 				.binding(def, get, set)
 				.controller(TickBoxControllerBuilder::create));
+	}
+
+	/** クライアントだけの設定：ほかの人のサーバーでも灰色にしない。 */
+	private Option<Boolean> clientBool(String key, boolean def, Supplier<Boolean> get, Consumer<Boolean> set) {
+		return Option.<Boolean>createBuilder()
+				.name(Component.translatable(KEY + key))
+				.description(OptionDescription.of(Component.translatable(KEY + key + ".desc")))
+				.binding(def, get, set)
+				.controller(TickBoxControllerBuilder::create)
+				.build();
 	}
 
 	private Option<Integer> intField(String key, int def, Supplier<Integer> get, Consumer<Integer> set, int min, int max) {

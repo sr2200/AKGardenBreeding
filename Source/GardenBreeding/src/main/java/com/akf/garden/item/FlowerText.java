@@ -6,6 +6,9 @@ import com.akf.garden.core.appearance.Traits.Special;
 import com.akf.garden.core.appearance.VarietyKey;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessClass;
+import com.akf.garden.core.genome.GeneKind;
+import com.akf.garden.core.genome.Genome;
+import com.akf.garden.core.genome.Locus;
 import com.akf.garden.core.kinship.Kinship;
 import com.akf.garden.core.kinship.Lineage;
 import net.minecraft.ChatFormatting;
@@ -114,6 +117,42 @@ public final class FlowerText {
 	}
 
 	/** 「平原育ち」（土地の品種、設計書 4.5.5）。 */
+	/**
+	 * 遺伝子を言葉で（クライアントだけの設定 {@code gene_notation: words}、設計書 8.4）：遺伝子ごとに「赤：強・弱（強が出る）」
+	 * 「暑さ：1・2（合わせて 3）」のように、父の組・母の組の順に。
+	 */
+	public static MutableComponent genesInWords(Genome genome) {
+		MutableComponent out = Component.empty();
+		boolean first = true;
+		for (Locus locus : Locus.values()) {
+			if (!first) out.append("　");
+			first = false;
+			int a = genome.father().get(locus), b = genome.mother().get(locus);
+			Component name = Component.translatable("gene.ak_garden.locus." + locus.id());
+			Component pair = Component.translatable("gene.ak_garden.pair", allele(locus, a), allele(locus, b));
+			Component shown = switch (locus.kind()) {
+				case BINARY -> Component.translatable(genome.hasDominant(locus) ? "gene.ak_garden.shows_strong" : "gene.ak_garden.shows_weak");
+				case LEVEL -> Component.translatable("gene.ak_garden.sum", a + b);
+				case SPECIAL -> Component.empty();
+			};
+			out.append(Component.translatable(locus.kind() == GeneKind.SPECIAL ? "gene.ak_garden.line_plain" : "gene.ak_garden.line",
+					name, pair, shown));
+		}
+		return out;
+	}
+
+	private static Component allele(Locus locus, int value) {
+		return switch (locus.kind()) {
+			case BINARY -> Component.translatable(value == 1 ? "gene.ak_garden.strong" : "gene.ak_garden.weak");
+			case SPECIAL -> Component.translatable("flower.ak_garden.special." + switch (value) {
+				case Locus.SPECIAL_RAINBOW -> "rainbow";
+				case Locus.SPECIAL_GLOW -> "glow";
+				default -> "none";
+			});
+			case LEVEL -> Component.literal(Integer.toString(value));
+		};
+	}
+
 	public static MutableComponent landVariety(String biomeId) {
 		return Component.translatable("flower.ak_garden.land_variety", biome(biomeId)).withStyle(ChatFormatting.DARK_GREEN);
 	}

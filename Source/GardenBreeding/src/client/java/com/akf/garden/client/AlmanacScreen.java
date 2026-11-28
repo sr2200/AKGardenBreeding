@@ -14,6 +14,7 @@ import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.item.GenomeItem;
+import com.akf.garden.network.AlmanacS2C;
 import com.akf.garden.network.SyncedRegistry;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModStrains;
@@ -41,7 +42,7 @@ import java.util.Map;
 
 /**
  * 図鑑の画面（設計書 6.4）。サーバーから届いた図鑑（{@link PlayerAlmanac}）と名前付き品種・登録品種の名簿を見せるだけ。
- * タブ：品種（色の一覧表）・名前付き・記録・家系図・登録品種。「品種登録」で名前を入れる画面を開く。
+ * タブ：品種（色の一覧表）・名前付き・記録（いちばん上に次のめあて）・日記・家系図・登録品種。「品種登録」で名前を入れる画面を開く。
  * どのタブも、いちばん上にそのタブの説明を出す。長い行は折り返す。画面が低い時は図鑑を低くして、1ページの行数を減らす。
  */
 public class AlmanacScreen extends Screen {
@@ -55,7 +56,7 @@ public class AlmanacScreen extends Screen {
 	private static final int BAR_W = 4, BAR_RIGHT = 6, TRACK = 0xFFDDD0B6, THUMB = 0xFFA08660;
 
 	private enum Tab {
-		VARIETIES, NAMED, RECORDS, FAMILY, REGISTRY
+		VARIETIES, NAMED, RECORDS, DIARY, FAMILY, REGISTRY
 	}
 
 	/**
@@ -65,6 +66,8 @@ public class AlmanacScreen extends Screen {
 	}
 
 	private final PlayerAlmanac almanac;
+	/** 次のめあて（サーバーで選んだもの、設計書 6.6）。 */
+	private final AlmanacS2C.NextGoalView nextGoal;
 	private Tab tab = Tab.VARIETIES;
 	private final List<Line> lines = new ArrayList<>();
 	private int scroll;
@@ -74,9 +77,10 @@ public class AlmanacScreen extends Screen {
 	private boolean dragging;
 	private double dragOffset;
 
-	public AlmanacScreen(PlayerAlmanac almanac) {
+	public AlmanacScreen(PlayerAlmanac almanac, AlmanacS2C.NextGoalView nextGoal) {
 		super(Component.translatable("screen.ak_garden.almanac.title"));
 		this.almanac = almanac;
+		this.nextGoal = nextGoal;
 	}
 
 	private int left() {
@@ -136,6 +140,7 @@ public class AlmanacScreen extends Screen {
 			case RECORDS -> records();
 			case FAMILY -> family();
 			case REGISTRY -> registry();
+			case DIARY -> diary();
 		}
 		scroll = Math.max(0, Math.min(maxScroll(), scroll));
 	}
@@ -208,6 +213,8 @@ public class AlmanacScreen extends Screen {
 
 	private void records() {
 		help("records");
+		nextGoal();
+		blank();
 		int known = almanac.varieties().size();
 		add(Component.translatable("screen.ak_garden.almanac.record.rewards"), 0, GOLD);
 		for (AlmanacRewards.Goal goal : AlmanacRewards.goals()) {
@@ -251,6 +258,68 @@ public class AlmanacScreen extends Screen {
 		for (PlayerAlmanac.Dated s : almanac.sports()) {
 			add(Component.translatable("screen.ak_garden.almanac.dated", describe(s.id()), s.day()), 10, TEXT);
 		}
+	}
+
+	/** 次のめあて（設計書 6.6）：「？」と、名前付きのタブと同じヒントと条件、手がかり（よく合った見つけた品種と、合う部分の数）。 */
+	private void nextGoal() {
+		add(Component.translatable("screen.ak_garden.almanac.next_goal"), 0, GOLD);
+		switch (nextGoal.kind()) {
+			case AlmanacS2C.NextGoalView.START -> add(Component.translatable("screen.ak_garden.almanac.next_goal.start"), 10, TEXT);
+			case AlmanacS2C.NextGoalView.ALL_FOUND -> add(Component.translatable("screen.ak_garden.almanac.next_goal.all"), 10, TEXT);
+			default -> {
+				NamedVarieties.Named n = NamedVarieties.byId(net.minecraft.resources.Identifier.tryParse(nextGoal.named()));
+				if (n == null) {
+					add(Component.translatable("screen.ak_garden.almanac.next_goal.all"), 10, DIM);
+					return;
+				}
+				int hints = VarietyPattern.hintCount(almanac.named().size());
+				add(withCondition(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), n), 10, TEXT);
+				if (!nextGoal.clue().isEmpty()) {
+					add(Component.translatable("screen.ak_garden.almanac.next_goal.clue", describe(nextGoal.clue()), nextGoal.matched(), nextGoal.total()),
+							10, DIM);
+				} else {
+					add(Component.translatable("screen.ak_garden.almanac.next_goal.no_clue"), 10, DIM);
+				}
+			}
+		}
+	}
+
+	/** 庭の日記（設計書 6.7）：新しい順。文は種類ごとに言語ファイルから作る。 */
+	private void diary() {
+		help("diary");
+		if (almanac.diary().isEmpty()) {
+			add(Component.translatable("screen.ak_garden.almanac.diary_empty"), 0, DIM);
+			return;
+		}
+		for (PlayerAlmanac.DiaryEntry e : almanac.diary()) {
+			add(Component.translatable("screen.ak_garden.almanac.diary.day", e.day(), diaryText(e)), 0, TEXT);
+		}
+	}
+
+	private static Component diaryText(PlayerAlmanac.DiaryEntry e) {
+		List<String> a = e.args();
+		String first = a.isEmpty() ? "" : a.getFirst();
+		String key = "screen.ak_garden.almanac.diary." + e.kind();
+		return switch (e.kind()) {
+			case "start", "first_bloom" -> Component.translatable(key, strainName(first));
+			case "named" -> {
+				NamedVarieties.Named n = NamedVarieties.byId(net.minecraft.resources.Identifier.tryParse(first));
+				yield Component.translatable(key, n == null ? Component.literal(first) : n.name());
+			}
+			case "sport" -> Component.translatable(key, describe(first));
+			case "rare" -> Component.translatable(key, Component.translatable("flower.ak_garden.special." + first));
+			case "generation", "register" -> Component.translatable(key, first);
+			case "land" -> Component.translatable(key, FlowerText.landVariety(first));
+			case "reward" -> Component.translatable(key, Component.translatable("message.ak_garden.reward." + first));
+			case "show" -> Component.translatable(key, Component.translatable("show.ak_garden.division." + first),
+					Component.translatable("show.ak_garden.ribbon." + (a.size() > 1 ? a.get(1) : "")));
+			default -> Component.translatable(key);
+		};
+	}
+
+	private static Component strainName(String id) {
+		Strain s = ModStrains.byId(id);
+		return s == null ? Component.literal(id) : Component.translatable(s.translationKey());
 	}
 
 	private void family() {

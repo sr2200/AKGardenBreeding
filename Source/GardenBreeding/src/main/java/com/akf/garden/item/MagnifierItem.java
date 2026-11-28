@@ -15,6 +15,7 @@ import com.akf.garden.core.genome.GenomeNotation;
 import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.env.EnvironmentReader;
+import com.akf.garden.network.ClientPrefsC2S;
 import com.akf.garden.state.RegistryState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -29,6 +30,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -65,6 +68,8 @@ public class MagnifierItem extends Item {
 
 	private static void inspectFlower(ServerPlayer player, ServerLevel level, BlockPos pos, BreedFlowerBlock block, BreedFlowerBlockEntity flower) {
 		GenomeData genome = flower.genome();
+		ClientPrefsC2S prefs = ClientPrefsC2S.of(player);
+		List<Component> lines = new ArrayList<>();
 		VarietyKey key = VarietyKey.of(block.strainId(), Phenotype.of(genome.genome()), GardenColors.get());
 		MutableComponent look = Component.translatable("message.ak_garden.magnifier.look", FlowerText.describe(key));
 		NamedVarieties.Named named = NamedVarieties.nameFor(key);
@@ -75,37 +80,46 @@ public class MagnifierItem extends Item {
 					.withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
 		if (Phenotype.isSport(genome.genome())) look.append(" ").append(Component.translatable("tooltip.ak_garden.sport").withStyle(ChatFormatting.LIGHT_PURPLE));
-		player.sendSystemMessage(look);
+		lines.add(look);
 		if (flower.isFavorite()) {
 			// お気に入りの株（設計書 5.1.7）
-			player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.favorite", flower.favorite()).withStyle(ChatFormatting.LIGHT_PURPLE));
+			lines.add(Component.translatable("message.ak_garden.magnifier.favorite", flower.favorite()).withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
 		Fitness fitness = FlowerFitness.refresh(level, pos, flower);
-		player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.fitness", FlowerText.fitness(fitness.value()),
-				FlowerText.misfits(fitness)));
+		Component fitnessLine = Component.translatable("message.ak_garden.magnifier.fitness", FlowerText.fitness(fitness.value()),
+				FlowerText.misfits(fitness));
+		lines.add(fitnessLine);
 		String stage = level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE).getSerializedName();
-		player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.generation",
+		lines.add(Component.translatable("message.ak_garden.magnifier.generation",
 				Component.translatable("flower.ak_garden.stage." + stage), genome.visibleGeneration(), genome.totalGeneration(), genome.hiddenGenerations())
 				.withStyle(ChatFormatting.GRAY));
-		player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.blood", genome.inbreeding(), FlowerText.lineage(genome.lineage()))
+		lines.add(Component.translatable("message.ak_garden.magnifier.blood", genome.inbreeding(), FlowerText.lineage(genome.lineage()))
 				.withStyle(ChatFormatting.GRAY));
 		int known = GardenAlmanac.varietyCount(player);
 		if (known >= GardenRules.MAGNIFIER_MARKS_AT) {
 			boolean pure = genome.genome().isAppearancePure();
-			player.sendSystemMessage(Component.translatable(pure ? "message.ak_garden.magnifier.fixed" : "message.ak_garden.magnifier.not_fixed")
+			lines.add(Component.translatable(pure ? "message.ak_garden.magnifier.fixed" : "message.ak_garden.magnifier.not_fixed")
 					.withStyle(pure ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
 			if (genome.genome().hasMarks() && !Phenotype.isSport(genome.genome())) {
-				player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.hidden_mutation").withStyle(ChatFormatting.LIGHT_PURPLE));
+				lines.add(Component.translatable("message.ak_garden.magnifier.hidden_mutation").withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 		}
 		if (known >= GardenRules.MAGNIFIER_GENES_AT) {
-			player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.genes",
-					Component.literal(GenomeNotation.format(genome.genome())).withStyle(ChatFormatting.AQUA)));
+			// 遺伝子の見せ方は、クライアントだけの設定（記号か言葉か、設計書 8.4）
+			Component genes = prefs.geneWords() ? FlowerText.genesInWords(genome.genome()).withStyle(ChatFormatting.AQUA)
+					: Component.literal(GenomeNotation.format(genome.genome())).withStyle(ChatFormatting.AQUA);
+			lines.add(Component.translatable("message.ak_garden.magnifier.genes", genes));
 		} else {
 			int next = known < GardenRules.MAGNIFIER_MARKS_AT ? GardenRules.MAGNIFIER_MARKS_AT : GardenRules.MAGNIFIER_GENES_AT;
-			player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.more", next - known).withStyle(ChatFormatting.DARK_GRAY));
+			lines.add(Component.translatable("message.ak_garden.magnifier.more", next - known).withStyle(ChatFormatting.DARK_GRAY));
 		}
 		GardenAlmanac.onInspect(player, block.strainId(), genome);
+		if (prefs.magnifierOverlay()) {
+			// 画面の下に短く：見た目と適合度だけ。全部は図鑑の家系図の欄に残る（設計書 6.3・8.4）
+			player.sendOverlayMessage(Component.empty().append(lines.get(0)).append("　").append(fitnessLine));
+		} else {
+			for (Component line : lines) player.sendSystemMessage(line);
+		}
 	}
 
 	private static void inspectPlace(ServerPlayer player, ServerLevel level, BlockPos pos) {

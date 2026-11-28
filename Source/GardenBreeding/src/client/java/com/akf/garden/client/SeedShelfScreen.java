@@ -57,7 +57,8 @@ public class SeedShelfScreen extends AbstractContainerScreen<SeedShelfMenu> {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
-		if (!menu.hasGoal()) return;
+		// 近さ（%）を枠に出すかは、クライアントだけの設定（設計書 8.4）。説明の近さはいつも出す
+		if (!menu.hasGoal() || !com.akf.garden.client.config.ClientConfig.get().shelfCloseness) return;
 		Goal goal = menu.goal();
 		g.nextStratum();
 		for (int i = 0; i < SeedShelfBlockEntity.SEEDS; i++) {

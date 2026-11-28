@@ -188,9 +188,78 @@ public final class ServerCases {
 				}),
 				new ServerCase("favorite-does-not-age", ServerCases::favoriteDoesNotAge),
 				new ServerCase("catch-up-grows-while-away", ServerCases::catchUpGrows),
+				new ServerCase("no-cross-tag-stops-natural-crossing", ServerCases::noCrossTag),
+				new ServerCase("wandering-trader-gets-wild-seeds", ServerCases::traderOffers),
+				new ServerCase("next-goal-and-diary", ServerCases::nextGoalAndDiary),
 				new ServerCase("show-closed-does-nothing", helper -> {
 					showClosed(helper);
 				}));
+	}
+
+	/** 掛け合わせない札の周りの花は、自然な掛け合わせの母にも父にもならない（設計書 5.6）。 */
+	private static void noCrossTag(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos mother = bloomingFlower(helper, new BlockPos(1, 7, 1), "RybD-SLlPn-000001");
+		bloomingFlower(helper, new BlockPos(2, 7, 1), "rybD-SLlPn-000001");
+		BlockPos empty = helper.absolutePos(new BlockPos(3, 7, 1));
+		level.setBlockAndUpdate(empty, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		BlockPos tag = helper.absolutePos(new BlockPos(1, 8, 3));
+		level.setBlockAndUpdate(tag, ModBlocks.NO_CROSS_TAG.defaultBlockState());
+		for (int i = 0; i < 20; i++) check(!NaturalCrossing.cross(level, mother, Randoms.of(level.getRandom())), "crossed next to a no-cross tag");
+		level.removeBlock(tag, false);
+		boolean crossed = false;
+		for (int i = 0; i < 20 && !crossed; i++) crossed = NaturalCrossing.cross(level, mother, Randoms.of(level.getRandom()));
+		check(crossed, "did not cross after the tag was taken away");
+	}
+
+	/** 行商人に野生の種（遺伝子つき・もとのバイオームはここと違う）が2つ足され、2度は足されない（設計書 5.7）。 */
+	private static void traderOffers(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		var trader = net.minecraft.world.entity.EntityTypes.WANDERING_TRADER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		check(trader != null, "no trader");
+		BlockPos pos = helper.absolutePos(new BlockPos(5, 2, 5));
+		trader.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+		int before = trader.getOffers().size();
+		com.akf.garden.breeding.TraderOffers.add(trader, level);
+		int seeds = 0;
+		for (var offer : trader.getOffers()) {
+			GenomeData g = offer.getResult().get(ModDataComponents.GENOME);
+			if (g == null) continue;
+			seeds++;
+			check(!g.lineage().isEmpty(), "the wild seed has no lineage");
+		}
+		check(seeds == 2, "wild seed offers: " + seeds);
+		check(trader.entityTags().contains(com.akf.garden.breeding.TraderOffers.TAG), "no mark tag");
+		check(trader.getOffers().size() >= before + 2, "offers were not added");
+		trader.discard();
+	}
+
+	/** 次のめあては見つけた系統のまだの名前付き品種を選び、初めて咲いた系統が日記に載る（設計書 6.6・6.7）。 */
+	private static void nextGoalAndDiary(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		PlayerAlmanac almanac = new PlayerAlmanac();
+		check(com.akf.garden.almanac.GardenAlmanac.nextGoal(almanac).kind() == com.akf.garden.network.AlmanacS2C.NextGoalView.START, "not START");
+		almanac.recordBloom("tulip/red/normal/single/medium/plain/none", 1, 0);
+		var goal = com.akf.garden.almanac.GardenAlmanac.nextGoal(almanac);
+		check(goal.kind() == com.akf.garden.network.AlmanacS2C.NextGoalView.GOAL, "no goal");
+		check(NamedVarieties.byId(net.minecraft.resources.Identifier.parse(goal.named())).pattern().strain().equals("tulip"),
+				"the goal is not a tulip: " + goal.named());
+		AlmanacState state = AlmanacState.get(helper.getLevel().getServer());
+		state.of(player.getUUID()).clear();
+		BlockPos pos = bloomingFlowerOwned(helper, new BlockPos(7, 7, 7), "RybD-SLlPn-000001", player.getUUID());
+		check(pos != null, "no flower");
+		var diary = state.of(player.getUUID()).diary();
+		check(diary.stream().anyMatch(e -> e.kind().equals("first_bloom") && e.args().equals(List.of("tulip"))), "no first bloom in the diary: " + diary);
+	}
+
+	private static BlockPos bloomingFlowerOwned(GameTestHelper helper, BlockPos relative, String genome, UUID owner) {
+		ServerLevel level = helper.getLevel();
+		BlockPos soil = helper.absolutePos(relative);
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome(genome)), FlowerStage.BUD, owner),
+				"could not plant " + genome);
+		check(FlowerActions.grow(level, soil.above()), "did not bloom");
+		return soil.above();
 	}
 
 	/** 品評会を切っている間は、回が変わっても結果を出さず、新しい回も始めない（設計書 7.4）。 */

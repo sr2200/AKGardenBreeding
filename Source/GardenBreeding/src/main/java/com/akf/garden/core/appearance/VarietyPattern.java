@@ -74,6 +74,18 @@ public record VarietyPattern(List<String> parts) {
 		return true;
 	}
 
+	/** 同じ系統の見た目のキーで、決まっている部分（系統を除く）のうち合う数（設計書 6.6）。系統が違えば 0。 */
+	public int matchCount(VarietyKey key) {
+		if (key == null || !strain().equals(key.strain())) return 0;
+		String[] k = partsOf(key);
+		int n = 0;
+		for (int i = 1; i < PARTS; i++) {
+			String v = parts.get(i);
+			if (v != null && v.equals(k[i])) n++;
+		}
+		return n;
+	}
+
 	/** 決まっている部分の数（系統を除く。多いほど詳しい）。 */
 	public int specificity() {
 		int n = 0;

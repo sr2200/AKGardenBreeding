@@ -99,7 +99,7 @@ public final class EnvironmentReader {
 	}
 
 	/** バイオームの雨の多さ（0〜1）。読めない時は、雨が降るバイオームなら 0.5、降らなければ 0。 */
-	static double downfall(Biome biome) {
+	public static double downfall(Biome biome) {
 		Double known = DOWNFALL.get(biome);
 		if (known != null) return known;
 		double value = readDownfall(biome);
