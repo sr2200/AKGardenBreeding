@@ -1,12 +1,13 @@
 package com.akf.garden.config;
 
+import com.akf.garden.core.inherit.CrossoverSettings;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /**
  * 設定（設計書 8.2）。{@code config/ak_garden.json} に、まとまりごとに1つの JSON の入れ物で書く
- * （{@code {"genetics": {"crossover_rate": 0.5, ...}, ...}}）。書いていない項目は既定の値になる。
+ * （{@code {"genetics": {"crossover_gap_rate": 0.15, ...}, ...}}）。書いていない項目は既定の値になる。
  * <p>
  * 設定画面が写しを書きかえられるように中身は書きかえられる形にする。使っている設定は丸ごと入れ替え（{@link ConfigManager#apply}）、
  * その場では書きかえない。範囲の外の値は {@link #clamp} で直す。
@@ -56,8 +57,7 @@ public final class GardenConfig {
 	/** 範囲の外の値を直す（読み込んだ時・保存する時）。直したものをそのまま返す。 */
 	public GardenConfig clamp() {
 		Genetics g = genetics;
-		g.crossoverRate = clamp(g.crossoverRate, 0, 1);
-		g.crossoverCutPoints = clamp(g.crossoverCutPoints, 1, 2);
+		g.crossoverGapRate = clamp(g.crossoverGapRate, 0, CrossoverSettings.MAX_GAP_RATE);
 		g.mutationFlip = clamp(g.mutationFlip, 0, 1);
 		g.mutationDrift = clamp(g.mutationDrift, 0, 1);
 		g.mutationRare = clamp(g.mutationRare, 0, 1);
@@ -149,8 +149,7 @@ public final class GardenConfig {
 
 	/** 遺伝（交叉と突然変異。設計書 4.3・4.4）。 */
 	public static final class Genetics {
-		public double crossoverRate = 0.5;
-		public int crossoverCutPoints = 1;
+		public double crossoverGapRate = CrossoverSettings.DEFAULT.gapRate();
 		public double mutationFlip = 0.005;
 		public double mutationDrift = 0.02;
 		public double mutationRare = 0.0005;
@@ -162,10 +161,9 @@ public final class GardenConfig {
 		public Genetics() {
 		}
 
-		Genetics(double crossoverRate, int crossoverCutPoints, double mutationFlip, double mutationDrift, double mutationRare,
+		Genetics(double crossoverGapRate, double mutationFlip, double mutationDrift, double mutationRare,
 				 double boostBelow50, double boostBelow30, double boostFertilizer, double boostCap) {
-			this.crossoverRate = crossoverRate;
-			this.crossoverCutPoints = crossoverCutPoints;
+			this.crossoverGapRate = crossoverGapRate;
 			this.mutationFlip = mutationFlip;
 			this.mutationDrift = mutationDrift;
 			this.mutationRare = mutationRare;
@@ -178,8 +176,7 @@ public final class GardenConfig {
 		static final Codec<Genetics> CODEC = RecordCodecBuilder.create(i -> {
 			Genetics d = new Genetics();
 			return i.group(
-					Codec.DOUBLE.fieldOf("crossover_rate").orElse(d.crossoverRate).forGetter(c -> c.crossoverRate),
-					Codec.INT.fieldOf("crossover_cut_points").orElse(d.crossoverCutPoints).forGetter(c -> c.crossoverCutPoints),
+					Codec.DOUBLE.fieldOf("crossover_gap_rate").orElse(d.crossoverGapRate).forGetter(c -> c.crossoverGapRate),
 					Codec.DOUBLE.fieldOf("mutation_flip").orElse(d.mutationFlip).forGetter(c -> c.mutationFlip),
 					Codec.DOUBLE.fieldOf("mutation_drift").orElse(d.mutationDrift).forGetter(c -> c.mutationDrift),
 					Codec.DOUBLE.fieldOf("mutation_rare").orElse(d.mutationRare).forGetter(c -> c.mutationRare),

@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /**
  * 系統ごとの決まり（データパック {@code data/<名前空間>/ak_garden/strain/<系統>.json}。設計書 4.5.2・9.4）。
- * 交叉の確率・切る所の数と、適合度の式の重みを、系統ごとに設定の値から上書きする。書いていない項目は設定の値のまま。
+ * 交叉の確率と、適合度の式の重みを、系統ごとに設定の値から上書きする。書いていない項目は設定の値のまま。
  * ファイルの名前（パス）が系統の名前。サーバーでだけ使う。
  */
 public final class StrainRules {
@@ -32,15 +32,14 @@ public final class StrainRules {
 	}
 
 	/** データパックの1ファイル。 */
-	public record Definition(Optional<Double> crossoverRate, Optional<Integer> crossoverCutPoints, Optional<WeightsOverride> fitnessWeights) {
+	public record Definition(Optional<Double> crossoverGapRate, Optional<WeightsOverride> fitnessWeights) {
 		public static final Codec<Definition> CODEC = RecordCodecBuilder.create(i -> i.group(
-				Codec.doubleRange(0, 1).optionalFieldOf("crossover_rate").forGetter(Definition::crossoverRate),
-				Codec.intRange(1, 2).optionalFieldOf("crossover_cut_points").forGetter(Definition::crossoverCutPoints),
+				Codec.doubleRange(0, CrossoverSettings.MAX_GAP_RATE).optionalFieldOf("crossover_gap_rate").forGetter(Definition::crossoverGapRate),
 				WeightsOverride.CODEC.optionalFieldOf("fitness_weights").forGetter(Definition::fitnessWeights)
 		).apply(i, Definition::new));
 
 		CrossoverSettings crossover(CrossoverSettings base) {
-			return new CrossoverSettings(crossoverRate.orElse(base.rate()), crossoverCutPoints.orElse(base.cutPoints()));
+			return crossoverGapRate.map(CrossoverSettings::new).orElse(base);
 		}
 
 		FitnessCalculator.Weights weights(FitnessCalculator.Weights base) {

@@ -46,8 +46,7 @@ public final class ConfigScreen {
 
 		GardenConfig.Genetics g = edit.genetics, dg = d.genetics;
 		ConfigCategory.Builder genetics = category("genetics")
-				.option(doubleField("genetics.crossover_rate", dg.crossoverRate, () -> g.crossoverRate, v -> g.crossoverRate = v, 0, 1))
-				.option(intField("genetics.crossover_cut_points", dg.crossoverCutPoints, () -> g.crossoverCutPoints, v -> g.crossoverCutPoints = v, 1, 2))
+				.option(doubleField("genetics.crossover_gap_rate", dg.crossoverGapRate, () -> g.crossoverGapRate, v -> g.crossoverGapRate = v, 0, 0.5))
 				.option(doubleField("genetics.mutation_flip", dg.mutationFlip, () -> g.mutationFlip, v -> g.mutationFlip = v, 0, 1))
 				.option(doubleField("genetics.mutation_drift", dg.mutationDrift, () -> g.mutationDrift, v -> g.mutationDrift = v, 0, 1))
 				.option(doubleField("genetics.mutation_rare", dg.mutationRare, () -> g.mutationRare, v -> g.mutationRare = v, 0, 1))

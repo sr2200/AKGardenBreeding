@@ -28,7 +28,7 @@ class ConfigTest {
 		GardenConfig config = ConfigManager.read(file);
 		assertTrue(Files.exists(file));
 		String text = Files.readString(file);
-		assertTrue(text.contains("\"crossover_rate\": 0.5"), "every value is written");
+		assertTrue(text.contains("\"crossover_gap_rate\": 0.15"), "every value is written");
 		assertTrue(text.contains("\"prize_effort\": 20"), "values of the split groups are written flat");
 		assertEquals(9, config.life.growthOneIn);
 		assertEquals(80, config.fitness.landFitness);
@@ -50,11 +50,10 @@ class ConfigTest {
 	@Test
 	void outOfRangeIsCorrected() throws IOException {
 		Path file = dir.resolve("ak_garden.json");
-		Files.writeString(file, "{\"genetics\": {\"crossover_rate\": 3, \"crossover_cut_points\": 9}, "
+		Files.writeString(file, "{\"genetics\": {\"crossover_gap_rate\": 3}, "
 				+ "\"show\": {\"gold\": 50, \"silver\": 80, \"bronze\": 90}, \"inbreeding\": {\"mild\": 80, \"strong\": 10}}");
 		GardenConfig config = ConfigManager.read(file);
-		assertEquals(1.0, config.genetics.crossoverRate);
-		assertEquals(2, config.genetics.crossoverCutPoints);
+		assertEquals(0.5, config.genetics.crossoverGapRate);
 		assertEquals(50, config.show.silver, "silver is not above gold");
 		assertEquals(50, config.show.bronze, "bronze is not above silver");
 		assertEquals(80, config.inbreeding.strong, "strong is not below mild");

@@ -129,7 +129,7 @@ public final class GardenRules {
 	/** 設定の値を移す（範囲は {@link GardenConfig#clamp} で直してあるもの）。 */
 	public static void apply(GardenConfig config) {
 		GardenConfig.Genetics g = config.genetics;
-		CROSSOVER = new CrossoverSettings(g.crossoverRate, g.crossoverCutPoints);
+		CROSSOVER = new CrossoverSettings(g.crossoverGapRate);
 		MUTATION = new MutationRates(g.mutationFlip, g.mutationDrift, g.mutationRare);
 		MUTATION_BOOST = new MutationBoost(g.boostBelow50, g.boostBelow30, g.boostFertilizer, g.boostCap);
 

@@ -13,10 +13,10 @@ import java.util.random.RandomGenerator;
  *
  * <ol>
  *   <li>染色体1本ごとに、2組のどちらから始めるかを半々で決める（染色体どうしは別々に受け継がれる）</li>
- *   <li>交叉の確率で、遺伝子と遺伝子の間から切る所を選ぶ（1か所か2か所）</li>
- *   <li>切る所までは始めの組、そこから先はもう一方の組の遺伝子を使う（2か所なら、2つ目でまた戻る）</li>
+ *   <li>遺伝子と遺伝子の間1つごとに、交叉の確率で切れるかを別々に決める</li>
+ *   <li>始めの組の遺伝子を使い、切れた所を通るたびに、もう一方の組に乗り換える</li>
  * </ol>
- * 変異の印は遺伝子と一緒に渡る。
+ * 離れた遺伝子ほど分かれやすく、別の染色体と同じ半々に近づいていく。変異の印は遺伝子と一緒に渡る。
  */
 public final class Crossover {
 	private Crossover() {
@@ -29,22 +29,14 @@ public final class Crossover {
 			List<Locus> loci = type.loci();
 			Haplotype current = random.nextBoolean() ? parent.father() : parent.mother();
 			Haplotype other = current == parent.father() ? parent.mother() : parent.father();
-			int cutA = Integer.MAX_VALUE;
-			int cutB = Integer.MAX_VALUE;
-			int gaps = loci.size() - 1;
-			if (gaps > 0 && random.nextDouble() < settings.rate()) {
-				// 切る所 i は「i-1 番目と i 番目の間」（1〜gaps）。
-				cutA = 1 + random.nextInt(gaps);
-				if (settings.cutPoints() >= 2 && gaps >= 2) {
-					int b = 1 + random.nextInt(gaps - 1);
-					if (b >= cutA) b++;
-					cutB = Math.max(cutA, b);
-					cutA = Math.min(cutA, b);
-				}
-			}
 			for (int i = 0; i < loci.size(); i++) {
-				boolean swapped = (i >= cutA) != (i >= cutB);
-				out.copy(swapped ? other : current, loci.get(i));
+				// i 番目の前の隙間（i-1 番目と i 番目の間）で切れたら、もう一方の組に乗り換える
+				if (i > 0 && random.nextDouble() < settings.gapRate()) {
+					Haplotype t = current;
+					current = other;
+					other = t;
+				}
+				out.copy(current, loci.get(i));
 			}
 		}
 		return out.build();
