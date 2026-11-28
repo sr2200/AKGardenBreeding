@@ -23,6 +23,12 @@ public final class GardenRules {
 	private GardenRules() {
 	}
 
+	// ---- のんびり（設計書 8.2）
+	/** のんびりの切り替え。入の間は、枯れない・老いない・近交で弱らない・品評会の賞の基準点を {@link #RELAXED_RIBBON_DROP} 下げる。 */
+	public static volatile boolean RELAXED = false;
+	/** のんびりの時に、賞の基準点を下げる分。 */
+	public static final int RELAXED_RIBBON_DROP = 15;
+
 	// ---- 遺伝
 	public static volatile CrossoverSettings CROSSOVER = CrossoverSettings.DEFAULT;
 	public static volatile MutationRates MUTATION = MutationRates.DEFAULT;
@@ -67,6 +73,8 @@ public final class GardenRules {
 	public static volatile int MAGNIFIER_GENES_AT = 30;
 
 	// ---- 品評会（設計書 7章）
+	/** 品評会を開くか（設計書 7.4。既定 入）。 */
+	public static volatile boolean SHOW_ENABLED = true;
 	/** 品評会の間隔（ゲームの日。既定 7）。 */
 	public static volatile int SHOW_INTERVAL_DAYS = 7;
 	/** 庭の部で見る、看板からの横の半径（既定 8）。 */
@@ -98,6 +106,12 @@ public final class GardenRules {
 	public static volatile double MULCH_GROWTH = 1.25;
 	/** ほかの人の花に、受粉・掘る・切る・株分け・種取り・壊すをさせない（設計書 5.1.2。既定 切）。 */
 	public static volatile boolean PROTECT_OTHERS = true;
+	/** 離れている間に育つか（設計書 5.1.6）。 */
+	public static volatile boolean CATCH_UP = true;
+	/** ベッドで夜を飛ばした間に育つか（設計書 5.1.6）。 */
+	public static volatile boolean SLEEP_GROWTH = true;
+	/** 追いつく時に、1回に数えるランダムティックのいちばん多い数（設計書 5.1.6）。 */
+	public static final int CATCH_UP_MAX_ROLLS = 256;
 	/** 変わり咲きの肥料を1回まくと、何回種ができるまで効くか（設計書 4.4.2）。ブロックステートの範囲なので変えられない。 */
 	public static final int FERTILIZER_USES = 3;
 	/** 腐葉土を1回まくと、何回咲くまで効くか。ブロックステートの範囲なので変えられない。 */
@@ -128,6 +142,9 @@ public final class GardenRules {
 
 	/** 設定の値を移す（範囲は {@link GardenConfig#clamp} で直してあるもの）。 */
 	public static void apply(GardenConfig config) {
+		boolean relaxed = config.relaxed;
+		RELAXED = relaxed;
+
 		GardenConfig.Genetics g = config.genetics;
 		CROSSOVER = new CrossoverSettings(g.crossoverGapRate);
 		MUTATION = new MutationRates(g.mutationFlip, g.mutationDrift, g.mutationRare);
@@ -137,7 +154,7 @@ public final class GardenRules {
 		FITNESS_WEIGHTS = new FitnessCalculator.Weights(f.weightBase, f.weightHardiness, f.weightLack, f.weightExcess, f.weightAllowance);
 		FITNESS_GROWTH_EFFECT = f.growthEffect;
 		FITNESS_SEED_EFFECT = f.seedEffect;
-		WITHER = f.wither;
+		WITHER = f.wither && !relaxed;
 		WITHER_ONE_IN = f.witherOneIn;
 		WATER_RANGE = f.waterRange;
 		GREENHOUSE_RANGE = f.greenhouseRange;
@@ -152,14 +169,16 @@ public final class GardenRules {
 		BED_TICKS_PER_GENERATION = n.bedTicksPerGeneration;
 
 		GardenConfig.Inbreeding b = config.inbreeding;
-		INBREEDING = new InbreedingEffect(b.enabled, b.mild, b.strong);
+		INBREEDING = new InbreedingEffect(b.enabled && !relaxed, b.mild, b.strong);
 
 		GardenConfig.Life l = config.life;
 		GROWTH_ONE_IN = l.growthOneIn;
 		MULCH_GROWTH = l.mulchGrowth;
-		SEED_ROUNDS = l.seedRounds;
+		SEED_ROUNDS = relaxed ? 0 : l.seedRounds;
 		REGROW_DAYS = l.regrowDays;
 		PROTECT_OTHERS = l.protectOthers;
+		CATCH_UP = l.catchUp;
+		SLEEP_GROWTH = l.sleepGrowth;
 
 		GardenConfig.Natural c = config.natural;
 		NATURAL_CROSSING = c.enabled;
@@ -173,11 +192,13 @@ public final class GardenRules {
 		MAGNIFIER_GENES_AT = config.almanac.genesAt;
 
 		GardenConfig.Show s = config.show;
+		SHOW_ENABLED = s.enabled;
 		SHOW_INTERVAL_DAYS = s.intervalDays;
 		SHOW_GARDEN_RADIUS = s.gardenRadius;
 		SHOW_GARDEN_HEIGHT = s.gardenHeight;
 		SHOW_STAND_RANGE = s.standRange;
-		RIBBONS = new Ribbon.Thresholds(s.gold, s.silver, s.bronze, s.varietiesPerPoint, s.maxRaise);
+		int drop = relaxed ? RELAXED_RIBBON_DROP : 0;
+		RIBBONS = new Ribbon.Thresholds(s.gold - drop, s.silver - drop, s.bronze - drop, s.varietiesPerPoint, s.maxRaise);
 		prizes = new long[] {s.prizeGold, s.prizeSilver, s.prizeBronze, s.prizeEffort};
 	}
 }

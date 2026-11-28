@@ -1,6 +1,6 @@
 package com.akf.garden.block;
 
-import com.akf.garden.almanac.GardenAlmanac;
+import com.akf.garden.breeding.FlowerClock;
 import com.akf.garden.breeding.FlowerFitness;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.breeding.NaturalCrossing;
@@ -10,7 +10,6 @@ import com.akf.garden.core.appearance.Traits.Form;
 import com.akf.garden.core.appearance.Traits.Pattern;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessEffect;
-import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
@@ -148,6 +147,8 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return;
+		// ここまでの育ちは見た（離れている間の育ちは、ここから数える。設計書 5.1.6）
+		flower.setGrownAt(FlowerClock.now(level));
 		FlowerStage stage = state.getValue(STAGE);
 		if (stage == FlowerStage.WITHERED) {
 			NaturalCrossing.onWitheredTick(level, pos, random);
@@ -155,7 +156,8 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		}
 		if (flower.genome() == null) return;
 		Fitness fitness = FlowerFitness.of(level, pos, flower);
-		if (GardenRules.WITHER && fitness.value() < 20 && random.nextInt(GardenRules.WITHER_ONE_IN) == 0) {
+		// お気に入りの株は、とても合わない所でも枯れない（設計書 5.1.7）
+		if (GardenRules.WITHER && !flower.isFavorite() && fitness.value() < 20 && random.nextInt(GardenRules.WITHER_ONE_IN) == 0) {
 			FlowerActions.wither(level, pos);
 			return;
 		}
@@ -163,9 +165,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 			NaturalCrossing.onRandomTick(level, pos, random);
 			return;
 		}
-		double chance = FitnessEffect.growthMultiplier(fitness.value(), GardenRules.FITNESS_GROWTH_EFFECT)
-				* FlowerbedSoilBlock.growthMultiplier(level.getBlockState(pos.below())) / GardenRules.GROWTH_ONE_IN;
-		if (random.nextDouble() >= chance) return;
+		if (random.nextDouble() >= growthChance(level, pos, fitness)) return;
 		if (stage.isGrowing()) {
 			FlowerActions.grow(level, pos);
 		} else if (stage == FlowerStage.BLOOM) {
@@ -173,19 +173,30 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		}
 	}
 
-	/** 「種」の段で右クリックすると種が取れ、花は「咲き」に戻る（設計書 5.1.1）。 */
+	/** ランダムティック1回で1段育つ確率：育つ速さ × 適合度 × 腐葉土（設計書 4.5.3）。離れている間の育ち（5.1.6）も同じ確率を使う。 */
+	public static double growthChance(ServerLevel level, BlockPos pos, Fitness fitness) {
+		return FitnessEffect.growthMultiplier(fitness.value(), GardenRules.FITNESS_GROWTH_EFFECT)
+				* FlowerbedSoilBlock.growthMultiplier(level.getBlockState(pos.below())) / GardenRules.GROWTH_ONE_IN;
+	}
+
+	/**
+	 * 「種」の段で右クリックすると種が取れ、花は「咲き」に戻る（設計書 5.1.1）。しゃがんで素手なら、周り（横 1・縦 上下1）の
+	 * 「種」の段の花からまとめて取る（ほかの人の花を守る設定で取れない花は飛ばす）。
+	 */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (state.getValue(STAGE) != FlowerStage.SEED) return InteractionResult.PASS;
-		if (level instanceof ServerLevel serverLevel) {
-			if (!FlowerActions.mayTouch(player, level, pos)) return InteractionResult.FAIL;
-			GenomeData mother = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity f ? f.genome() : null;
-			GenomeData father = level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity f && f.pollen() != null ? f.pollen().father() : null;
-			List<ItemStack> seeds = FlowerActions.harvestSeeds(serverLevel, pos);
-			if (mother != null && father != null && player instanceof ServerPlayer serverPlayer) {
-				List<GenomeData> got = new ArrayList<>();
-				for (ItemStack s : seeds) if (s.get(ModDataComponents.GENOME) != null) got.add(s.get(ModDataComponents.GENOME));
-				GardenAlmanac.onSeeds(serverPlayer, mother, father, got);
+		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+			List<ItemStack> seeds = new ArrayList<>();
+			boolean together = player.isSecondaryUseActive() && player.getMainHandItem().isEmpty();
+			if (!together) {
+				if (!FlowerActions.pickSeeds(serverPlayer, serverLevel, pos, seeds, true)) return InteractionResult.FAIL;
+			} else {
+				int picked = 0;
+				for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+					if (FlowerActions.pickSeeds(serverPlayer, serverLevel, p.immutable(), seeds, p.equals(pos))) picked++;
+				}
+				if (picked == 0) return InteractionResult.FAIL;
 			}
 			if (seeds.isEmpty()) {
 				player.sendOverlayMessage(Component.translatable("message.ak_garden.no_seeds").withStyle(ChatFormatting.YELLOW));
@@ -205,6 +216,13 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		if (stack.is(ModItems.SPORT_FERTILIZER)) {
 			return FlowerbedSoilBlock.spreadFertilizer(level, pos.below(), player, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
+		if (stack.is(Items.NAME_TAG)) {
+			// 名札でお気に入りの株にする（設計書 5.1.7）
+			if (level instanceof ServerLevel serverLevel) {
+				return FlowerActions.nameFavorite(serverLevel, pos, player, stack) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (!stack.is(Items.SHEARS) || state.getValue(STAGE) != FlowerStage.BLOOM) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel serverLevel) {
 			if (!FlowerActions.mayTouch(player, level, pos)) return InteractionResult.FAIL;
@@ -217,13 +235,16 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** 手で壊した時も、遺伝子はそのまま株（芽なら種）として落ちる。「種」の段なら、できていた種も落ちる。枯れた花は腐葉土。 */
+	/**
+	 * 手で壊した時も、遺伝子はそのまま株（芽なら種）として落ちる。「種」の段なら、できていた種も落ちる。枯れた花は腐葉土。
+	 * お気に入りの株は、名前を付けて落とす（設計書 5.1.7）。
+	 */
 	@Override
 	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
 		BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
 		List<ItemStack> drops = new ArrayList<>();
 		if (be instanceof BreedFlowerBlockEntity flower) {
-			ItemStack drop = FlowerActions.itemFor(this, state, flower.genome());
+			ItemStack drop = FlowerActions.itemFor(this, state, flower.genome(), flower.favorite());
 			if (!drop.isEmpty()) drops.add(drop);
 			if (state.getValue(STAGE) == FlowerStage.SEED) {
 				drops.addAll(FlowerActions.seedsOf(this, flower, params.getLevel(), BlockPos.containing(params.getParameter(LootContextParams.ORIGIN))));

@@ -74,4 +74,52 @@ class ConfigTest {
 		assertEquals(Ribbon.SILVER, GardenRules.RIBBONS.of(80, 0));
 		assertEquals(999, GardenRules.prizeOf(Ribbon.SILVER));
 	}
+
+	@Test
+	void newSwitchesRoundTrip() {
+		GardenConfig config = GardenConfig.defaults();
+		assertFalse(config.relaxed);
+		assertTrue(config.life.catchUp);
+		assertTrue(config.life.sleepGrowth);
+		assertTrue(config.show.enabled);
+		config.relaxed = true;
+		config.life.catchUp = false;
+		config.life.sleepGrowth = false;
+		config.show.enabled = false;
+		GardenConfig copy = ConfigManager.copy(config);
+		assertTrue(copy.relaxed);
+		assertFalse(copy.life.catchUp);
+		assertFalse(copy.life.sleepGrowth);
+		assertFalse(copy.show.enabled);
+		GardenRules.apply(copy);
+		assertFalse(GardenRules.CATCH_UP);
+		assertFalse(GardenRules.SLEEP_GROWTH);
+		assertFalse(GardenRules.SHOW_ENABLED);
+	}
+
+	/** のんびり（設計書 8.2）：入の間だけ上書きし、個々の設定の値は書き換えない。 */
+	@Test
+	void relaxedOverridesWithoutChangingValues() {
+		GardenConfig config = GardenConfig.defaults();
+		config.relaxed = true;
+		GardenRules.apply(config);
+		assertFalse(GardenRules.WITHER);
+		assertEquals(0, GardenRules.SEED_ROUNDS);
+		assertFalse(GardenRules.INBREEDING.enabled());
+		// 基準点が 15 下がる（金 60・銀 40・銅 20）
+		assertEquals(Ribbon.GOLD, GardenRules.RIBBONS.of(60, 0));
+		assertEquals(Ribbon.SILVER, GardenRules.RIBBONS.of(40, 0));
+		assertEquals(Ribbon.BRONZE, GardenRules.RIBBONS.of(20, 0));
+		assertTrue(config.fitness.wither);
+		assertEquals(3, config.life.seedRounds);
+		assertTrue(config.inbreeding.enabled);
+		assertEquals(75, config.show.gold);
+
+		config.relaxed = false;
+		GardenRules.apply(config);
+		assertTrue(GardenRules.WITHER);
+		assertEquals(3, GardenRules.SEED_ROUNDS);
+		assertTrue(GardenRules.INBREEDING.enabled());
+		assertEquals(Ribbon.SILVER, GardenRules.RIBBONS.of(60, 0));
+	}
 }

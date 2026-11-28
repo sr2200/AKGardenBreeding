@@ -1,6 +1,7 @@
 package com.akf.garden.block;
 
 import com.akf.garden.almanac.GardenAlmanac;
+import com.akf.garden.breeding.FlowerClock;
 import com.akf.garden.breeding.FlowerFitness;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.breeding.Pollination;
@@ -23,6 +24,7 @@ import com.akf.garden.registry.ModItems;
 import com.akf.garden.strain.Strain;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -75,14 +77,46 @@ public final class FlowerActions {
 	 * 株の番号が無ければ（種・野生の花から取った株）、ここで付ける（設計書 5.2.2）。
 	 */
 	public static boolean plant(ServerLevel level, BlockPos pos, BreedFlowerBlock block, GenomeData genome, FlowerStage stage, UUID owner) {
+		return plant(level, pos, block, genome, stage, owner, null);
+	}
+
+	/** 植える。{@code favorite} があれば、お気に入りの株にする（名前の付いた株を植えた時、設計書 5.1.7）。 */
+	public static boolean plant(ServerLevel level, BlockPos pos, BreedFlowerBlock block, GenomeData genome, FlowerStage stage, UUID owner,
+								Component favorite) {
 		if (!canPlant(level, pos)) return false;
 		if (!genome.hasPlantId()) genome = genome.withPlantId(newPlantId(level));
 		level.setBlock(pos, block.stateFor(genome, stage), Block.UPDATE_ALL);
 		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) {
 			flower.setData(genome, owner);
+			flower.setGrownAt(FlowerClock.now(level));
+			if (favorite != null) flower.setFavorite(favorite);
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * 名札でお気に入りの株にする（設計書 5.1.7）。名前の付いた名札で、枯れていない花に使える。付けたら名札を1つ減らして {@code true}。
+	 */
+	public static boolean nameFavorite(ServerLevel level, BlockPos pos, Player player, ItemStack nameTag) {
+		Component name = nameTag.get(DataComponents.CUSTOM_NAME);
+		if (name == null) {
+			player.sendOverlayMessage(Component.translatable("message.ak_garden.favorite.no_name").withStyle(ChatFormatting.YELLOW));
+			return false;
+		}
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof BreedFlowerBlock) || !state.getValue(BreedFlowerBlock.STAGE).isAlive()) {
+			player.sendOverlayMessage(Component.translatable("message.ak_garden.favorite.withered").withStyle(ChatFormatting.YELLOW));
+			return false;
+		}
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) return false;
+		if (!mayTouch(player, level, pos)) return false;
+		flower.setFavorite(name);
+		if (!player.hasInfiniteMaterials()) nameTag.shrink(1);
+		player.sendOverlayMessage(Component.translatable("message.ak_garden.favorite.named", name).withStyle(ChatFormatting.GREEN));
+		level.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 3, 0.25, 0.2, 0.25, 0.0);
+		level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 1.5f);
+		return true;
 	}
 
 	private static long newPlantId(ServerLevel level) {
@@ -158,7 +192,7 @@ public final class FlowerActions {
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof BreedFlowerBlock block)) return ItemStack.EMPTY;
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return ItemStack.EMPTY;
-		ItemStack item = itemFor(block, state, flower.genome());
+		ItemStack item = itemFor(block, state, flower.genome(), flower.favorite());
 		level.removeBlock(pos, false);
 		return item;
 	}
@@ -211,6 +245,27 @@ public final class FlowerActions {
 		return seeds;
 	}
 
+	/**
+	 * 遊ぶ人が「種」の段の花から種を取る：図鑑に知らせ、持ち物に入れる（設計書 5.1.1）。ほかの人の花を守る設定で取れない時は {@code false}
+	 * （{@code tell} の時だけ知らせる）。種が 0 の時も取ったことになる。
+	 */
+	public static boolean pickSeeds(ServerPlayer player, ServerLevel level, BlockPos pos, List<ItemStack> into, boolean tell) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof BreedFlowerBlock) || state.getValue(BreedFlowerBlock.STAGE) != FlowerStage.SEED) return false;
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return false;
+		if (!mayTouch(player, level, pos, tell)) return false;
+		GenomeData mother = flower.genome();
+		GenomeData father = flower.pollen() != null ? flower.pollen().father() : null;
+		List<ItemStack> seeds = harvestSeeds(level, pos);
+		if (mother != null && father != null) {
+			List<GenomeData> got = new ArrayList<>();
+			for (ItemStack s : seeds) if (s.get(ModDataComponents.GENOME) != null) got.add(s.get(ModDataComponents.GENOME));
+			GardenAlmanac.onSeeds(player, mother, father, got);
+		}
+		into.addAll(seeds);
+		return true;
+	}
+
 	/** 受粉した花の種（取る・壊した時に落とす）。受粉していなければ空。 */
 	static List<ItemStack> seedsOf(BreedFlowerBlock block, BreedFlowerBlockEntity flower, ServerLevel level, BlockPos pos) {
 		Strain strain = block.strain();
@@ -228,10 +283,12 @@ public final class FlowerActions {
 	}
 
 	/**
-	 * 種を付けた回数を1つ足す（株の老い、設計書 5.1.1）。{@link GardenRules#SEED_ROUNDS} に届いたら「枯れ」にして {@code true}。
+	 * 種を付けた回数を1つ足す（株の老い、設計書 5.1.1）。お気に入りの株は数えない。{@link GardenRules#SEED_ROUNDS} に届いたら「枯れ」にして {@code true}。
 	 */
 	public static boolean addSeedRound(ServerLevel level, BlockPos pos) {
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return false;
+		// お気に入りの株は老いない（設計書 5.1.7）
+		if (flower.isFavorite()) return false;
 		flower.setSeedRounds(flower.seedRounds() + 1);
 		if (GardenRules.SEED_ROUNDS > 0 && flower.seedRounds() >= GardenRules.SEED_ROUNDS) {
 			wither(level, pos);
@@ -285,6 +342,17 @@ public final class FlowerActions {
 	 * 枯れた花は腐葉土になる（遺伝子は残らない）。
 	 */
 	public static ItemStack itemFor(BreedFlowerBlock block, BlockState state, GenomeData genome) {
+		return itemFor(block, state, genome, null);
+	}
+
+	/** {@code favorite} があれば、アイテムにその名前を付ける（お気に入りの株を掘る・壊した時、設計書 5.1.7）。 */
+	public static ItemStack itemFor(BreedFlowerBlock block, BlockState state, GenomeData genome, Component favorite) {
+		ItemStack stack = itemWithoutName(block, state, genome);
+		if (favorite != null && !stack.isEmpty() && !stack.is(ModItems.MULCH)) stack.set(DataComponents.CUSTOM_NAME, favorite);
+		return stack;
+	}
+
+	private static ItemStack itemWithoutName(BreedFlowerBlock block, BlockState state, GenomeData genome) {
 		FlowerStage stage = state.getValue(BreedFlowerBlock.STAGE);
 		if (stage == FlowerStage.WITHERED) return new ItemStack(ModItems.MULCH);
 		Strain strain = block.strain();
@@ -321,10 +389,15 @@ public final class FlowerActions {
 	 * クリエイティブの人は出せる。出せない時は知らせる。持ち主はサーバーでだけ分かるので、サーバーで呼ぶ。
 	 */
 	public static boolean mayTouch(Player player, Level level, BlockPos pos) {
+		return mayTouch(player, level, pos, true);
+	}
+
+	/** {@code tell} が {@code false} なら、出せない時も知らせない（まとめて種を取る時）。 */
+	public static boolean mayTouch(Player player, Level level, BlockPos pos, boolean tell) {
 		if (!GardenRules.PROTECT_OTHERS || player == null || player.isCreative()) return true;
 		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.owner() == null) return true;
 		if (flower.owner().equals(player.getUUID())) return true;
-		player.sendOverlayMessage(Component.translatable("message.ak_garden.not_your_flower").withStyle(ChatFormatting.YELLOW));
+		if (tell) player.sendOverlayMessage(Component.translatable("message.ak_garden.not_your_flower").withStyle(ChatFormatting.YELLOW));
 		return false;
 	}
 

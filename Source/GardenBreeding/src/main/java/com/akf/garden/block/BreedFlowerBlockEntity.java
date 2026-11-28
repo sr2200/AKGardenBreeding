@@ -14,6 +14,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -27,7 +29,8 @@ import java.util.UUID;
 
 /**
  * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）、受粉した時の父（{@code pollen}）、
- * 種を付けた回数（{@code seed_rounds}）、枯れた時刻（{@code withered_at}）、最後に出した適合度（{@code fitness}）を持つ。
+ * 種を付けた回数（{@code seed_rounds}）、枯れた時刻（{@code withered_at}）、最後に出した適合度（{@code fitness}）、
+ * 最後に育ちを見た花の時刻（{@code grown_at}、設計書 5.1.6）、お気に入りの名前（{@code favorite}、設計書 5.1.7）を持つ。
  * 遺伝子と適合度は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色と葉のつや（{@link FlowerLook}）。
  */
 public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlockEntity {
@@ -41,6 +44,10 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 	private long witheredAt = -1;
 	/** 最後に出した適合度（0〜100）。まだ出していなければ {@code -1}。 */
 	private int fitness = -1;
+	/** 最後に育ちを見た花の時刻（設計書 5.1.6）。まだ分からない時は {@code -1}。 */
+	private long grownAt = -1;
+	/** お気に入りの株の名前（名札、設計書 5.1.7）。お気に入りでなければ {@code null}。 */
+	private Component favorite;
 	/** 覚えている適合度（理由つき）と、出した時刻。保存しない（読み込んだあとは読み直す）。 */
 	private Fitness cachedFitness;
 	private long cachedAt;
@@ -102,6 +109,32 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		setChanged();
 	}
 
+	public long grownAt() {
+		return grownAt;
+	}
+
+	/** 最後に育ちを見た花の時刻を入れる（ランダムティック・追いついた時）。表示に使わないので、クライアントには知らせない。 */
+	public void setGrownAt(long grownAt) {
+		if (this.grownAt == grownAt) return;
+		this.grownAt = grownAt;
+		setChanged();
+	}
+
+	/** お気に入りの名前。お気に入りでなければ {@code null}。 */
+	public Component favorite() {
+		return favorite;
+	}
+
+	public boolean isFavorite() {
+		return favorite != null;
+	}
+
+	/** お気に入りにする（{@code null} でやめる）。 */
+	public void setFavorite(Component favorite) {
+		this.favorite = favorite;
+		setChanged();
+	}
+
 	/** 最後に出した適合度。まだなら {@code -1}。 */
 	public int fitness() {
 		return fitness;
@@ -158,6 +191,8 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		seedRounds = input.getIntOr("seed_rounds", 0);
 		witheredAt = input.getLongOr("withered_at", -1L);
 		fitness = input.getIntOr("fitness", -1);
+		grownAt = input.getLongOr("grown_at", -1L);
+		favorite = input.read("favorite", ComponentSerialization.CODEC).orElse(null);
 		cachedFitness = null;
 		int before = petalColor;
 		updateColor();
@@ -176,6 +211,8 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		if (seedRounds > 0) output.putInt("seed_rounds", seedRounds);
 		if (witheredAt >= 0) output.putLong("withered_at", witheredAt);
 		if (fitness >= 0) output.putInt("fitness", fitness);
+		if (grownAt >= 0) output.putLong("grown_at", grownAt);
+		if (favorite != null) output.store("favorite", ComponentSerialization.CODEC, favorite);
 	}
 
 	@Override

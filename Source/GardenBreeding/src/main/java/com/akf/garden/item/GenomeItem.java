@@ -13,6 +13,7 @@ import com.akf.garden.network.SyncedRegistry;
 import com.akf.garden.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -67,7 +68,9 @@ public class GenomeItem extends Item {
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			FlowerStage stage = seed ? FlowerStage.SPROUT : FlowerStage.BUD;
-			if (!FlowerActions.plant(serverLevel, target, block, genome, stage, player == null ? null : player.getUUID())) {
+			// 名前の付いた株・種を植えると、お気に入りの株になる（設計書 5.1.7）
+			if (!FlowerActions.plant(serverLevel, target, block, genome, stage, player == null ? null : player.getUUID(),
+					stack.get(DataComponents.CUSTOM_NAME))) {
 				return InteractionResult.FAIL;
 			}
 			level.playSound(null, target, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0f, 1.0f);

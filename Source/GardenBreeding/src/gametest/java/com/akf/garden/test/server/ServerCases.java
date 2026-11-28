@@ -185,7 +185,80 @@ public final class ServerCases {
 						check(before.colorOf(i).equals(after.colorOf(i)), "name " + i);
 						check(java.util.Arrays.equals(before.rgbOf(before.colorOf(i)), after.rgbOf(after.colorOf(i))), "rgb " + i);
 					}
+				}),
+				new ServerCase("favorite-does-not-age", ServerCases::favoriteDoesNotAge),
+				new ServerCase("catch-up-grows-while-away", ServerCases::catchUpGrows),
+				new ServerCase("show-closed-does-nothing", helper -> {
+					showClosed(helper);
 				}));
+	}
+
+	/** 品評会を切っている間は、回が変わっても結果を出さず、新しい回も始めない（設計書 7.4）。 */
+	private static void showClosed(GameTestHelper helper) {
+		var server = helper.getLevel().getServer();
+		ShowState state = ShowState.get(server);
+		boolean before = com.akf.garden.breeding.GardenRules.SHOW_ENABLED;
+		try {
+			GardenShow.tick(server);
+			int show = state.show();
+			com.akf.garden.breeding.GardenRules.SHOW_ENABLED = false;
+			state.start(show - 1, state.theme());
+			GardenShow.tick(server);
+			check(state.show() == show - 1, "the show moved on while closed: " + state.show());
+			com.akf.garden.breeding.GardenRules.SHOW_ENABLED = true;
+			GardenShow.tick(server);
+			check(state.show() == show, "the show did not start again: " + state.show());
+		} finally {
+			com.akf.garden.breeding.GardenRules.SHOW_ENABLED = before;
+		}
+	}
+
+	/** お気に入りの株は老いず、掘ると名前の付いた株になり、植え直すとまたお気に入りになる（設計書 5.1.7）。 */
+	private static void favoriteDoesNotAge(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = bloomingFlower(helper, new BlockPos(1, 1, 9), "RybD-SLlPn-000001");
+		BreedFlowerBlockEntity flower = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class);
+		net.minecraft.network.chat.Component name = net.minecraft.network.chat.Component.literal("Hana");
+		flower.setFavorite(name);
+		for (int i = 0; i < com.akf.garden.breeding.GardenRules.SEED_ROUNDS + 2; i++) {
+			check(FlowerActions.pollinate(level, pos, FlowerActions.takePollen(level, pos)) == FlowerActions.PollinateResult.OK, "could not pollinate " + i);
+			check(FlowerActions.ripen(level, pos), "did not ripen " + i);
+			FlowerActions.harvestSeeds(level, pos);
+			check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "the favorite aged at round " + i);
+		}
+		check(flower.seedRounds() == 0, "seed rounds were counted: " + flower.seedRounds());
+		ItemStack dug = FlowerActions.dig(level, pos);
+		check(name.equals(dug.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME)), "the dug plant has no name: " + dug);
+		check(FlowerActions.plant(level, pos, ModBlocks.TULIP, dug.get(ModDataComponents.GENOME), FlowerStage.BUD, null,
+				dug.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME)), "could not plant again");
+		check(helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).isFavorite(), "not a favorite after planting again");
+	}
+
+	/** 離れていた分だけ、芽が育つ。離れている間に育つ設定を切ると育たない（設計書 5.1.6）。 */
+	private static void catchUpGrows(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos soil = helper.absolutePos(new BlockPos(3, 1, 9));
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")), FlowerStage.SPROUT, null),
+				"could not plant");
+		BreedFlowerBlockEntity flower = helper.getBlockEntity(soil.above(), BreedFlowerBlockEntity.class);
+		long now = com.akf.garden.breeding.FlowerClock.now(level);
+		check(flower.grownAt() == now, "grown_at was not set when planted: " + flower.grownAt() + " / " + now);
+		boolean before = com.akf.garden.breeding.GardenRules.CATCH_UP;
+		try {
+			com.akf.garden.breeding.GardenRules.CATCH_UP = false;
+			flower.setGrownAt(now - 240000);
+			com.akf.garden.breeding.FlowerClock.catchUp(level, flower, Long.MAX_VALUE, false);
+			check(level.getBlockState(soil.above()).getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "grew with catch_up off");
+			check(flower.grownAt() == now, "grown_at was not moved on");
+			com.akf.garden.breeding.GardenRules.CATCH_UP = true;
+			flower.setGrownAt(now - 240000);
+			com.akf.garden.breeding.FlowerClock.catchUp(level, flower, Long.MAX_VALUE, false);
+			FlowerStage stage = level.getBlockState(soil.above()).getValue(BreedFlowerBlock.STAGE);
+			check(stage == FlowerStage.BLOOM || stage == FlowerStage.BUD, "did not grow while away: " + stage);
+		} finally {
+			com.akf.garden.breeding.GardenRules.CATCH_UP = before;
+		}
 	}
 
 	/** 切り花を土・花壇の土に挿せて、石には挿せない。抜くと同じ付加情報のまま1つ戻る（設計書 5.1.5）。 */
@@ -712,13 +785,13 @@ public final class ServerCases {
 
 	/** データパック strain の上書きが、その系統にだけ効く（設計書 9.4）。最後に戻す。 */
 	private static void strainRulesOverride(GameTestHelper helper) {
-		var def = new com.akf.garden.data.StrainRules.Definition(java.util.Optional.of(0.9), java.util.Optional.empty(),
+		var def = new com.akf.garden.data.StrainRules.Definition(java.util.Optional.of(0.4),
 				java.util.Optional.of(new com.akf.garden.data.StrainRules.WeightsOverride(java.util.Optional.of(70), java.util.Optional.empty(),
 						java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty())));
 		try {
 			com.akf.garden.data.StrainRules.replace(java.util.Map.of("rose", def));
-			check(com.akf.garden.breeding.GardenRules.crossover("rose").rate() == 0.9, "rose crossover");
-			check(com.akf.garden.breeding.GardenRules.crossover("tulip").rate() == com.akf.garden.breeding.GardenRules.CROSSOVER.rate(), "tulip changed");
+			check(com.akf.garden.breeding.GardenRules.crossover("rose").gapRate() == 0.4, "rose crossover");
+			check(com.akf.garden.breeding.GardenRules.crossover("tulip").gapRate() == com.akf.garden.breeding.GardenRules.CROSSOVER.gapRate(), "tulip changed");
 			check(com.akf.garden.breeding.GardenRules.fitnessWeights("rose").base() == 70, "rose weights");
 			check(com.akf.garden.breeding.GardenRules.fitnessWeights("rose").lack() == com.akf.garden.breeding.GardenRules.FITNESS_WEIGHTS.lack(),
 					"unset weights are not the configured ones");

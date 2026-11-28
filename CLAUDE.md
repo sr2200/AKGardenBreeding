@@ -53,7 +53,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 - 連携のクラスは `FabricLoader.isModLoaded("ak_trade_expansion")` の時だけ読み込む
 - 遺伝子は品種の花のブロックエンティティと、アイテムのデータコンポーネント `ak_garden:genome` に持つ。切り花は `ak_garden:variety`（見た目のキー）だけ、登録品種なら `ak_garden:registered` も持つ。**切り花に付加情報を増やさない**（Trade Expansion の商品は付加情報の全部一致で数えるため。設計書 11章）
 - `genome` には `format`（版番号）を持たせ、新しい項目は省略可能にする。保存項目名は snake_case
-- SavedData は `ak_garden:almanac`（プレイヤーごとの図鑑）・`ak_garden:show`（品評会）・`ak_garden:registry`（登録品種の名簿）・`ak_garden:clock`（花の時刻。ベッドで飛ばした時間の累計。まだ作っていない）
+- SavedData は `ak_garden:almanac`（プレイヤーごとの図鑑）・`ak_garden:show`（品評会）・`ak_garden:registry`（登録品種の名簿）・`ak_garden:clock`（花の時刻。ベッドで飛ばした時間の累計）
 - データパックは `data/ak_garden/ak_garden/{strain,color_map,variety,wild,theme}/`。`/reload` で読み直す
 - 育種の苗床は「遅れて計算する」（開いた時・読み込んだ時に、過ぎた時間の分をまとめて計算する）
 - 言語ファイルは `ja_jp.json` と `en_us.json` の両方

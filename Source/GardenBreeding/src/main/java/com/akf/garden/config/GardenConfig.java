@@ -13,6 +13,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * その場では書きかえない。範囲の外の値は {@link #clamp} で直す。
  */
 public final class GardenConfig {
+	/** のんびりの切り替え（設計書 8.2）。入の間は、枯れ・老い・近交の弱り・品評会の基準点を上書きする（個々の値は書き換えない）。 */
+	public boolean relaxed;
 	public Genetics genetics;
 	public Fitness fitness;
 	public Generations generations;
@@ -22,8 +24,9 @@ public final class GardenConfig {
 	public Almanac almanac;
 	public Show show;
 
-	public GardenConfig(Genetics genetics, Fitness fitness, Generations generations, Inbreeding inbreeding, Life life, Natural natural,
+	public GardenConfig(boolean relaxed, Genetics genetics, Fitness fitness, Generations generations, Inbreeding inbreeding, Life life, Natural natural,
 						Almanac almanac, Show show) {
+		this.relaxed = relaxed;
 		this.genetics = genetics;
 		this.fitness = fitness;
 		this.generations = generations;
@@ -35,7 +38,7 @@ public final class GardenConfig {
 	}
 
 	public static GardenConfig defaults() {
-		return new GardenConfig(new Genetics(), new Fitness(), new Generations(), new Inbreeding(), new Life(), new Natural(), new Almanac(), new Show());
+		return new GardenConfig(false, new Genetics(), new Fitness(), new Generations(), new Inbreeding(), new Life(), new Natural(), new Almanac(), new Show());
 	}
 
 	private static <T> MapCodec<T> section(String name, Codec<T> codec, T defaults) {
@@ -44,6 +47,7 @@ public final class GardenConfig {
 	}
 
 	public static final Codec<GardenConfig> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.BOOL.fieldOf("relaxed").orElse(false).forGetter(c -> c.relaxed),
 			section("genetics", Genetics.CODEC, new Genetics()).forGetter(c -> c.genetics),
 			section("fitness", Fitness.CODEC, new Fitness()).forGetter(c -> c.fitness),
 			section("generations", Generations.CODEC, new Generations()).forGetter(c -> c.generations),
@@ -354,16 +358,22 @@ public final class GardenConfig {
 		public int seedRounds = 3;
 		public int regrowDays = 3;
 		public boolean protectOthers = true;
+		/** 離れている間に育つか（設計書 5.1.6）。 */
+		public boolean catchUp = true;
+		/** ベッドで夜を飛ばした間に育つか（設計書 5.1.6）。 */
+		public boolean sleepGrowth = true;
 
 		public Life() {
 		}
 
-		Life(int growthOneIn, double mulchGrowth, int seedRounds, int regrowDays, boolean protectOthers) {
+		Life(int growthOneIn, double mulchGrowth, int seedRounds, int regrowDays, boolean protectOthers, boolean catchUp, boolean sleepGrowth) {
 			this.growthOneIn = growthOneIn;
 			this.mulchGrowth = mulchGrowth;
 			this.seedRounds = seedRounds;
 			this.regrowDays = regrowDays;
 			this.protectOthers = protectOthers;
+			this.catchUp = catchUp;
+			this.sleepGrowth = sleepGrowth;
 		}
 
 		static final Codec<Life> CODEC = RecordCodecBuilder.create(i -> {
@@ -373,7 +383,9 @@ public final class GardenConfig {
 					Codec.DOUBLE.fieldOf("mulch_growth").orElse(d.mulchGrowth).forGetter(c -> c.mulchGrowth),
 					Codec.INT.fieldOf("seed_rounds").orElse(d.seedRounds).forGetter(c -> c.seedRounds),
 					Codec.INT.fieldOf("regrow_days").orElse(d.regrowDays).forGetter(c -> c.regrowDays),
-					Codec.BOOL.fieldOf("protect_others").orElse(d.protectOthers).forGetter(c -> c.protectOthers)
+					Codec.BOOL.fieldOf("protect_others").orElse(d.protectOthers).forGetter(c -> c.protectOthers),
+					Codec.BOOL.fieldOf("catch_up").orElse(d.catchUp).forGetter(c -> c.catchUp),
+					Codec.BOOL.fieldOf("sleep_growth").orElse(d.sleepGrowth).forGetter(c -> c.sleepGrowth)
 			).apply(i, Life::new);
 		});
 	}
@@ -436,6 +448,8 @@ public final class GardenConfig {
 
 	/** 品評会（設計書 7章・11.2）。 */
 	public static final class Show {
+		/** 品評会を開くか（設計書 7.4）。 */
+		public boolean enabled = true;
 		public int intervalDays = 7;
 		public int gardenRadius = 8;
 		public int gardenHeight = 3;
@@ -453,8 +467,9 @@ public final class GardenConfig {
 		public Show() {
 		}
 
-		private record Place(int intervalDays, int gardenRadius, int gardenHeight, int standRange) {
+		private record Place(boolean enabled, int intervalDays, int gardenRadius, int gardenHeight, int standRange) {
 			static final MapCodec<Place> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(true).forGetter(Place::enabled),
 					Codec.INT.fieldOf("interval_days").orElse(7).forGetter(Place::intervalDays),
 					Codec.INT.fieldOf("garden_radius").orElse(8).forGetter(Place::gardenRadius),
 					Codec.INT.fieldOf("garden_height").orElse(3).forGetter(Place::gardenHeight),
@@ -482,11 +497,12 @@ public final class GardenConfig {
 		}
 
 		static final Codec<Show> CODEC = RecordCodecBuilder.create(i -> i.group(
-				Place.CODEC.forGetter(c -> new Place(c.intervalDays, c.gardenRadius, c.gardenHeight, c.standRange)),
+				Place.CODEC.forGetter(c -> new Place(c.enabled, c.intervalDays, c.gardenRadius, c.gardenHeight, c.standRange)),
 				Awards.CODEC.forGetter(c -> new Awards(c.gold, c.silver, c.bronze, c.varietiesPerPoint, c.maxRaise)),
 				Prizes.CODEC.forGetter(c -> new Prizes(c.prizeGold, c.prizeSilver, c.prizeBronze, c.prizeEffort))
 		).apply(i, (p, a, z) -> {
 			Show s = new Show();
+			s.enabled = p.enabled;
 			s.intervalDays = p.intervalDays;
 			s.gardenRadius = p.gardenRadius;
 			s.gardenHeight = p.gardenHeight;

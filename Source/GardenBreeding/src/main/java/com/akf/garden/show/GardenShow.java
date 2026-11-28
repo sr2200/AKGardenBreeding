@@ -80,8 +80,12 @@ public final class GardenShow {
 		return Math.max(0, (show + 1) * GardenRules.SHOW_INTERVAL_DAYS - day);
 	}
 
-	/** 回が変わっていれば結果を出し、新しい回を始める。 */
+	/**
+	 * 回が変わっていれば結果を出し、新しい回を始める。品評会を切っている間（{@link GardenRules#SHOW_ENABLED}）は何もしない
+	 * （入に戻すと、その日の回から始まる。申し込みが残っていれば、その回の結果を1回だけ出す。設計書 7.4）。
+	 */
 	public static void tick(MinecraftServer server) {
+		if (!GardenRules.SHOW_ENABLED) return;
 		ShowState state = ShowState.get(server);
 		int now = showOf(GardenAlmanac.day(server));
 		if (state.show() < 0) start(server, now);
@@ -220,6 +224,11 @@ public final class GardenShow {
 	/** 看板の画面を開く（中身を送る）。 */
 	public static void openSign(ServerPlayer player, BlockPos pos) {
 		if (!(player.level().getBlockEntity(pos) instanceof ShowSignBlockEntity sign)) return;
+		if (!GardenRules.SHOW_ENABLED) {
+			// 品評会を切っている：看板は飾りとして使える（設計書 7.4）
+			player.sendOverlayMessage(Component.translatable("message.ak_garden.show.closed").withStyle(ChatFormatting.YELLOW));
+			return;
+		}
 		ServerLevel level = player.level();
 		MinecraftServer server = level.getServer();
 		ShowState state = ShowState.get(server);
@@ -254,6 +263,10 @@ public final class GardenShow {
 	public static void action(ServerPlayer player, BlockPos signPos, String action, BlockPos standPos) {
 		ServerLevel level = player.level();
 		if (!(level.getBlockEntity(signPos) instanceof ShowSignBlockEntity sign)) return;
+		if (!GardenRules.SHOW_ENABLED) {
+			tell(player, "closed");
+			return;
+		}
 		if (player.distanceToSqr(Vec3.atCenterOf(signPos)) > USE_DISTANCE * USE_DISTANCE) {
 			tell(player, "too_far");
 			return;

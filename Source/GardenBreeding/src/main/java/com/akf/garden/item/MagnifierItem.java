@@ -76,6 +76,10 @@ public class MagnifierItem extends Item {
 		}
 		if (Phenotype.isSport(genome.genome())) look.append(" ").append(Component.translatable("tooltip.ak_garden.sport").withStyle(ChatFormatting.LIGHT_PURPLE));
 		player.sendSystemMessage(look);
+		if (flower.isFavorite()) {
+			// お気に入りの株（設計書 5.1.7）
+			player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.favorite", flower.favorite()).withStyle(ChatFormatting.LIGHT_PURPLE));
+		}
 		Fitness fitness = FlowerFitness.refresh(level, pos, flower);
 		player.sendSystemMessage(Component.translatable("message.ak_garden.magnifier.fitness", FlowerText.fitness(fitness.value()),
 				FlowerText.misfits(fitness)));

@@ -22,7 +22,7 @@ import java.util.function.Supplier;
 
 /**
  * Mod Menu から開く YACL の設定画面（設計書 8.3）。{@code config/ak_garden.json} の写しを書きかえ、「保存」で書き込んで使う。
- * タブは設計書 8.2 のまとまりごと。ほかの人のサーバーにつないでいる時は、どれもサーバーの設定なので見るだけにする。
+ * タブはいちばん上の「のんびり」と、設計書 8.2 のまとまりごと。ほかの人のサーバーにつないでいる時は、どれもサーバーの設定なので見るだけにする。
  */
 public final class ConfigScreen {
 	private static final String KEY = "config.ak_garden.";
@@ -44,6 +44,10 @@ public final class ConfigScreen {
 	private YetAnotherConfigLib build() {
 		GardenConfig d = GardenConfig.defaults();
 
+		// のんびりの切り替えは、いちばん上のタブに置く（設計書 8.3）
+		ConfigCategory.Builder relaxed = category("relaxed")
+				.option(bool("relaxed", d.relaxed, () -> edit.relaxed, v -> edit.relaxed = v));
+
 		GardenConfig.Genetics g = edit.genetics, dg = d.genetics;
 		ConfigCategory.Builder genetics = category("genetics")
 				.option(doubleField("genetics.crossover_gap_rate", dg.crossoverGapRate, () -> g.crossoverGapRate, v -> g.crossoverGapRate = v, 0, 0.5))
@@ -64,7 +68,7 @@ public final class ConfigScreen {
 				.option(intField("fitness.weight_allowance", df.weightAllowance, () -> f.weightAllowance, v -> f.weightAllowance = v, 0, 6))
 				.option(doubleField("fitness.growth_effect", df.growthEffect, () -> f.growthEffect, v -> f.growthEffect = v, 0, 1))
 				.option(doubleField("fitness.seed_effect", df.seedEffect, () -> f.seedEffect, v -> f.seedEffect = v, 0, 1))
-				.option(bool("fitness.wither", df.wither, () -> f.wither, v -> f.wither = v))
+				.option(relaxedBool("fitness.wither", df.wither, () -> f.wither, v -> f.wither = v))
 				.option(intField("fitness.wither_one_in", df.witherOneIn, () -> f.witherOneIn, v -> f.witherOneIn = v, 1, 10000))
 				.option(intField("fitness.water_range", df.waterRange, () -> f.waterRange, v -> f.waterRange = v, 0, 8))
 				.option(intField("fitness.water_effect", df.waterEffect, () -> f.waterEffect, v -> f.waterEffect = v, 0, 6))
@@ -89,7 +93,7 @@ public final class ConfigScreen {
 
 		GardenConfig.Inbreeding b = edit.inbreeding, db = d.inbreeding;
 		ConfigCategory.Builder inbreeding = category("inbreeding")
-				.option(bool("inbreeding.enabled", db.enabled, () -> b.enabled, v -> b.enabled = v))
+				.option(relaxedBool("inbreeding.enabled", db.enabled, () -> b.enabled, v -> b.enabled = v))
 				.option(intField("inbreeding.mild", db.mild, () -> b.mild, v -> b.mild = v, 0, 100))
 				.option(intField("inbreeding.strong", db.strong, () -> b.strong, v -> b.strong = v, 0, 100));
 
@@ -97,9 +101,11 @@ public final class ConfigScreen {
 		ConfigCategory.Builder life = category("life")
 				.option(intField("life.growth_one_in", dl.growthOneIn, () -> l.growthOneIn, v -> l.growthOneIn = v, 1, 1000))
 				.option(doubleField("life.mulch_growth", dl.mulchGrowth, () -> l.mulchGrowth, v -> l.mulchGrowth = v, 1, 4))
-				.option(intField("life.seed_rounds", dl.seedRounds, () -> l.seedRounds, v -> l.seedRounds = v, 0, 100))
+				.option(relaxedInt("life.seed_rounds", dl.seedRounds, () -> l.seedRounds, v -> l.seedRounds = v, 0, 100))
 				.option(intField("life.regrow_days", dl.regrowDays, () -> l.regrowDays, v -> l.regrowDays = v, 0, 100))
-				.option(bool("life.protect_others", dl.protectOthers, () -> l.protectOthers, v -> l.protectOthers = v));
+				.option(bool("life.protect_others", dl.protectOthers, () -> l.protectOthers, v -> l.protectOthers = v))
+				.option(bool("life.catch_up", dl.catchUp, () -> l.catchUp, v -> l.catchUp = v))
+				.option(bool("life.sleep_growth", dl.sleepGrowth, () -> l.sleepGrowth, v -> l.sleepGrowth = v));
 
 		GardenConfig.Natural c = edit.natural, dc = d.natural;
 		ConfigCategory.Builder natural = category("natural")
@@ -117,13 +123,14 @@ public final class ConfigScreen {
 
 		GardenConfig.Show s = edit.show, ds = d.show;
 		ConfigCategory.Builder show = category("show")
+				.option(bool("show.enabled", ds.enabled, () -> s.enabled, v -> s.enabled = v))
 				.option(intField("show.interval_days", ds.intervalDays, () -> s.intervalDays, v -> s.intervalDays = v, 1, 100))
 				.option(intField("show.garden_radius", ds.gardenRadius, () -> s.gardenRadius, v -> s.gardenRadius = v, 1, 32))
 				.option(intField("show.garden_height", ds.gardenHeight, () -> s.gardenHeight, v -> s.gardenHeight = v, 0, 16))
 				.option(intField("show.stand_range", ds.standRange, () -> s.standRange, v -> s.standRange = v, 1, 32))
-				.option(intField("show.gold", ds.gold, () -> s.gold, v -> s.gold = v, 0, 1000))
-				.option(intField("show.silver", ds.silver, () -> s.silver, v -> s.silver = v, 0, 1000))
-				.option(intField("show.bronze", ds.bronze, () -> s.bronze, v -> s.bronze = v, 0, 1000))
+				.option(relaxedInt("show.gold", ds.gold, () -> s.gold, v -> s.gold = v, 0, 1000))
+				.option(relaxedInt("show.silver", ds.silver, () -> s.silver, v -> s.silver = v, 0, 1000))
+				.option(relaxedInt("show.bronze", ds.bronze, () -> s.bronze, v -> s.bronze = v, 0, 1000))
 				.option(intField("show.varieties_per_point", ds.varietiesPerPoint, () -> s.varietiesPerPoint, v -> s.varietiesPerPoint = v, 1, 10000))
 				.option(intField("show.max_raise", ds.maxRaise, () -> s.maxRaise, v -> s.maxRaise = v, 0, 100))
 				.option(longField("show.prize_gold", ds.prizeGold, () -> s.prizeGold, v -> s.prizeGold = v))
@@ -133,6 +140,7 @@ public final class ConfigScreen {
 
 		return YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
+				.category(relaxed.build())
 				.category(genetics.build())
 				.category(fitness.build())
 				.category(generations.build())
@@ -160,7 +168,15 @@ public final class ConfigScreen {
 	}
 
 	private OptionDescription description(String key) {
+		return description(key, false);
+	}
+
+	/** {@code relaxed}：のんびりの切り替えで上書きされる項目なら、そのことを説明に足す（設計書 8.3）。 */
+	private OptionDescription description(String key, boolean relaxed) {
 		Component text = Component.translatable(KEY + key + ".desc");
+		if (relaxed) {
+			text = Component.empty().append(text).append("\n\n").append(Component.translatable(KEY + key + ".relaxed").withStyle(ChatFormatting.DARK_GREEN));
+		}
 		if (serverLocked) {
 			text = Component.empty().append(text).append("\n\n").append(Component.translatable(KEY + "server_locked").withStyle(ChatFormatting.RED));
 		}
@@ -173,17 +189,33 @@ public final class ConfigScreen {
 	}
 
 	private Option<Boolean> bool(String key, boolean def, Supplier<Boolean> get, Consumer<Boolean> set) {
+		return bool(key, def, get, set, false);
+	}
+
+	private Option<Boolean> relaxedBool(String key, boolean def, Supplier<Boolean> get, Consumer<Boolean> set) {
+		return bool(key, def, get, set, true);
+	}
+
+	private Option<Boolean> bool(String key, boolean def, Supplier<Boolean> get, Consumer<Boolean> set, boolean relaxed) {
 		return server(Option.<Boolean>createBuilder()
 				.name(Component.translatable(KEY + key))
-				.description(description(key))
+				.description(description(key, relaxed))
 				.binding(def, get, set)
 				.controller(TickBoxControllerBuilder::create));
 	}
 
 	private Option<Integer> intField(String key, int def, Supplier<Integer> get, Consumer<Integer> set, int min, int max) {
+		return intField(key, def, get, set, min, max, false);
+	}
+
+	private Option<Integer> relaxedInt(String key, int def, Supplier<Integer> get, Consumer<Integer> set, int min, int max) {
+		return intField(key, def, get, set, min, max, true);
+	}
+
+	private Option<Integer> intField(String key, int def, Supplier<Integer> get, Consumer<Integer> set, int min, int max, boolean relaxed) {
 		return server(Option.<Integer>createBuilder()
 				.name(Component.translatable(KEY + key))
-				.description(description(key))
+				.description(description(key, relaxed))
 				.binding(def, get, set)
 				.controller(o -> IntegerFieldControllerBuilder.create(o).range(min, max)));
 	}
