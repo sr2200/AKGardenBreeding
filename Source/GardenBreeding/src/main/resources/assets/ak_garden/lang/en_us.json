@@ -508,7 +508,7 @@
 	"config.ak_garden.life.regrow_days": "Days until a withered flower resprouts",
 	"config.ak_garden.life.regrow_days.desc": "A withered flower disappears after this many days and a new sprout grows from its fallen seed (fathered by a nearby blooming flower of the same strain, if any). Nothing sprouts in very unsuitable places. 0: never disappears. Default 3",
 	"config.ak_garden.life.protect_others": "Protect others' flowers",
-	"config.ak_garden.life.protect_others.desc": "Others cannot pollinate, dig, cut, graft, harvest or break flowers you planted (except in creative). Default off",
+	"config.ak_garden.life.protect_others.desc": "Others cannot pollinate, dig, cut, graft, harvest or break flowers you planted (except in creative). Default on",
 	"config.ak_garden.natural.enabled": "Natural crossing",
 	"config.ak_garden.natural.enabled.desc": "Blooming flowers next to each other sow seeds on nearby empty flowerbed soil. Default on",
 	"config.ak_garden.natural.one_in": "Chance (1/N)",

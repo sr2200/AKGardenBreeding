@@ -356,7 +356,7 @@ public final class GardenConfig {
 		public double mulchGrowth = 1.25;
 		public int seedRounds = 3;
 		public int regrowDays = 3;
-		public boolean protectOthers = false;
+		public boolean protectOthers = true;
 
 		public Life() {
 		}

@@ -97,7 +97,7 @@ public final class GardenRules {
 	/** 腐葉土をまいた花壇の土で、育つ速さに掛ける倍率。 */
 	public static volatile double MULCH_GROWTH = 1.25;
 	/** ほかの人の花に、受粉・掘る・切る・株分け・種取り・壊すをさせない（設計書 5.1.2。既定 切）。 */
-	public static volatile boolean PROTECT_OTHERS = false;
+	public static volatile boolean PROTECT_OTHERS = true;
 	/** 変わり咲きの肥料を1回まくと、何回種ができるまで効くか（設計書 4.4.2）。ブロックステートの範囲なので変えられない。 */
 	public static final int FERTILIZER_USES = 3;
 	/** 腐葉土を1回まくと、何回咲くまで効くか。ブロックステートの範囲なので変えられない。 */

@@ -25,7 +25,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 - Mod のアイコン（`assets/ak_garden/icon.png`）は `tools/icon/genicon.js` で作る（`node tools/icon/genicon.js`）。32×32 の絵を 4 倍にする
 - レシピの解禁（`data/ak_garden/advancement/recipes/`）は `tools/data/recipes.js` で作る（`node tools/data/recipes.js`）。レシピを足したら表に足して作り直す
 - Trade Expansion 連携のデータ（`data/ak_garden/ak_trade_expansion/`）は `tools/data/trade.js` で作る（`node tools/data/trade.js`）。名前付き品種や系統の見本を変えたら作り直す。系統の見本は `ModStrains` とスクリプトの両方にあるので、そろえる
-- 最初に出す版（0.1）には、段階11 までに作ったものを全部入れる（設計書 14章）。0.1 のリリース（`release.bat`）はユーザーに確かめてから
+- 最初に出す版（0.1）には、段階11 までに作ったものに、作物の品種改良（段階12）と連携の続き（段階13：依頼のお題・花屋。Trade Expansion 側を先に作る）を足して出す（設計書 14章）。0.1 のリリース（`release.bat`）はユーザーに確かめてから
 
 ## ディレクトリ構成
 

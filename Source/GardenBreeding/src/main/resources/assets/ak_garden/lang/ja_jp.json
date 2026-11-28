@@ -508,7 +508,7 @@
 	"config.ak_garden.life.regrow_days": "枯れた花が芽になるまで（日）",
 	"config.ak_garden.life.regrow_days.desc": "枯れた花は、この日数で無くなり、落ちた種から新しい芽が出る（近くに咲いた同じ系統の花があれば、それが父）。とても合わない所では芽は出ない。0 なら無くならない。既定 3",
 	"config.ak_garden.life.protect_others": "ほかの人の花を守る",
-	"config.ak_garden.life.protect_others.desc": "ほかの人が植えた花に、受粉・掘る・切る・株分け・種取り・壊すをさせない（クリエイティブは除く）。既定 切",
+	"config.ak_garden.life.protect_others.desc": "ほかの人が植えた花に、受粉・掘る・切る・株分け・種取り・壊すをさせない（クリエイティブは除く）。既定 入",
 	"config.ak_garden.natural.enabled": "自然な掛け合わせ",
 	"config.ak_garden.natural.enabled.desc": "咲いた花を並べておくと、近くの空いた花壇の土にひとりでに芽が出る。既定 入",
 	"config.ak_garden.natural.one_in": "起きる確率（1/N）",
