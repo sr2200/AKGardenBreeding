@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -129,8 +130,10 @@ public final class FlowerClock {
 		Set<BreedFlowerBlockEntity> queue = PENDING.get(level);
 		if (queue == null || queue.isEmpty()) return;
 		int range = Math.max(GardenRules.WATER_RANGE, GardenRules.GREENHOUSE_RANGE) + 1;
-		int done = 0;
-		for (Iterator<BreedFlowerBlockEntity> it = queue.iterator(); it.hasNext() && done < PER_TICK; ) {
+		// 先に今回の分を列から取り出してから育てる。育てる間に環境を読むと、となりのチャンクが読み込まれて
+		// その花が列に足されるので、列を回しながら育てると ConcurrentModificationException になる（0.0.23 で落ちた）
+		List<BreedFlowerBlockEntity> ready = new ArrayList<>();
+		for (Iterator<BreedFlowerBlockEntity> it = queue.iterator(); it.hasNext() && ready.size() < PER_TICK; ) {
 			BreedFlowerBlockEntity flower = it.next();
 			if (flower.isRemoved() || flower.getLevel() != level) {
 				it.remove();
@@ -140,7 +143,10 @@ public final class FlowerClock {
 			// 周りのチャンクがまだ無い時は、環境を読むとそのチャンクまで読み込んでしまうので、あとに回す
 			if (!level.hasChunksAt(pos.offset(-range, 0, -range), pos.offset(range, 0, range))) continue;
 			it.remove();
-			done++;
+			ready.add(flower);
+		}
+		for (BreedFlowerBlockEntity flower : ready) {
+			if (flower.isRemoved() || flower.getLevel() != level) continue;
 			catchUp(level, flower, Long.MAX_VALUE, false);
 		}
 	}
