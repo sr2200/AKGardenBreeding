@@ -127,16 +127,19 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		return new BreedFlowerBlockEntity(pos, state);
 	}
 
-	/** 芽・つぼみは育ち、受粉した「咲き」は「種」になり、受粉していない「咲き」は自然な掛け合わせをする。 */
+	/**
+	 * 芽・つぼみは育ち、受粉した「咲き」は「種」になり、受粉していない「咲き」は自然な掛け合わせをする。「枯れ」は日数が過ぎると芽に替わる。
+	 * ブロックステートごとに覚えられるので、設定（{@link GardenRules#REGROW_DAYS}）では変えず、{@link #randomTick} の中で見る。
+	 */
 	@Override
 	protected boolean isRandomlyTicking(BlockState state) {
-		FlowerStage stage = state.getValue(STAGE);
-		return stage != FlowerStage.SEED && stage != FlowerStage.WITHERED;
+		return state.getValue(STAGE) != FlowerStage.SEED;
 	}
 
 	/**
-	 * ランダムティック（設計書 4.5.3・5.6）：
+	 * ランダムティック（設計書 4.5.3・5.1.1・5.6）：
 	 * <ol>
+	 *   <li>「枯れ」は、枯れてから日数が過ぎていれば、無くなって落ちた種から芽が出る</li>
 	 *   <li>とても合わない花（適合度 20 未満）は、まれに枯れる</li>
 	 *   <li>受粉していない「咲き」は、自然な掛け合わせを試す</li>
 	 *   <li>ほかは、適合度と腐葉土で決まる確率で1段進む（受粉した「咲き」は「種」に）</li>
@@ -144,8 +147,13 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	 */
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) || flower.genome() == null) return;
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return;
 		FlowerStage stage = state.getValue(STAGE);
+		if (stage == FlowerStage.WITHERED) {
+			NaturalCrossing.onWitheredTick(level, pos, random);
+			return;
+		}
+		if (flower.genome() == null) return;
 		Fitness fitness = FlowerFitness.of(level, pos, flower);
 		if (GardenRules.WITHER && fitness.value() < 20 && random.nextInt(GardenRules.WITHER_ONE_IN) == 0) {
 			FlowerActions.wither(level, pos);

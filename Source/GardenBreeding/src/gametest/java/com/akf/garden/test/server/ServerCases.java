@@ -107,6 +107,18 @@ public final class ServerCases {
 				new ServerCase("soil-changes-moisture", ServerCases::soilChangesMoisture),
 				new ServerCase("self-pollination-inbreeding", ServerCases::selfPollinationInbreeding),
 				new ServerCase("aging-withers-to-mulch", ServerCases::agingWithers),
+				new ServerCase("withered-flower-regrows", ServerCases::witheredRegrows),
+				new ServerCase("almanac-on-lectern", helper -> {
+					ServerLevel level = helper.getLevel();
+					ItemStack almanac = new ItemStack(ModItems.ALMANAC);
+					check(almanac.is(net.minecraft.tags.ItemTags.LECTERN_BOOKS), "the almanac is not a lectern book");
+					BlockPos pos = helper.absolutePos(new BlockPos(7, 3, 1));
+					level.setBlockAndUpdate(pos, Blocks.LECTERN.defaultBlockState());
+					check(net.minecraft.world.level.block.LecternBlock.tryPlaceBook(null, level, pos, level.getBlockState(pos), almanac), "could not put the almanac");
+					check(level.getBlockState(pos).getValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK), "the lectern has no book");
+					check(helper.getBlockEntity(pos, net.minecraft.world.level.block.entity.LecternBlockEntity.class).getBook().is(ModItems.ALMANAC),
+							"the lectern does not hold the almanac");
+				}),
 				new ServerCase("mulch-wears-off", ServerCases::mulchWearsOff),
 				new ServerCase("natural-crossing-plants-sprout", ServerCases::naturalCrossing),
 				new ServerCase("bloom-records-last-bloom", helper -> {
@@ -331,6 +343,27 @@ public final class ServerCases {
 		check(FlowerActions.takePollen(level, pos) == null, "a withered flower gave pollen");
 		ItemStack dug = FlowerActions.dig(level, pos);
 		check(dug.is(ModItems.MULCH), "a withered flower gave " + dug);
+	}
+
+	/** 枯れた花は、日数が過ぎるまでは枯れたまま。過ぎると落ちた種から同じ場所に芽が出る（持ち主はそのまま。設計書 5.1.1）。 */
+	private static void witheredRegrows(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = bloomingFlower(helper, new BlockPos(5, 3, 7), "RybD-SLlPn-111111");
+		java.util.UUID owner = java.util.UUID.randomUUID();
+		BreedFlowerBlockEntity flower = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class);
+		flower.setData(flower.genome(), owner);
+		FlowerActions.wither(level, pos);
+		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.WITHERED, "not withered");
+		check(flower.witheredAt() == level.getGameTime(), "withered_at " + flower.witheredAt());
+		check(!NaturalCrossing.onWitheredTick(level, pos, level.getRandom()), "regrew too early");
+		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.WITHERED, "changed too early");
+		flower.setWitheredAt(level.getGameTime() - (long) com.akf.garden.breeding.GardenRules.REGROW_DAYS * 24000L);
+		check(NaturalCrossing.onWitheredTick(level, pos, level.getRandom()), "did not regrow after the days");
+		BlockState sprout = level.getBlockState(pos);
+		check(sprout.getBlock() == ModBlocks.TULIP && sprout.getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "not a sprout: " + sprout);
+		BreedFlowerBlockEntity grown = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class);
+		check(grown.genome() != null && grown.seedRounds() == 0 && grown.witheredAt() < 0, "the sprout is not new");
+		check(owner.equals(grown.owner()), "owner " + grown.owner());
 	}
 
 	/** 腐葉土をまくと、上の花が咲くたびに 1 減る。 */

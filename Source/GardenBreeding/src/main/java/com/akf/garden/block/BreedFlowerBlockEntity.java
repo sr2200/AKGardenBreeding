@@ -27,7 +27,7 @@ import java.util.UUID;
 
 /**
  * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）、受粉した時の父（{@code pollen}）、
- * 種を付けた回数（{@code seed_rounds}）、最後に出した適合度（{@code fitness}）を持つ。
+ * 種を付けた回数（{@code seed_rounds}）、枯れた時刻（{@code withered_at}）、最後に出した適合度（{@code fitness}）を持つ。
  * 遺伝子と適合度は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色と葉のつや（{@link FlowerLook}）。
  */
 public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlockEntity {
@@ -37,6 +37,8 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 	private PollenData pollen;
 	/** 種を付けた回数（株の老い、設計書 5.1.1）。 */
 	private int seedRounds;
+	/** 枯れた時刻（ゲームの時刻、設計書 5.1.1）。枯れていない・まだ分からない時は {@code -1}。 */
+	private long witheredAt = -1;
 	/** 最後に出した適合度（0〜100）。まだ出していなければ {@code -1}。 */
 	private int fitness = -1;
 	/** 覚えている適合度（理由つき）と、出した時刻。保存しない（読み込んだあとは読み直す）。 */
@@ -88,6 +90,15 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 
 	public void setSeedRounds(int seedRounds) {
 		this.seedRounds = Math.max(0, seedRounds);
+		setChanged();
+	}
+
+	public long witheredAt() {
+		return witheredAt;
+	}
+
+	public void setWitheredAt(long witheredAt) {
+		this.witheredAt = witheredAt;
 		setChanged();
 	}
 
@@ -145,6 +156,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
 		pollen = input.read("pollen", PollenData.CODEC).orElse(null);
 		seedRounds = input.getIntOr("seed_rounds", 0);
+		witheredAt = input.getLongOr("withered_at", -1L);
 		fitness = input.getIntOr("fitness", -1);
 		cachedFitness = null;
 		int before = petalColor;
@@ -162,6 +174,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		if (owner != null) output.store("owner", UUIDUtil.CODEC, owner);
 		if (pollen != null) output.store("pollen", PollenData.CODEC, pollen);
 		if (seedRounds > 0) output.putInt("seed_rounds", seedRounds);
+		if (witheredAt >= 0) output.putLong("withered_at", witheredAt);
 		if (fitness >= 0) output.putInt("fitness", fitness);
 	}
 

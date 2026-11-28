@@ -92,6 +92,8 @@ public final class GardenRules {
 	public static volatile int GROWTH_ONE_IN = 9;
 	/** 株の老い：種を付けるとこの回数で「枯れ」になる。0 なら老いない。 */
 	public static volatile int SEED_ROUNDS = 3;
+	/** 枯れた花が無くなって、落ちた種から芽が出るまでの日数（ゲームの時刻）。0 なら無くならない。 */
+	public static volatile int REGROW_DAYS = 3;
 	/** 腐葉土をまいた花壇の土で、育つ速さに掛ける倍率。 */
 	public static volatile double MULCH_GROWTH = 1.25;
 	/** ほかの人の花に、受粉・掘る・切る・株分け・種取り・壊すをさせない（設計書 5.1.2。既定 切）。 */
@@ -156,6 +158,7 @@ public final class GardenRules {
 		GROWTH_ONE_IN = l.growthOneIn;
 		MULCH_GROWTH = l.mulchGrowth;
 		SEED_ROUNDS = l.seedRounds;
+		REGROW_DAYS = l.regrowDays;
 		PROTECT_OTHERS = l.protectOthers;
 
 		GardenConfig.Natural c = config.natural;

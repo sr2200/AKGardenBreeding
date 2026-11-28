@@ -102,6 +102,7 @@ public final class GardenConfig {
 		l.growthOneIn = clamp(l.growthOneIn, 1, 1000);
 		l.mulchGrowth = clamp(l.mulchGrowth, 1, 4);
 		l.seedRounds = clamp(l.seedRounds, 0, 100);
+		l.regrowDays = clamp(l.regrowDays, 0, 100);
 
 		Natural c = natural;
 		c.oneIn = clamp(c.oneIn, 1, 10000);
@@ -354,15 +355,17 @@ public final class GardenConfig {
 		public int growthOneIn = 9;
 		public double mulchGrowth = 1.25;
 		public int seedRounds = 3;
+		public int regrowDays = 3;
 		public boolean protectOthers = false;
 
 		public Life() {
 		}
 
-		Life(int growthOneIn, double mulchGrowth, int seedRounds, boolean protectOthers) {
+		Life(int growthOneIn, double mulchGrowth, int seedRounds, int regrowDays, boolean protectOthers) {
 			this.growthOneIn = growthOneIn;
 			this.mulchGrowth = mulchGrowth;
 			this.seedRounds = seedRounds;
+			this.regrowDays = regrowDays;
 			this.protectOthers = protectOthers;
 		}
 
@@ -372,6 +375,7 @@ public final class GardenConfig {
 					Codec.INT.fieldOf("growth_one_in").orElse(d.growthOneIn).forGetter(c -> c.growthOneIn),
 					Codec.DOUBLE.fieldOf("mulch_growth").orElse(d.mulchGrowth).forGetter(c -> c.mulchGrowth),
 					Codec.INT.fieldOf("seed_rounds").orElse(d.seedRounds).forGetter(c -> c.seedRounds),
+					Codec.INT.fieldOf("regrow_days").orElse(d.regrowDays).forGetter(c -> c.regrowDays),
 					Codec.BOOL.fieldOf("protect_others").orElse(d.protectOthers).forGetter(c -> c.protectOthers)
 			).apply(i, Life::new);
 		});

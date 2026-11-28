@@ -20,6 +20,7 @@ import net.minecraft.world.phys.AABB;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.random.RandomGenerator;
 
 /**
@@ -27,6 +28,8 @@ import java.util.random.RandomGenerator;
  * まれに種ができる。父は近くの花から、適合度に応じた重みで選ぶ（設計書 4.5.5）。種はアイテムにならず、近くの空いた
  * 花壇の土に植わって「芽」から育つ（持ち主は母の持ち主）。ミツバチが近くにいると起きやすい。
  * 裏の世代は {@link GardenRules#NATURAL_HIDDEN_GENERATIONS}（母の場所の適合度で選ぶ。設計書 4.6.2）。
+ * <p>
+ * 枯れた花が日数のあとで無くなり、落ちた種から芽が出る（設計書 5.1.1）のも、父の選び方が同じなのでここでする。
  */
 public final class NaturalCrossing {
 	private NaturalCrossing() {
@@ -72,6 +75,55 @@ public final class NaturalCrossing {
 		FlowerActions.addSeedRound(level, pos);
 		return true;
 	}
+
+	/**
+	 * 「枯れ」の花にランダムティックが来た時に呼ぶ。枯れてから {@link GardenRules#REGROW_DAYS} 日が過ぎていれば {@link #regrow} する。
+	 * 枯れた時刻が分からない花（前の版で枯れた花・コマンドで置いた花）は、ここで今の時刻を覚える。芽になったか無くなったら {@code true}。
+	 */
+	public static boolean onWitheredTick(ServerLevel level, BlockPos pos, RandomSource random) {
+		if (GardenRules.REGROW_DAYS <= 0 || !(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower)) return false;
+		long now = level.getGameTime();
+		if (flower.witheredAt() < 0 || flower.witheredAt() > now) {
+			flower.setWitheredAt(now);
+			return false;
+		}
+		if (now - flower.witheredAt() < (long) GardenRules.REGROW_DAYS * DAY_TICKS) return false;
+		regrow(level, pos, Randoms.of(random));
+		return true;
+	}
+
+	/**
+	 * 枯れた花を無くし、落ちた種から同じ場所に「芽」を出す（日数を待たない。確かめ用にも使う）。種の母は枯れた花、父は近くで咲いている
+	 * 同じ系統の花（自然な掛け合わせと同じ選び方）、無ければ自家受粉。種の数が 0 なら芽は出ず、無くなるだけ。
+	 * 芽が出たら {@code true}。「枯れ」の花でなければ何もしないで {@code false}。
+	 */
+	public static boolean regrow(ServerLevel level, BlockPos pos, RandomGenerator random) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof BreedFlowerBlock block) || state.getValue(BreedFlowerBlock.STAGE) != FlowerStage.WITHERED) return false;
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity mother)) return false;
+		GenomeData motherGenome = mother.genome();
+		UUID owner = mother.owner();
+		List<GenomeData> seeds = List.of();
+		if (motherGenome != null) {
+			List<Candidate> fathers = fathers(level, pos, block);
+			GenomeData father = fathers.isEmpty() ? motherGenome
+					: FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random).genome;
+			Fitness fitness = FlowerFitness.of(level, pos, mother);
+			seeds = Pollination.seeds(block.strainId(), father, motherGenome, fitness.value(), EnvironmentReader.biomeId(level, pos),
+					GardenRules.NATURAL_HIDDEN_GENERATIONS, EnvironmentReader.read(level, pos), false, random);
+		}
+		level.removeBlock(pos, false);
+		if (seeds.isEmpty()) {
+			level.sendParticles(ParticleTypes.ASH, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.0);
+			return false;
+		}
+		if (!FlowerActions.plant(level, pos, block, seeds.get(random.nextInt(seeds.size())), FlowerStage.SPROUT, owner)) return false;
+		level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 4, 0.2, 0.1, 0.2, 0.0);
+		return true;
+	}
+
+	/** 1日のティック数。 */
+	private static final long DAY_TICKS = 24000L;
 
 	private record Candidate(BlockPos pos, GenomeData genome, int fitness) {
 	}

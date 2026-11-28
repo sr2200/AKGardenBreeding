@@ -2,6 +2,7 @@ package com.akf.garden;
 
 import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.ComposterMulch;
+import com.akf.garden.item.AlmanacLectern;
 import com.akf.garden.compat.trade.TradeCompat;
 import com.akf.garden.command.GardenCommand;
 import com.akf.garden.config.ConfigManager;
@@ -46,6 +47,7 @@ public class AkGarden implements ModInitializer {
 		GardenShow.init();
 		ServerConfig.init();
 		ComposterMulch.init();
+		AlmanacLectern.init();
 		TradeCompat.init();
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("cut_flower_dye"), CutFlowerDyeRecipe.SERIALIZER);
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> GardenCommand.register(dispatcher));

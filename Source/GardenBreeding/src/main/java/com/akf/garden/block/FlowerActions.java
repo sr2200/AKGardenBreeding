@@ -240,11 +240,14 @@ public final class FlowerActions {
 		return false;
 	}
 
-	/** 花を「枯れ」にする（老い・とても合わない所。設計書 5.1.1・4.5.3）。受けた花粉は消える。 */
+	/** 花を「枯れ」にする（老い・とても合わない所。設計書 5.1.1・4.5.3）。受けた花粉は消え、枯れた時刻を覚える。 */
 	public static void wither(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof BreedFlowerBlock) || !state.getValue(BreedFlowerBlock.STAGE).isAlive()) return;
-		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) flower.setPollen(null);
+		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) {
+			flower.setPollen(null);
+			flower.setWitheredAt(level.getGameTime());
+		}
 		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, FlowerStage.WITHERED), Block.UPDATE_CLIENTS);
 		level.playSound(null, pos, SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 0.6f, 0.8f);
 	}
