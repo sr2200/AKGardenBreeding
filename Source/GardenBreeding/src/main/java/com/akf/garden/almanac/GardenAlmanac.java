@@ -2,6 +2,7 @@ package com.akf.garden.almanac;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.component.GenomeData;
+import com.akf.garden.core.appearance.BreedingCondition;
 import com.akf.garden.core.appearance.Phenotype;
 import com.akf.garden.breeding.GardenRules;
 import com.akf.garden.core.appearance.Traits;
@@ -30,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -160,17 +162,33 @@ public final class GardenAlmanac {
 		Phenotype look = Phenotype.of(genome.genome()).withSize(bloomSize);
 		VarietyKey key = VarietyKey.of(strain, look, GardenColors.get());
 		boolean newVariety = almanac.recordBloom(key.toString(), day, genome.visibleGeneration());
-		if (newVariety && online != null) {
-			online.sendOverlayMessage(Component.translatable("message.ak_garden.almanac.new_variety", FlowerText.describe(key))
-					.withStyle(ChatFormatting.AQUA));
-		}
 		VarietyCondition.Facts facts = facts(level, pos);
+		BreedingCondition.Plant plant = plant(genome);
+		Component notYet = null;
 		for (NamedVarieties.Named named : NamedVarieties.matching(key)) {
+			if (!named.growth().test(plant)) {
+				// 見た目は合うが育ての条件が足りない：まだ載っていなければ、足りない条件だけを知らせる（設計書 6.1）
+				if (notYet == null && !almanac.named().containsKey(named.id().toString())) {
+					notYet = Component.translatable("message.ak_garden.almanac.named_not_yet",
+							named.name().copy().withStyle(ChatFormatting.GOLD), FlowerText.growth(named.growth().missing(plant)))
+							.withStyle(ChatFormatting.GRAY);
+				}
+				continue;
+			}
 			if (!named.condition().test(facts)) continue;
 			if (almanac.addNamed(named.id().toString(), day) && online != null) {
 				online.sendSystemMessage(Component.translatable("message.ak_garden.almanac.new_named", named.name().copy().withStyle(ChatFormatting.GOLD))
 						.withStyle(ChatFormatting.YELLOW));
 			}
+		}
+		if (online != null && (newVariety || notYet != null)) {
+			// 画面の下は1行だけなので、新しい見た目の品種と、名前が付くまでの条件を1つにまとめて出す
+			MutableComponent overlay = Component.empty();
+			if (newVariety) overlay.append(Component.translatable("message.ak_garden.almanac.new_variety", FlowerText.describe(key))
+					.withStyle(ChatFormatting.AQUA));
+			if (newVariety && notYet != null) overlay.append("  ");
+			if (notYet != null) overlay.append(notYet);
+			online.sendOverlayMessage(overlay);
 		}
 		if (Phenotype.isSport(genome.genome())) {
 			almanac.addSport(key.toString(), day);
@@ -196,6 +214,11 @@ public final class GardenAlmanac {
 			AlmanacRewards.check(online);
 		}
 		state.setDirty();
+	}
+
+	/** 咲いた株のようす（育ての条件、設計書 4.4.3）。 */
+	public static BreedingCondition.Plant plant(GenomeData genome) {
+		return new BreedingCondition.Plant(genome.lineage().kinds(), genome.visibleGeneration(), genome.genome().isAppearancePure());
 	}
 
 	/** 咲いた時の様子（特別な条件、設計書 4.4.3）。 */

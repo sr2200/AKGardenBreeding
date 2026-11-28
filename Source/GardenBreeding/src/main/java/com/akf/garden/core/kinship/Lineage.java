@@ -21,11 +21,17 @@ public record Lineage(List<Entry> entries) {
 	 * @param id    家系の印（野生の花を掘った時に付く数）
 	 * @param biome もとの野生の花のバイオーム（例 {@code minecraft:desert}）
 	 * @param share 割合（0〜1）
+	 * @param wild  もとの野生の花（{@code wild} の ID。分からなければ空。花の血の種類に使う、設計書 4.4.3）
 	 */
-	public record Entry(long id, String biome, double share) {
+	public record Entry(long id, String biome, double share, String wild) {
 		public Entry {
 			if (biome == null) biome = "";
+			if (wild == null) wild = "";
 			share = Double.isNaN(share) ? 0 : Math.max(0, Math.min(1, share));
+		}
+
+		public Entry(long id, String biome, double share) {
+			this(id, biome, share, "");
 		}
 	}
 
@@ -33,9 +39,14 @@ public record Lineage(List<Entry> entries) {
 		entries = entries == null ? List.of() : List.copyOf(entries);
 	}
 
-	/** 野生の花から取った株の家系（1つだけ、割合 1）。 */
+	/** 野生の花から取った株の家系（1つだけ、割合 1。もとの野生の花は分からない）。 */
 	public static Lineage wild(long id, String biome) {
-		return new Lineage(List.of(new Entry(id, biome, 1.0)));
+		return wild(id, biome, "");
+	}
+
+	/** 野生の花から取った株の家系（1つだけ、割合 1）。{@code wild} はもとの野生の花の ID。 */
+	public static Lineage wild(long id, String biome, String wild) {
+		return new Lineage(List.of(new Entry(id, biome, 1.0, wild)));
 	}
 
 	/** 子の家系：両親の割合を半分ずつ足し、多い順に {@link #MAX} まで残す。 */
@@ -50,8 +61,8 @@ public record Lineage(List<Entry> entries) {
 		for (Lineage parent : parents) {
 			if (parent == null) continue;
 			for (Entry e : parent.entries) {
-				merged.merge(e.id, new Entry(e.id, e.biome, e.share / n),
-						(x, y) -> new Entry(x.id, x.biome, x.share + y.share));
+				merged.merge(e.id, new Entry(e.id, e.biome, e.share / n, e.wild),
+						(x, y) -> new Entry(x.id, x.biome, x.share + y.share, x.wild.isEmpty() ? y.wild : x.wild));
 			}
 		}
 		List<Entry> list = new ArrayList<>(merged.values());
@@ -61,6 +72,19 @@ public record Lineage(List<Entry> entries) {
 
 	public boolean isEmpty() {
 		return entries.isEmpty();
+	}
+
+	/**
+	 * 花の血の種類（設計書 4.4.3）：もとの野生の花の違う家系の数。もとの野生の花が分からない家系は、1つずつ別に数える。
+	 */
+	public int kinds() {
+		java.util.Set<String> wilds = new java.util.HashSet<>();
+		int unknown = 0;
+		for (Entry e : entries) {
+			if (e.wild.isEmpty()) unknown++;
+			else wilds.add(e.wild);
+		}
+		return wilds.size() + unknown;
 	}
 
 	/** そのバイオームから来た家系の割合の合計。 */

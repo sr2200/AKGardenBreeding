@@ -59,4 +59,17 @@ class LineageTest {
 		assertEquals(Lineage.child(Lineage.wild(1, DESERT), Lineage.wild(2, SNOW)),
 				Lineage.mix(List.of(Lineage.wild(1, DESERT), Lineage.wild(2, SNOW))));
 	}
+
+	/** 花の血の種類は、もとの野生の花の違う家系の数（設計書 4.4.3）。 */
+	@Test
+	void kindsCountDifferentWildFlowers() {
+		Lineage twoOxeyes = Lineage.child(Lineage.wild(1, DESERT, "ak_garden:oxeye_daisy"), Lineage.wild(2, SNOW, "ak_garden:oxeye_daisy"));
+		assertEquals(1, twoOxeyes.kinds());
+		Lineage cross = Lineage.child(twoOxeyes, Lineage.wild(3, SNOW, "ak_garden:dandelion"));
+		assertEquals(2, cross.kinds());
+		assertEquals("ak_garden:dandelion", cross.entries().getFirst().wild());
+		// もとの野生の花が分からない家系は、1つずつ別に数える
+		assertEquals(3, Lineage.child(cross, Lineage.wild(4, SNOW)).kinds());
+		assertEquals(0, Lineage.NONE.kinds());
+	}
 }

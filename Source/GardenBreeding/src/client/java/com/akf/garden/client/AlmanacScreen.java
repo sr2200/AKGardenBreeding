@@ -198,9 +198,9 @@ public class AlmanacScreen extends Screen {
 				Integer day = almanac.named().get(n.id().toString());
 				if (day != null) {
 					add(Component.translatable("screen.ak_garden.almanac.named_found", n.name(), day), 4, TEXT);
-					add(withCondition(parts(n.pattern().hint(VarietyPattern.PARTS)), n.condition()), 14, DIM);
+					add(withCondition(parts(n.pattern().hint(VarietyPattern.PARTS)), n), 14, DIM);
 				} else {
-					add(withCondition(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), n.condition()), 4, DIM);
+					add(withCondition(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), n), 4, DIM);
 				}
 			}
 		}
@@ -309,9 +309,15 @@ public class AlmanacScreen extends Screen {
 		}
 	}
 
-	/** 特別な条件があれば「（満月の夜に咲く）」を後ろに足す（設計書 4.4.3）。 */
-	private static Component withCondition(Component text, VarietyCondition c) {
-		if (c.isEmpty()) return text;
+	/** 育ての条件があれば「［2種類の花の血・5世代目から］」を、特別な条件があれば「（満月の夜に咲く）」を後ろに足す（設計書 4.4.3）。 */
+	private static Component withCondition(Component text, NamedVarieties.Named n) {
+		MutableComponent out = text.copy();
+		if (!n.growth().isEmpty()) {
+			out.append(" ").append(Component.translatable("condition.ak_garden.growth_wrap", FlowerText.growth(n.growth()))
+					.withStyle(ChatFormatting.DARK_GREEN));
+		}
+		VarietyCondition c = n.condition();
+		if (c.isEmpty()) return out;
 		MutableComponent parts = Component.empty();
 		boolean first = true;
 		List<Component> items = new ArrayList<>();
@@ -326,7 +332,7 @@ public class AlmanacScreen extends Screen {
 			first = false;
 			parts.append(item);
 		}
-		return text.copy().append(" ").append(Component.translatable("condition.ak_garden.wrap", parts).withStyle(ChatFormatting.DARK_AQUA));
+		return out.append(" ").append(Component.translatable("condition.ak_garden.wrap", parts).withStyle(ChatFormatting.DARK_AQUA));
 	}
 
 	/** 見た目のキーの文字を「橙・濃い・八重・大輪」に。読めなければそのまま。 */

@@ -1,11 +1,14 @@
 {
-  "key": "rose/red/deep/double/large/*/*",
+  "key": "rose/red/deep/double/large/picotee/*",
   "name": {
     "translate": "variety.ak_garden.greenhouse_queen",
     "fallback": "Greenhouse Queen"
   },
   "order": 1180,
   "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true,
     "greenhouse": true
   }
 }

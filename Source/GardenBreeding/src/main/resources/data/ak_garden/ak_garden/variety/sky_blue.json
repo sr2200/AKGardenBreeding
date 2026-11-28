@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.sky_blue",
     "fallback": "Sky Blue"
   },
-  "order": 100
+  "order": 100,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

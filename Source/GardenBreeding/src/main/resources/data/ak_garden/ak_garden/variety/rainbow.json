@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.rainbow",
     "fallback": "Rainbow Tulip"
   },
-  "order": 150
+  "order": 150,
+  "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true
+  }
 }

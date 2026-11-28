@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.amber",
     "fallback": "Amber"
   },
-  "order": 140
+  "order": 140,
+  "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true
+  }
 }

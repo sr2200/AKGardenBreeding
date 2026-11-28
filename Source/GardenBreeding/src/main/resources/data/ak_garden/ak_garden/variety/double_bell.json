@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.double_bell",
     "fallback": "Double Bell"
   },
-  "order": 1130
+  "order": 1130,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

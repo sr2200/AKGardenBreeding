@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.crimson_lace",
     "fallback": "Crimson Lace"
   },
-  "order": 30
+  "order": 30,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

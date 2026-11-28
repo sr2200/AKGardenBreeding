@@ -95,7 +95,7 @@ public final class GardenData {
 				for (Identifier blockId : def.blocks()) {
 					Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(blockId);
 					if (block.isEmpty()) AkGarden.LOGGER.warn("Wild flower {}: unknown block {}, skipped", id, blockId);
-					else wild.put(block.get(), def.toWild());
+					else wild.put(block.get(), def.toWild(id));
 				}
 			});
 			WildFlowers.replace(wild);
@@ -117,7 +117,10 @@ public final class GardenData {
 					AkGarden.LOGGER.warn("Named variety {}: unknown strain {}, skipped", id, def.key().strain());
 					return;
 				}
-				list.add(new NamedVarieties.Named(id, def.key(), def.name(), def.order(), def.condition()));
+				if (def.condition().growth().pure() && "normal".equals(def.key().parts().get(com.akf.garden.core.appearance.VarietyPattern.DEPTH))) {
+					AkGarden.LOGGER.warn("Named variety {}: pure with normal depth can never be found", id);
+				}
+				list.add(new NamedVarieties.Named(id, def.key(), def.name(), def.order(), def.condition().special(), def.condition().growth()));
 			});
 			NamedVarieties.replace(list);
 			AkGarden.LOGGER.info("Loaded {} named varieties", list.size());

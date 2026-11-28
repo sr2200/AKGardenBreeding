@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.black_rose",
     "fallback": "Black Rose"
   },
-  "order": 1230
+  "order": 1230,
+  "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true
+  }
 }

@@ -1,8 +1,12 @@
 {
-  "key": "daisy/white/pale/*/small/*/*",
+  "key": "daisy/white/pale/double/small/*/*",
   "name": {
     "translate": "variety.ak_garden.little_snow",
     "fallback": "Little Snow"
   },
-  "order": 1080
+  "order": 1080,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

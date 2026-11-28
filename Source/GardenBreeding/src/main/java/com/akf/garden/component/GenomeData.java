@@ -62,7 +62,8 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 	public static final Codec<Lineage.Entry> LINEAGE_ENTRY_CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.fieldOf("id").forGetter(Lineage.Entry::id),
 			Codec.STRING.optionalFieldOf("biome", "").forGetter(Lineage.Entry::biome),
-			Codec.DOUBLE.fieldOf("share").forGetter(Lineage.Entry::share)
+			Codec.DOUBLE.fieldOf("share").forGetter(Lineage.Entry::share),
+			Codec.STRING.optionalFieldOf("wild", "").forGetter(Lineage.Entry::wild)
 	).apply(i, Lineage.Entry::new));
 
 	public static final Codec<Lineage> LINEAGE_CODEC = LINEAGE_ENTRY_CODEC.listOf().xmap(Lineage::new, Lineage::entries);

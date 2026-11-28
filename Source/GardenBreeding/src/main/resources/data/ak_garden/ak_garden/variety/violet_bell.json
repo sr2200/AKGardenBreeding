@@ -1,8 +1,12 @@
 {
-  "key": "bell/purple/deep/*/*/*/*",
+  "key": "bell/purple/deep/double/*/*/*",
   "name": {
     "translate": "variety.ak_garden.violet_bell",
     "fallback": "Violet Bell"
   },
-  "order": 1120
+  "order": 1120,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

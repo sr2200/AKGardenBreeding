@@ -4,5 +4,9 @@
     "translate": "variety.ak_garden.rapeseed",
     "fallback": "Rapeseed"
   },
-  "order": 50
+  "order": 50,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

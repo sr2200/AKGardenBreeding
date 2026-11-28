@@ -1,8 +1,12 @@
 {
-  "key": "daisy/white/*/single/*/plain/*",
+  "key": "daisy/white/deep/double/*/plain/*",
   "name": {
     "translate": "variety.ak_garden.daisy_white",
     "fallback": "Marguerite"
   },
-  "order": 1010
+  "order": 1010,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

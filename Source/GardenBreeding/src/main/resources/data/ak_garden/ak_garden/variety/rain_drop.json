@@ -1,11 +1,14 @@
 {
-  "key": "bell/blue/*/*/*/*/*",
+  "key": "bell/blue/pale/*/*/*/*",
   "name": {
     "translate": "variety.ak_garden.rain_drop",
     "fallback": "Raindrop"
   },
   "order": 1110,
   "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true,
     "rain": true
   }
 }

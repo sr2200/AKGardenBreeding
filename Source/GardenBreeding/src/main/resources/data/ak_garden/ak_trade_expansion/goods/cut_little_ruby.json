@@ -9,9 +9,9 @@
   ],
   "item": "ak_garden:cut_flower",
   "components": {
-    "ak_garden:variety": "tulip/red/deep/single/small/plain/none"
+    "ak_garden:variety": "tulip/red/deep/double/small/plain/none"
   },
-  "base_price": 16,
+  "base_price": 31,
   "elasticity": 32,
   "target_stock": 8
 }

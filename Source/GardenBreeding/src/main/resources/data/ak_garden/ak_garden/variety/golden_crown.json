@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.golden_crown",
     "fallback": "Golden Crown"
   },
-  "order": 60
+  "order": 60,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

@@ -4,5 +4,9 @@
     "translate": "variety.ak_garden.white_rose",
     "fallback": "White Rose"
   },
-  "order": 1200
+  "order": 1200,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

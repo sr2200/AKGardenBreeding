@@ -9,9 +9,9 @@
   ],
   "item": "ak_garden:cut_flower",
   "components": {
-    "ak_garden:variety": "rose/red/pale/double/medium/plain/none"
+    "ak_garden:variety": "rose/red/pale/double/medium/picotee/none"
   },
-  "base_price": 31,
+  "base_price": 46,
   "elasticity": 32,
   "target_stock": 8
 }

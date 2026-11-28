@@ -1,8 +1,12 @@
 {
-  "key": "rose/red/*/single/*/*/*",
+  "key": "rose/red/pale/single/*/*/*",
   "name": {
     "translate": "variety.ak_garden.field_poppy",
     "fallback": "Field Poppy"
   },
-  "order": 1240
+  "order": 1240,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

@@ -9,9 +9,9 @@
   ],
   "item": "ak_garden:cut_flower",
   "components": {
-    "ak_garden:variety": "daisy/blue/normal/single/medium/plain/none"
+    "ak_garden:variety": "daisy/blue/pale/single/small/plain/none"
   },
-  "base_price": 34,
+  "base_price": 46,
   "elasticity": 32,
   "target_stock": 8
 }

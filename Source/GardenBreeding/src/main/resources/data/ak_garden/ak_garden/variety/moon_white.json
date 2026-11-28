@@ -6,6 +6,9 @@
   },
   "order": 1100,
   "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true,
     "time": "night",
     "full_moon": true
   }

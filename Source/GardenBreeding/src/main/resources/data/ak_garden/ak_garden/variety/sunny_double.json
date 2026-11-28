@@ -4,5 +4,9 @@
     "translate": "variety.ak_garden.sunny_double",
     "fallback": "Sunny Double"
   },
-  "order": 1030
+  "order": 1030,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

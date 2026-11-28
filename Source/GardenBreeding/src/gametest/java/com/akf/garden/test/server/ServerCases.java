@@ -31,6 +31,7 @@ import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModItems;
 import com.mojang.serialization.JsonOps;
 import com.akf.garden.breeding.Pollination;
+import com.akf.garden.core.kinship.Lineage;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.network.RegisterVarietyC2S;
 import com.akf.garden.state.AlmanacState;
@@ -458,10 +459,20 @@ public final class ServerCases {
 		check(almanac.varieties().size() == 1, "almanac varieties " + almanac.varieties().keySet());
 		String key = almanac.varieties().keySet().iterator().next();
 		check(key.startsWith("tulip/orange/deep/double/"), "recorded " + key);
+		// 0 世代・家系なし：見た目が合っても、育ての条件（2種類の花の血・3世代目から）が足りないので載らない（設計書 4.4.3）
+		check(!almanac.named().containsKey("ak_garden:sunset_double"), "sunset_double was found without the breeding conditions");
+		check(almanac.longestGeneration() == 0, "longest generation " + almanac.longestGeneration());
+		// 2種類の花の血で 3 世代目なら載る
+		GenomeData bred = new GenomeData(GenomeData.FORMAT, genome.genome(), 3, 3, 0L, Ancestors.NONE, 0,
+				Lineage.child(Lineage.wild(1, "minecraft:plains", "ak_garden:orange_tulip"), Lineage.wild(2, "minecraft:plains", "ak_garden:red_tulip")),
+				null, null, 0, 0);
+		BlockPos soil2 = soil.east(2);
+		level.setBlockAndUpdate(soil2, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		check(FlowerActions.plant(level, soil2.above(), ModBlocks.TULIP, bred, FlowerStage.BUD, owner), "could not plant the bred one");
+		check(FlowerActions.grow(level, soil2.above()), "the bred one did not bloom");
 		if (key.equals("tulip/orange/deep/double/large/plain/none")) {
 			check(almanac.named().containsKey("ak_garden:sunset_double"), "sunset_double was not found: " + almanac.named());
 		}
-		check(almanac.longestGeneration() == 0, "longest generation " + almanac.longestGeneration());
 	}
 
 	/** 品種登録：純系の株なら登録でき、同じ名前は使えず、自家受粉の純系の子は登録番号を受け継ぐ（設計書 4.8.1）。 */

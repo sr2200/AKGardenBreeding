@@ -9,7 +9,7 @@
   ],
   "item": "ak_garden:cut_flower",
   "components": {
-    "ak_garden:variety": "bell/white/normal/single/medium/plain/none"
+    "ak_garden:variety": "bell/white/normal/single/large/plain/none"
   },
   "base_price": 16,
   "elasticity": 32,

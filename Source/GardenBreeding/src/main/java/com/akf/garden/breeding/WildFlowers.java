@@ -30,12 +30,13 @@ public final class WildFlowers {
 	/**
 	 * 野生の花1種類。
 	 *
+	 * @param id              ID（データパックのファイルの場所。家系の印に入れる、設計書 4.7.3）
 	 * @param strain          系統の名前
 	 * @param base            見た目どおりの1組（適応の遺伝子は掘った所で決めるので、ここでは 0）
 	 * @param hardiness       丈夫さ（1組あたり 0〜3。既定 1）
 	 * @param hiddenRecessive 隠れた弱い遺伝子（見た目に出ない r・s・p など）を持つ確率（既定 0.35）
 	 */
-	public record Wild(String strain, Haplotype base, int hardiness, double hiddenRecessive) {
+	public record Wild(String id, String strain, Haplotype base, int hardiness, double hiddenRecessive) {
 		public Strain strainOrNull() {
 			return ModStrains.byId(strain);
 		}
@@ -73,8 +74,8 @@ public final class WildFlowers {
 			return full.substring(0, full.lastIndexOf('-'));
 		}
 
-		public Wild toWild() {
-			return new Wild(strain, genes, hardiness, hiddenRecessive);
+		public Wild toWild(Identifier id) {
+			return new Wild(id.toString(), strain, genes, hardiness, hiddenRecessive);
 		}
 	}
 
@@ -107,6 +108,6 @@ public final class WildFlowers {
 		do {
 			lineageId = random.nextLong();
 		} while (lineageId == 0L);
-		return GenomeData.of(genome).withLineage(Lineage.wild(lineageId, biome));
+		return GenomeData.of(genome).withLineage(Lineage.wild(lineageId, biome, wild.id()));
 	}
 }

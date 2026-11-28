@@ -1,5 +1,6 @@
 package com.akf.garden.item;
 
+import com.akf.garden.core.appearance.BreedingCondition;
 import com.akf.garden.core.appearance.Traits.Pattern;
 import com.akf.garden.core.appearance.Traits.Special;
 import com.akf.garden.core.appearance.VarietyKey;
@@ -88,6 +89,26 @@ public final class FlowerText {
 			if (!first) text.append(sep());
 			first = false;
 			text.append(biome(e.getKey())).append(" " + Math.round(e.getValue() * 100) + "%");
+		}
+		return text;
+	}
+
+	/** 「2種類の花の血・5世代目から・固まった株」（育ての条件、設計書 4.4.3）。条件が無ければ空。 */
+	public static MutableComponent growth(BreedingCondition c) {
+		MutableComponent text = Component.empty();
+		boolean first = true;
+		if (c.lineages() > 0) {
+			text.append(Component.translatable("condition.ak_garden.lineages", c.lineages()));
+			first = false;
+		}
+		if (c.generation() > 0) {
+			if (!first) text.append(sep());
+			text.append(Component.translatable("condition.ak_garden.generation", c.generation()));
+			first = false;
+		}
+		if (c.pure()) {
+			if (!first) text.append(sep());
+			text.append(Component.translatable("condition.ak_garden.pure"));
 		}
 		return text;
 	}

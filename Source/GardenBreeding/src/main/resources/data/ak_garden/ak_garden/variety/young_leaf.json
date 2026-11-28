@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.young_leaf",
     "fallback": "Young Leaf"
   },
-  "order": 130
+  "order": 130,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

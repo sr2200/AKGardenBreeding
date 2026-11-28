@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.wisteria_daisy",
     "fallback": "Wisteria Daisy"
   },
-  "order": 1070
+  "order": 1070,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

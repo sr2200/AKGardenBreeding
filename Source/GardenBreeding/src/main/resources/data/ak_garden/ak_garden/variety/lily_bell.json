@@ -1,8 +1,12 @@
 {
-  "key": "bell/white/*/single/*/*/*",
+  "key": "bell/white/*/single/large/*/*",
   "name": {
     "translate": "variety.ak_garden.lily_bell",
     "fallback": "Lily Bell"
   },
-  "order": 1090
+  "order": 1090,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

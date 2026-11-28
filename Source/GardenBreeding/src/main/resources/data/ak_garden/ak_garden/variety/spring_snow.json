@@ -4,5 +4,9 @@
     "translate": "variety.ak_garden.spring_snow",
     "fallback": "Spring Snow"
   },
-  "order": 20
+  "order": 20,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

@@ -1,8 +1,12 @@
 {
-  "key": "daisy/blue/*/single/*/*/*",
+  "key": "daisy/blue/pale/single/small/*/*",
   "name": {
     "translate": "variety.ak_garden.blue_star",
     "fallback": "Blue Star"
   },
-  "order": 1050
+  "order": 1050,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

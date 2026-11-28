@@ -1,8 +1,12 @@
 {
-  "key": "tulip/red/pale/single/*/*/*",
+  "key": "tulip/red/pale/double/*/*/*",
   "name": {
     "translate": "variety.ak_garden.cherry_blush",
     "fallback": "Cherry Blush"
   },
-  "order": 40
+  "order": 40,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
 }

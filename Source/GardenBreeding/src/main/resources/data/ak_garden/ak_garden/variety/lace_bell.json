@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.lace_bell",
     "fallback": "Lace Bell"
   },
-  "order": 1160
+  "order": 1160,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

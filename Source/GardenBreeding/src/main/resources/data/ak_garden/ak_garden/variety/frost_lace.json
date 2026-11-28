@@ -6,6 +6,9 @@
   },
   "order": 1020,
   "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true,
     "snowy": true
   }
 }

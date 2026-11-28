@@ -1,8 +1,13 @@
 {
-  "key": "tulip/red/deep/single/small/plain/*",
+  "key": "tulip/red/deep/double/small/plain/*",
   "name": {
     "translate": "variety.ak_garden.little_ruby",
     "fallback": "Little Ruby"
   },
-  "order": 90
+  "order": 90,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

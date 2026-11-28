@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.violet_double",
     "fallback": "Violet Double"
   },
-  "order": 120
+  "order": 120,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

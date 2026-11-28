@@ -1,8 +1,13 @@
 {
-  "key": "daisy/yellow/deep/*/large/*/*",
+  "key": "daisy/yellow/deep/double/large/*/*",
   "name": {
     "translate": "variety.ak_garden.golden_sun",
     "fallback": "Golden Sun"
   },
-  "order": 1040
+  "order": 1040,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

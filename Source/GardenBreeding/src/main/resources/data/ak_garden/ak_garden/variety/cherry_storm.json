@@ -1,11 +1,14 @@
 {
-  "key": "rose/red/pale/double/*/*/*",
+  "key": "rose/red/pale/double/*/picotee/*",
   "name": {
     "translate": "variety.ak_garden.cherry_storm",
     "fallback": "Cherry Storm"
   },
   "order": 1190,
   "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true,
     "biome": "minecraft:cherry_grove"
   }
 }

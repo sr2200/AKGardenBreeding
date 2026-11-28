@@ -1,8 +1,13 @@
 {
-  "key": "rose/red/deep/double/*/*/*",
+  "key": "rose/red/deep/double/medium/picotee/*",
   "name": {
     "translate": "variety.ak_garden.red_rose",
     "fallback": "Red Rose"
   },
-  "order": 1170
+  "order": 1170,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

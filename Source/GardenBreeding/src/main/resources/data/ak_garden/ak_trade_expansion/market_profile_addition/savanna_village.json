@@ -64,6 +64,10 @@
           "weight": 2
         },
         {
+          "goods": "ak_garden:cut_wild_tulip_4",
+          "weight": 2
+        },
+        {
           "goods": "ak_garden:cut_wild_daisy_1",
           "weight": 2
         },
@@ -73,6 +77,10 @@
         },
         {
           "goods": "ak_garden:cut_wild_daisy_3",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_daisy_4",
           "weight": 2
         },
         {
@@ -89,6 +97,10 @@
         },
         {
           "goods": "ak_garden:cut_wild_rose_1",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_rose_2",
           "weight": 2
         },
         {

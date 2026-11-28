@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.yellow_rose",
     "fallback": "Yellow Rose"
   },
-  "order": 1210
+  "order": 1210,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
 }

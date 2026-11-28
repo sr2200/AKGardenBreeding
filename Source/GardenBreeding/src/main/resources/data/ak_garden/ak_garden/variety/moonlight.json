@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.moonlight",
     "fallback": "Moonlight"
   },
-  "order": 160
+  "order": 160,
+  "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true
+  }
 }

@@ -4,5 +4,10 @@
     "translate": "variety.ak_garden.deep_sea",
     "fallback": "Deep Sea"
   },
-  "order": 110
+  "order": 110,
+  "condition": {
+    "lineages": 3,
+    "generation": 5,
+    "pure": true
+  }
 }
