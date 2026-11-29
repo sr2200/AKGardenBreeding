@@ -66,7 +66,7 @@ public class AkGardenClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(VarietiesS2C.TYPE, (payload, context) -> NamedVarieties.replace(payload.varieties()));
 		ClientPlayNetworking.registerGlobalReceiver(RegistryS2C.TYPE, (payload, context) -> SyncedRegistry.replace(payload.entries()));
 		ClientPlayNetworking.registerGlobalReceiver(AlmanacS2C.TYPE, (payload, context) ->
-				context.client().gui.setScreen(new AlmanacScreen(payload.almanac(), payload.nextGoal())));
+				context.client().gui.setScreen(AlmanacScreen.of(payload, context.client().gui.screen())));
 		ClientPlayNetworking.registerGlobalReceiver(ShowInfoS2C.TYPE, (payload, context) -> context.client().gui.setScreen(new ShowScreen(payload)));
 
 		// 目標の札を使うと、クライアントで書く画面を開く（設計書 4.9）。サーバー側の使い方は何もしない。

@@ -31,6 +31,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -38,9 +39,15 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -87,11 +94,16 @@ public final class GardenAlmanac {
 	private static final double DESERT_SHARE = 0.5;
 	private static final int DESERT_FITNESS = 50;
 
+	/** その人が最後に図鑑を開いた書見台（手に持った図鑑で開いたら無し）。図鑑のごほうびを受け取る時に見る（設計書 6.5）。サーバーのスレッドだけで使う。 */
+	private static final Map<UUID, GlobalPos> LECTERNS = new HashMap<>();
+
 	private GardenAlmanac() {
 	}
 
 	public static void init() {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer(), server));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LECTERNS.remove(handler.getPlayer().getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LECTERNS.clear());
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
 			for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 				ServerPlayNetworking.send(p, ColorMapS2C.current());
@@ -121,10 +133,46 @@ public final class GardenAlmanac {
 		AlmanacRewards.check(player);
 	}
 
-	/** 図鑑の画面を開く：その人の図鑑と次のめあてを送る（名簿はつないだ時と変わった時に送ってある）。 */
+	/** 図鑑の画面を開く（手に持った図鑑から）：その人の図鑑と次のめあてを送る（名簿はつないだ時と変わった時に送ってある）。 */
 	public static void open(ServerPlayer player) {
+		open(player, null);
+	}
+
+	/**
+	 * 図鑑の画面を開く。
+	 *
+	 * @param lectern 図鑑の乗った書見台から開いた時はその場所、手に持った図鑑から開いた時は {@code null}
+	 */
+	public static void open(ServerPlayer player, BlockPos lectern) {
+		if (lectern != null) LECTERNS.put(player.getUUID(), GlobalPos.of(player.level().dimension(), lectern.immutable()));
+		else LECTERNS.remove(player.getUUID());
 		PlayerAlmanac almanac = state(player.level().getServer()).of(player.getUUID());
-		ServerPlayNetworking.send(player, new AlmanacS2C(almanac, nextGoal(almanac)));
+		ServerPlayNetworking.send(player, new AlmanacS2C(almanac, nextGoal(almanac), lectern != null));
+	}
+
+	/** 図鑑のごほうびを受け取る（図鑑の画面のボタン、設計書 6.5）。最後に開いた書見台に図鑑がまだあり、近くにいる時だけ渡す。渡したら画面を開き直す。 */
+	public static AlmanacRewards.ClaimResult claimRewards(ServerPlayer player) {
+		BlockPos lectern = atLectern(player);
+		AlmanacRewards.ClaimResult result = AlmanacRewards.claim(player, lectern != null);
+		switch (result) {
+			case OK -> open(player, lectern);
+			case NOT_AT_LECTERN -> player.sendSystemMessage(Component.translatable("message.ak_garden.reward_lectern").withStyle(ChatFormatting.YELLOW));
+			case NOTHING -> {
+			}
+		}
+		return result;
+	}
+
+	/** 最後に開いた書見台に図鑑がまだ乗っていて、その近くにいれば、その場所。 */
+	private static BlockPos atLectern(ServerPlayer player) {
+		GlobalPos at = LECTERNS.get(player.getUUID());
+		if (at == null || !at.dimension().equals(player.level().dimension())) return null;
+		BlockPos pos = at.pos();
+		BlockState state = player.level().getBlockState(pos);
+		if (!state.is(Blocks.LECTERN) || !state.getValue(LecternBlock.HAS_BOOK)) return null;
+		if (!(player.level().getBlockEntity(pos) instanceof LecternBlockEntity book) || !book.getBook().is(com.akf.garden.registry.ModItems.ALMANAC)) return null;
+		double reach = AlmanacRewards.CLAIM_REACH;
+		return player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= reach * reach ? pos : null;
 	}
 
 	/**

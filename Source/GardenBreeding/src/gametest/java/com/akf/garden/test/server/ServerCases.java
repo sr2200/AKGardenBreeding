@@ -201,6 +201,7 @@ public final class ServerCases {
 				new ServerCase("no-cross-tag-stops-natural-crossing", ServerCases::noCrossTag),
 				new ServerCase("wandering-trader-gets-wild-seeds", ServerCases::traderOffers),
 				new ServerCase("next-goal-and-diary", ServerCases::nextGoalAndDiary),
+				new ServerCase("almanac-rewards-at-lectern", ServerCases::almanacRewardsAtLectern),
 				new ServerCase("show-closed-does-nothing", helper -> {
 					showClosed(helper);
 				}));
@@ -260,6 +261,26 @@ public final class ServerCases {
 		check(pos != null, "no flower");
 		var diary = state.of(player.getUUID()).diary();
 		check(diary.stream().anyMatch(e -> e.kind().equals("first_bloom") && e.args().equals(List.of("tulip"))), "no first bloom in the diary: " + diary);
+	}
+
+	/** 図鑑のごほうびは、そろった時は届くだけで、書見台の図鑑から受け取った時に渡す（設計書 6.5）。 */
+	private static void almanacRewardsAtLectern(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		AlmanacState state = AlmanacState.get(helper.getLevel().getServer());
+		PlayerAlmanac almanac = state.of(player.getUUID());
+		almanac.clear();
+		for (int i = 0; i < 5; i++) almanac.recordBloom("tulip/red/normal/single/medium/plain/v" + i, 1, 0);
+		player.getInventory().clearContent();
+		com.akf.garden.almanac.AlmanacRewards.check(player);
+		check(almanac.progress().contains("reward_ready:fertilizer_recipe"), "the reward did not arrive");
+		check(player.getInventory().countItem(com.akf.garden.registry.ModItems.SPORT_FERTILIZER) == 0, "the reward was given before collecting");
+		check(com.akf.garden.almanac.AlmanacRewards.claim(player, false) == com.akf.garden.almanac.AlmanacRewards.ClaimResult.NOT_AT_LECTERN,
+				"collected away from a lectern");
+		check(com.akf.garden.almanac.AlmanacRewards.claim(player, true) == com.akf.garden.almanac.AlmanacRewards.ClaimResult.OK, "could not collect");
+		check(player.getInventory().countItem(com.akf.garden.registry.ModItems.SPORT_FERTILIZER) == 2, "no fertilizer");
+		check(almanac.progress().contains("reward:fertilizer_recipe"), "no collected mark");
+		check(com.akf.garden.almanac.AlmanacRewards.claim(player, true) == com.akf.garden.almanac.AlmanacRewards.ClaimResult.NOTHING, "collected twice");
+		almanac.clear();
 	}
 
 	private static BlockPos bloomingFlowerOwned(GameTestHelper helper, BlockPos relative, String genome, UUID owner) {

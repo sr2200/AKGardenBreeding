@@ -15,12 +15,14 @@ import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.FlowerText;
 import com.akf.garden.item.GenomeItem;
 import com.akf.garden.network.AlmanacS2C;
+import com.akf.garden.network.ClaimRewardsC2S;
 import com.akf.garden.network.SyncedRegistry;
 import com.akf.garden.registry.ModDataComponents;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.state.PlayerAlmanac;
 import com.akf.garden.state.RegistryState;
 import com.akf.garden.strain.Strain;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -43,6 +45,7 @@ import java.util.Map;
 /**
  * 図鑑の画面（設計書 6.4）。サーバーから届いた図鑑（{@link PlayerAlmanac}）と名前付き品種・登録品種の名簿を見せるだけ。
  * タブ：品種（色の一覧表）・名前付き・記録（いちばん上に次のめあて）・日記・家系図・登録品種。「品種登録」で名前を入れる画面を開く。
+ * 届いた図鑑のごほうびがある時は「ごほうびを受け取る」を出す。押せるのは書見台の図鑑から開いた時だけ（設計書 6.5）。
  * どのタブも、いちばん上にそのタブの説明を出す。長い行は折り返す。画面が低い時は図鑑を低くして、1ページの行数を減らす。
  */
 public class AlmanacScreen extends Screen {
@@ -68,19 +71,33 @@ public class AlmanacScreen extends Screen {
 	private final PlayerAlmanac almanac;
 	/** 次のめあて（サーバーで選んだもの、設計書 6.6）。 */
 	private final AlmanacS2C.NextGoalView nextGoal;
+	/** 書見台に乗せた図鑑から開いたか（図鑑のごほうびを受け取れるか）。 */
+	private final boolean atLectern;
 	private Tab tab = Tab.VARIETIES;
 	private final List<Line> lines = new ArrayList<>();
 	private int scroll;
 	private Button registerButton;
 	private boolean registerTipSet;
+	private Button claimButton;
 	/** スクロールバーのつまみを引いている間と、つまみの上の端から押した所までの高さ。 */
 	private boolean dragging;
 	private double dragOffset;
 
-	public AlmanacScreen(PlayerAlmanac almanac, AlmanacS2C.NextGoalView nextGoal) {
+	public AlmanacScreen(PlayerAlmanac almanac, AlmanacS2C.NextGoalView nextGoal, boolean atLectern) {
 		super(Component.translatable("screen.ak_garden.almanac.title"));
 		this.almanac = almanac;
 		this.nextGoal = nextGoal;
+		this.atLectern = atLectern;
+	}
+
+	/** 届いた図鑑から画面を作る。図鑑の画面を開いている時（ごほうびを受け取って送り直された時）は、同じタブ・同じスクロールで開き直す。 */
+	public static AlmanacScreen of(AlmanacS2C payload, Screen current) {
+		AlmanacScreen screen = new AlmanacScreen(payload.almanac(), payload.nextGoal(), payload.atLectern());
+		if (current instanceof AlmanacScreen previous) {
+			screen.tab = previous.tab;
+			screen.scroll = previous.scroll;
+		}
+		return screen;
 	}
 
 	private int left() {
@@ -110,6 +127,14 @@ public class AlmanacScreen extends Screen {
 		}
 		registerButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.almanac.register"),
 				b -> minecraft.gui.setScreen(new RegisterVarietyScreen(this))).bounds(left() + 8, top() + h() - 24, 110, 16).build());
+		claimButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.almanac.claim"), b -> {
+			b.active = false;
+			ClientPlayNetworking.send(ClaimRewardsC2S.INSTANCE);
+		}).bounds(left() + 122, top() + h() - 24, 96, 16).build());
+		claimButton.visible = AlmanacRewards.hasReady(almanac);
+		claimButton.active = atLectern;
+		claimButton.setTooltip(Tooltip.create(Component.translatable(
+				atLectern ? "screen.ak_garden.almanac.claim_ready" : "screen.ak_garden.almanac.claim_hint")));
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left() + W - 78, top() + h() - 24, 70, 16).build());
 		rebuild();
 		registerTipSet = false;
@@ -221,8 +246,10 @@ public class AlmanacScreen extends Screen {
 			int have = goal.named() ? almanac.named().size() : known;
 			Component need = Component.translatable("screen.ak_garden.almanac.reward_need." + (goal.named() ? "named" : "varieties"), goal.count());
 			Component what = Component.translatable("message.ak_garden.reward." + goal.id());
-			if (almanac.progress().contains(goal.flag()) || have >= goal.count()) {
+			if (almanac.progress().contains(goal.flag())) {
 				add(Component.translatable("screen.ak_garden.almanac.reward_done", need, what), 10, DIM);
+			} else if (almanac.progress().contains(goal.readyFlag()) || have >= goal.count()) {
+				add(Component.translatable("screen.ak_garden.almanac.reward_ready", need, what), 10, GOLD);
 			} else {
 				add(Component.translatable("screen.ak_garden.almanac.reward_todo", need, what, goal.count() - have), 10, TEXT);
 			}

@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * 書見台に乗せた図鑑（設計書 6.4）。乗せるのはバニラのまま（図鑑を {@code #minecraft:lectern_books} に入れてある）。
- * 図鑑の乗った書見台を右クリックすると、本の画面の代わりに、開いた人の図鑑の画面を開く。しゃがんで素手で右クリックすると、図鑑を取る。
+ * 図鑑の乗った書見台を右クリックすると、本の画面の代わりに、開いた人の図鑑の画面を開く（図鑑のごほうびを受け取れる、6.5）。しゃがんで素手で右クリックすると、図鑑を取る。
  * <p>
  * 書見台の本はクライアントに送られないので、クライアントでは何もしない（バニラのまま腕を振り、サーバーに知らせる）。
  */
@@ -41,7 +41,7 @@ public final class AlmanacLectern {
 				if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
 				takeAlmanac(player, level, pos, state, lectern);
 			} else if (player instanceof ServerPlayer serverPlayer) {
-				GardenAlmanac.open(serverPlayer);
+				GardenAlmanac.open(serverPlayer, pos);
 				level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 1.0f);
 			}
 			return InteractionResult.SUCCESS;

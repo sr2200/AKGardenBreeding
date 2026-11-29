@@ -11,6 +11,7 @@ public final class ModPayloads {
 	public static void init() {
 		PayloadTypeRegistry.serverboundPlay().register(GoalWriteC2S.TYPE, GoalWriteC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RegisterVarietyC2S.TYPE, RegisterVarietyC2S.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ClaimRewardsC2S.TYPE, ClaimRewardsC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ConfigSyncS2C.TYPE, ConfigSyncS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(VarietiesS2C.TYPE, VarietiesS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ColorMapS2C.TYPE, ColorMapS2C.CODEC);
@@ -25,5 +26,6 @@ public final class ModPayloads {
 		ServerPlayNetworking.registerGlobalReceiver(ShowActionC2S.TYPE, (payload, context) -> payload.handle(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(GoalWriteC2S.TYPE, (payload, context) -> payload.handle(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(RegisterVarietyC2S.TYPE, (payload, context) -> payload.handle(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(ClaimRewardsC2S.TYPE, (payload, context) -> payload.handle(context.player()));
 	}
 }

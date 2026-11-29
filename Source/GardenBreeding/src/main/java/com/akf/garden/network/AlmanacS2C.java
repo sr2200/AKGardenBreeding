@@ -10,12 +10,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * その人の図鑑（設計書 6章）と次のめあて（6.6）：図鑑の本を使った時にサーバーから送る。クライアントは受け取ると図鑑の画面を開く。
+ *
+ * @param atLectern 書見台に乗せた図鑑から開いたか（図鑑のごほうびを受け取れるか、6.5）
  */
-public record AlmanacS2C(PlayerAlmanac almanac, NextGoalView nextGoal) implements CustomPacketPayload {
+public record AlmanacS2C(PlayerAlmanac almanac, NextGoalView nextGoal, boolean atLectern) implements CustomPacketPayload {
 	public static final Type<AlmanacS2C> TYPE = new Type<>(AkGarden.id("almanac"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, AlmanacS2C> CODEC = StreamCodec.composite(
 			PlayerAlmanac.STREAM_CODEC, AlmanacS2C::almanac,
 			NextGoalView.STREAM_CODEC, AlmanacS2C::nextGoal,
+			ByteBufCodecs.BOOL, AlmanacS2C::atLectern,
 			AlmanacS2C::new);
 
 	/**
