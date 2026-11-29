@@ -220,7 +220,12 @@ public final class ServerCases {
 				new ServerCase("brush-in-hand", ServerCases::brushInHand),
 				new ServerCase("magnifier-in-hand", ServerCases::magnifierInHand),
 				new ServerCase("seed-pouch-takes-only-seeds", ServerCases::seedPouch),
-				new ServerCase("goal-tag-write", ServerCases::goalTagWrite));
+				new ServerCase("goal-tag-write", ServerCases::goalTagWrite),
+				new ServerCase("biome-downfall-is-read", ServerCases::biomeDownfall),
+				new ServerCase("greenhouse-needs-roof-and-walls", ServerCases::greenhouse),
+				new ServerCase("garden-is-not-raided", ServerCases::gardenNotRaided),
+				new ServerCase("magnifier-follows-client-prefs", ServerCases::magnifierPrefs),
+				new ServerCase("garden-events-give-advancements", ServerCases::gardenAdvancements));
 	}
 
 	/** 道具を手に持って、ブロックの上の面を右クリックした時と同じに使う。 */
@@ -352,6 +357,172 @@ public final class ServerCases {
 		new com.akf.garden.network.GoalWriteC2S(true, Goal.ANY).handle(player);
 		check(tag.get(ModDataComponents.GOAL) == null, "an empty goal did not clear the tag");
 		check(com.akf.garden.item.GoalTagItem.goalOf(tag) == Goal.ANY || com.akf.garden.item.GoalTagItem.goalOf(tag).isEmpty(), "goalOf an empty tag");
+	}
+
+	/**
+	 * バイオームの雨の多さ（設計書 4.5.1・13.2）：バニラで公開されていない値を名前で読めている。読めない時の代わり
+	 * （雨が降れば 0.5）ではなく、平原 0.4・ジャングル 0.9・砂漠 0 になる。
+	 */
+	private static void biomeDownfall(GameTestHelper helper) {
+		var biomes = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+		Object[][] cases = {{net.minecraft.world.level.biome.Biomes.PLAINS, 0.4}, {net.minecraft.world.level.biome.Biomes.JUNGLE, 0.9},
+				{net.minecraft.world.level.biome.Biomes.DESERT, 0.0}};
+		for (Object[] c : cases) {
+			@SuppressWarnings("unchecked") var key = (net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>) c[0];
+			double read = EnvironmentReader.downfall(biomes.getOrThrow(key).value());
+			check(Math.abs(read - (double) c[1]) < 1e-4, key.identifier() + " downfall " + read + " (expected " + c[1] + "; 0.5 means the name could not be read)");
+		}
+	}
+
+	/**
+	 * 温室（設計書 4.5.1）：上で最初に当たるのがガラス、東西南北に壁がある時だけ。花のように当たり判定の無いものは見通す。
+	 * 屋根が石・壁が1つ欠ける・屋根が無い、では温室にならない。
+	 */
+	private static void greenhouse(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos flower = helper.absolutePos(new BlockPos(14, 17, 4));
+		int range = com.akf.garden.breeding.GardenRules.GREENHOUSE_RANGE;
+		BlockPos roof = flower.above(3);
+		java.util.Map<net.minecraft.core.Direction, BlockPos> walls = new java.util.EnumMap<>(net.minecraft.core.Direction.class);
+		for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) walls.put(side, flower.relative(side, 2));
+		try {
+			check(!EnvironmentReader.isGreenhouse(level, flower, range), "open air is a greenhouse");
+			level.setBlockAndUpdate(roof, Blocks.GLASS.defaultBlockState());
+			check(!EnvironmentReader.isGreenhouse(level, flower, range), "a glass roof without walls is a greenhouse");
+			for (BlockPos w : walls.values()) level.setBlockAndUpdate(w, Blocks.OAK_PLANKS.defaultBlockState());
+			check(EnvironmentReader.isGreenhouse(level, flower, range), "a glass roof with four walls is not a greenhouse");
+			level.setBlockAndUpdate(flower.above(), Blocks.POPPY.defaultBlockState());
+			check(EnvironmentReader.isGreenhouse(level, flower, range), "a flower between the roof and the plant hides the glass");
+			level.setBlockAndUpdate(roof, Blocks.GLASS_PANE.defaultBlockState());
+			check(EnvironmentReader.isGreenhouse(level, flower, range), "a glass pane roof is not a greenhouse");
+			level.setBlockAndUpdate(walls.get(net.minecraft.core.Direction.EAST), Blocks.AIR.defaultBlockState());
+			check(!EnvironmentReader.isGreenhouse(level, flower, range), "three walls make a greenhouse");
+			level.setBlockAndUpdate(walls.get(net.minecraft.core.Direction.EAST), Blocks.OAK_PLANKS.defaultBlockState());
+			level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+			check(!EnvironmentReader.isGreenhouse(level, flower, range), "a stone roof is a greenhouse");
+			level.setBlockAndUpdate(roof, Blocks.GLASS.defaultBlockState());
+			check(EnvironmentReader.factors(level, flower).greenhouse(), "the environment does not see the greenhouse");
+		} finally {
+			level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+			level.setBlockAndUpdate(flower.above(), Blocks.AIR.defaultBlockState());
+			for (BlockPos w : walls.values()) level.setBlockAndUpdate(w, Blocks.AIR.defaultBlockState());
+		}
+	}
+
+	/**
+	 * 庭は荒らされない（設計書 5.1.8）：Mod のブロックはどれもエンダーマンが持てるタグに入っていない。花壇の土の仲間は
+	 * 高い所から落ちて踏んでも土に戻らず、上の花も残る。
+	 */
+	private static void gardenNotRaided(GameTestHelper helper) {
+		for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+			var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+			if (!id.getNamespace().equals(AkGarden.MOD_ID)) continue;
+			check(!block.defaultBlockState().is(net.minecraft.tags.BlockTags.ENDERMAN_HOLDABLE), id + " can be taken by an enderman");
+		}
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = handPlayer(helper);
+		int x = 1;
+		for (FlowerbedSoilBlock soilBlock : List.of(ModBlocks.FLOWERBED_SOIL, ModBlocks.MOIST_FLOWERBED_SOIL, ModBlocks.SANDY_FLOWERBED_SOIL)) {
+			BlockPos soil = helper.absolutePos(new BlockPos(x, 17, 8));
+			x += 2;
+			level.setBlockAndUpdate(soil, soilBlock.defaultBlockState());
+			check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")), FlowerStage.BUD, null),
+					"could not plant on " + soilBlock);
+			player.snapTo(soil.getX() + 0.5, soil.getY() + 1, soil.getZ() + 0.5);
+			BlockState before = level.getBlockState(soil);
+			for (int i = 0; i < 20; i++) before.getBlock().fallOn(level, level.getBlockState(soil), soil, player, 6.0);
+			check(level.getBlockState(soil).getBlock() == soilBlock, soilBlock + " turned into " + level.getBlockState(soil));
+			check(level.getBlockState(soil.above()).getBlock() == ModBlocks.TULIP, "the flower on " + soilBlock + " was trampled");
+		}
+	}
+
+	/**
+	 * 虫めがねの出し方は、クライアントだけの設定に従う（設計書 6.3・8.4）：既定は会話の欄に全部の行・遺伝子は記号。
+	 * 「画面の下に短く」なら上の帯に1行だけ、「言葉」なら遺伝子を言葉で（記号の並びを出さない）。どれでも家系図の欄に残る。
+	 */
+	private static void magnifierPrefs(GameTestHelper helper) throws ReflectiveOperationException {
+		ServerPlayer player = handPlayer(helper);
+		PlayerAlmanac almanac = AlmanacState.get(helper.getLevel().getServer()).of(player.getUUID());
+		almanac.clear();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MAGNIFIER));
+		BlockPos flower = bloomingFlower(helper, new BlockPos(9, 17, 8), "RybD-SLlPn-000001");
+		String symbols = GenomeNotation.format(blockEntity(helper, flower, BreedFlowerBlockEntity.class).genome().genome());
+		var handle = com.akf.garden.network.ClientPrefsC2S.class.getDeclaredMethod("handle", ServerPlayer.class);
+		handle.setAccessible(true);
+		int marksBefore = com.akf.garden.breeding.GardenRules.MAGNIFIER_MARKS_AT, genesBefore = com.akf.garden.breeding.GardenRules.MAGNIFIER_GENES_AT;
+		com.akf.garden.breeding.GardenRules.MAGNIFIER_MARKS_AT = 0;
+		com.akf.garden.breeding.GardenRules.MAGNIFIER_GENES_AT = 0;
+		try {
+			sentMessages(player);
+			check(useOn(player, flower).consumesAction(), "the magnifier did nothing");
+			List<net.minecraft.network.protocol.game.ClientboundSystemChatPacket> chat = sentMessages(player);
+			check(!chat.isEmpty() && chat.stream().noneMatch(p -> p.overlay()), "default: chat " + chat.size() + " overlay " + chat.stream().filter(p -> p.overlay()).count());
+			check(chat.size() >= 4, "default: only " + chat.size() + " lines in the chat");
+			check(chat.stream().anyMatch(p -> p.content().getString().contains(symbols)), "default: the genes are not shown as symbols " + symbols);
+
+			handle.invoke(new com.akf.garden.network.ClientPrefsC2S(false, true), player);
+			check(useOn(player, flower).consumesAction(), "the magnifier did nothing (words)");
+			chat = sentMessages(player);
+			check(chat.stream().noneMatch(p -> p.content().getString().contains(symbols)), "words: the symbols are still shown");
+			check(chat.stream().anyMatch(p -> hasKey(p.content(), "gene.ak_garden.locus.")), "words: no gene names in the message");
+
+			handle.invoke(new com.akf.garden.network.ClientPrefsC2S(true, false), player);
+			check(useOn(player, flower).consumesAction(), "the magnifier did nothing (overlay)");
+			chat = sentMessages(player);
+			check(chat.size() == 1 && chat.getFirst().overlay(), "overlay: " + chat.size() + " messages, overlay " + (!chat.isEmpty() && chat.getFirst().overlay()));
+			check(almanac.inspected().size() == 1, "inspected " + almanac.inspected().size());
+		} finally {
+			com.akf.garden.breeding.GardenRules.MAGNIFIER_MARKS_AT = marksBefore;
+			com.akf.garden.breeding.GardenRules.MAGNIFIER_GENES_AT = genesBefore;
+			handle.invoke(com.akf.garden.network.ClientPrefsC2S.DEFAULT, player);
+			almanac.clear();
+		}
+	}
+
+	/** 文の中に、{@code prefix} で始まる翻訳のキーがあるか。 */
+	private static boolean hasKey(net.minecraft.network.chat.Component component, String prefix) {
+		if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
+			if (t.getKey().startsWith(prefix)) return true;
+			for (Object arg : t.getArgs()) if (arg instanceof net.minecraft.network.chat.Component c && hasKey(c, prefix)) return true;
+		}
+		for (var sibling : component.getSiblings()) if (hasKey(sibling, prefix)) return true;
+		return false;
+	}
+
+	/** 仮のプレイヤーに送られた会話の欄・上の帯の文（前に読んでから後の分）。仮のつながりの出口から読む。 */
+	private static List<net.minecraft.network.protocol.game.ClientboundSystemChatPacket> sentMessages(ServerPlayer player) throws ReflectiveOperationException {
+		var connectionField = net.minecraft.server.network.ServerCommonPacketListenerImpl.class.getDeclaredField("connection");
+		connectionField.setAccessible(true);
+		var connection = (net.minecraft.network.Connection) connectionField.get(player.connection);
+		var channelField = net.minecraft.network.Connection.class.getDeclaredField("channel");
+		channelField.setAccessible(true);
+		var channel = (io.netty.channel.embedded.EmbeddedChannel) channelField.get(connection);
+		channel.runPendingTasks();
+		List<net.minecraft.network.protocol.game.ClientboundSystemChatPacket> out = new java.util.ArrayList<>();
+		for (Object o; (o = channel.readOutbound()) != null; ) {
+			if (o instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket p) out.add(p);
+			else if (o instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket bundle) {
+				for (var sub : bundle.subPackets()) if (sub instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket p) out.add(p);
+			}
+		}
+		return out;
+	}
+
+	/** 庭の出来事が進捗になる（設計書 6.2）：初めて受粉させると「初めての掛け合わせ」、出来事の印で「砂漠から雪原へ」。 */
+	private static void gardenAdvancements(GameTestHelper helper) {
+		ServerPlayer player = handPlayer(helper);
+		var server = helper.getLevel().getServer();
+		AlmanacState.get(server).of(player.getUUID()).clear();
+		var firstCross = server.getAdvancements().get(AkGarden.id("first_cross"));
+		var desertToSnow = server.getAdvancements().get(AkGarden.id("desert_to_snow"));
+		check(firstCross != null && desertToSnow != null, "the advancements are not loaded");
+		check(!player.getAdvancements().getOrStartProgress(firstCross).isDone(), "first_cross is done before pollinating");
+		com.akf.garden.almanac.GardenAlmanac.onPollinate(player);
+		check(player.getAdvancements().getOrStartProgress(firstCross).isDone(), "pollinating did not give first_cross");
+		check(!player.getAdvancements().getOrStartProgress(desertToSnow).isDone(), "desert_to_snow is done too early");
+		com.akf.garden.almanac.GardenAlmanac.event(server, player.getUUID(), "desert_to_snow");
+		check(player.getAdvancements().getOrStartProgress(desertToSnow).isDone(), "the desert_to_snow event did not give the advancement");
+		AlmanacState.get(server).of(player.getUUID()).clear();
 	}
 
 	/** 掛け合わせない札の周りの花は、自然な掛け合わせの母にも父にもならない（設計書 5.6）。 */

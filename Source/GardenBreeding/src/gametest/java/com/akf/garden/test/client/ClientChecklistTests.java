@@ -42,6 +42,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 					ClientScreenCases.configScreenshot(context, result);
 				}),
 				new ClientCase("almanac-screen-fits", (context, world, result) -> ClientScreenCases.almanac(context, result)),
+				new ClientCase("almanac-scroll-bar", (context, world, result) -> ClientScreenCases.almanacScrollBar(context, result)),
 				new ClientCase("other-screens-fit", (context, world, result) -> ClientScreenCases.otherScreens(context, world, result)),
 				new ClientCase("block-screens-fit", (context, world, result) -> ClientScreenCases.blockScreens(context, world, result)));
 	}

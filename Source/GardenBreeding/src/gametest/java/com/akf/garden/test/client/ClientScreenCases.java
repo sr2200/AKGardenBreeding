@@ -64,6 +64,91 @@ final class ClientScreenCases {
 		if (!problems.isEmpty()) throw new AssertionError(problems.size() + " layout problems: " + String.join(" / ", problems.subList(0, Math.min(8, problems.size()))));
 	}
 
+	/**
+	 * The almanac's scroll bar (0.0.29・0.0.35): the wheel moves one line, pressing the groove moves the thumb's middle there,
+	 * dragging the thumb follows the mouse and stops at both ends, and the wide hit area (up to the almanac's right edge) works.
+	 * The mouse events are sent within one client task, so the per-frame poll of the real (SDL) button does not cut the drag.
+	 */
+	static void almanacScrollBar(ClientGameTestContext context, CaseResult.Builder result) {
+		try {
+			setLanguage(context, LANGUAGE);
+			resize(context, SIZES[0]);
+			context.setScreen(() -> new AlmanacScreen(sampleAlmanac(), new AlmanacS2C.NextGoalView(AlmanacS2C.NextGoalView.START, "", "", 0, 0), true));
+			context.waitTicks(2);
+			context.clickScreenButton("screen.ak_garden.almanac.tab.named");
+			context.waitTicks(1);
+			String problem = context.computeOnClient(client -> {
+				try {
+					return scrollBarProblem((AlmanacScreen) client.gui.screen());
+				} catch (ReflectiveOperationException e) {
+					return "reflection: " + e;
+				}
+			});
+			if (problem != null) throw new AssertionError(problem);
+		} finally {
+			restore(context);
+		}
+	}
+
+	private static String scrollBarProblem(AlmanacScreen screen) throws ReflectiveOperationException {
+		int max = call(screen, "maxScroll");
+		if (max < 4) return "the named tab is too short to scroll: max " + max;
+		int barX = call(screen, "barX"), barTop = call(screen, "barTop"), barH = call(screen, "barHeight");
+		int right = (screen.width - 312) / 2 + 312;
+		var scroll = AlmanacScreen.class.getDeclaredField("scroll");
+		scroll.setAccessible(true);
+		java.util.function.IntSupplier at = () -> {
+			try {
+				return scroll.getInt(screen);
+			} catch (IllegalAccessException e) {
+				throw new IllegalStateException(e);
+			}
+		};
+		var left = new net.minecraft.client.input.MouseButtonInfo(0, 0);
+
+		screen.mouseScrolled(barX, barTop, 0, -1);
+		if (at.getAsInt() != 1) return "the wheel moved to " + at.getAsInt();
+		screen.mouseScrolled(barX, barTop, 0, 1);
+		if (at.getAsInt() != 0) return "the wheel back moved to " + at.getAsInt();
+
+		// Press the groove near the bottom: the thumb's middle goes there (the end).
+		screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(barX + 1, barTop + barH - 1, left), false);
+		screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(barX + 1, barTop + barH - 1, left));
+		if (at.getAsInt() != max) return "pressing the bottom of the groove moved to " + at.getAsInt() + " of " + max;
+
+		// Drag the thumb far above the bar: it stops at the top.
+		int ty = call(screen, "thumbY");
+		screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(barX + 1, ty + 1, left), false);
+		screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(barX + 1, ty - 500, left), 0, -500);
+		screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(barX + 1, ty - 500, left));
+		if (at.getAsInt() != 0) return "dragging the thumb up moved to " + at.getAsInt();
+
+		// Drag the thumb halfway down: about the middle.
+		int th = call(screen, "thumbHeight");
+		ty = call(screen, "thumbY");
+		double half = (barH - th) / 2.0;
+		screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(barX + 1, ty + 1, left), false);
+		screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(barX + 1, ty + 1 + half, left), 0, half);
+		screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(barX + 1, ty + 1 + half, left));
+		if (Math.abs(at.getAsInt() - max / 2.0) > 1) return "dragging the thumb halfway moved to " + at.getAsInt() + " of " + max;
+		// After releasing, moving the mouse does nothing.
+		int stay = at.getAsInt();
+		screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(barX + 1, barTop, left), 0, -half);
+		if (at.getAsInt() != stay) return "the thumb moved after the button was released";
+
+		// The wide hit area: the almanac's right edge, at the top of the groove.
+		screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(right - 1, barTop, left), false);
+		screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(right - 1, barTop, left));
+		if (at.getAsInt() != 0) return "pressing at the almanac's right edge moved to " + at.getAsInt();
+		return null;
+	}
+
+	private static int call(AlmanacScreen screen, String method) throws ReflectiveOperationException {
+		var m = AlmanacScreen.class.getDeclaredMethod(method);
+		m.setAccessible(true);
+		return (int) m.invoke(screen);
+	}
+
 	/** The goal tag screen and the variety registration screen fit the window (stage 5・6). */
 	static void otherScreens(ClientGameTestContext context, TestSingleplayerContext world, CaseResult.Builder result) {
 		List<String> problems = new ArrayList<>();
