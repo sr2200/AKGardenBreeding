@@ -53,7 +53,7 @@ public class AlmanacScreen extends Screen {
 	private static final int CELL_W = 34, CELL_H = 10, LABEL_W = 60;
 	private static final int TEXT = 0xFF3A2A18, DIM = 0xFF7A6A58, GOLD = 0xFF9A6A00, PAPER = 0xFFF3E9D2, EDGE = 0xFF6B4A2B, RULE = 0xFFD8CBB0;
 	/** スクロールバーの幅・右の端からの間、溝とつまみの色。 */
-	private static final int BAR_W = 4, BAR_RIGHT = 6, TRACK = 0xFFDDD0B6, THUMB = 0xFFA08660;
+	private static final int BAR_W = 4, BAR_RIGHT = 6, BAR_HIT = 4, TRACK = 0xFFDDD0B6, THUMB = 0xFFA08660;
 
 	private enum Tab {
 		VARIETIES, NAMED, RECORDS, DIARY, FAMILY, REGISTRY
@@ -471,8 +471,9 @@ public class AlmanacScreen extends Screen {
 		return barTop() + (max == 0 ? 0 : (barHeight() - thumbHeight()) * scroll / max);
 	}
 
+	/** 押せる所はバーより広く取る（中身の右の端から図鑑の右の端まで、上下も少し）。バーは細いので、ちょうどの所だと外れやすい。 */
 	private boolean onBar(double mouseX, double mouseY) {
-		return maxScroll() > 0 && mouseX >= barX() - 1 && mouseX < barX() + BAR_W + 1 && mouseY >= barTop() && mouseY < barTop() + barHeight();
+		return maxScroll() > 0 && mouseX >= barX() - BAR_HIT && mouseX < left() + W && mouseY >= barTop() - 2 && mouseY < barTop() + barHeight() + 2;
 	}
 
 	/** つまみの上の端が {@code thumbTop} になるように、スクロールの位置を決める。 */
