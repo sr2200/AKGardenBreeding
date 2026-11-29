@@ -93,6 +93,137 @@ final class ClientScreenCases {
 		if (!problems.isEmpty()) throw new AssertionError(problems.size() + " layout problems: " + String.join(" / ", problems.subList(0, Math.min(8, problems.size()))));
 	}
 
+	/**
+	 * Screens opened the real way from the server (stage 5・6・8): the breeding bed and the seed shelf (menus), the show
+	 * sign (ShowInfoS2C) and the almanac (AlmanacS2C, filled). Each fits the window at every size.
+	 */
+	static void blockScreens(ClientGameTestContext context, TestSingleplayerContext world, CaseResult.Builder result) {
+		List<String> problems = new ArrayList<>();
+		String[] names = {"breeding_bed", "seed_shelf", "show_sign", "almanac_from_server"};
+		Class<?>[] screens = {com.akf.garden.client.BreedingBedScreen.class, com.akf.garden.client.SeedShelfScreen.class,
+				com.akf.garden.client.ShowScreen.class, AlmanacScreen.class};
+		try {
+			setLanguage(context, LANGUAGE);
+			for (int i = 0; i < names.length; i++) {
+				int which = i;
+				world.getServer().runOnServer(server -> openOnServer(server, which));
+				Class<?> type = screens[i];
+				context.waitFor(client -> type.isInstance(client.gui.screen()), 100);
+				for (int[] size : SIZES) {
+					resize(context, size);
+					String where = String.format(Locale.ROOT, "%s %dx%d GUI %s", names[i], size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					problems.addAll(layoutProblems(context, where, 0));
+					problems.addAll(panelProblems(context, where));
+					if (size == SIZES[0] || size == SIZES[4]) screenshot(context, result, String.format(Locale.ROOT, "%s_%dx%d_gui%d", names[i], size[0], size[1], size[2]));
+				}
+				context.setScreen(() -> null);
+				resize(context, SIZES[0]);
+			}
+		} finally {
+			restore(context);
+			world.getServer().runOnServer(server -> {
+				var player = server.getPlayerList().getPlayers().getFirst();
+				com.akf.garden.almanac.GardenAlmanac.clear(player);
+				player.closeContainer();
+			});
+		}
+		if (!problems.isEmpty()) throw new AssertionError(problems.size() + " layout problems: " + String.join(" / ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/** Puts the block next to the player and opens its screen: 0 bed, 1 shelf, 2 show sign, 3 almanac. */
+	private static void openOnServer(net.minecraft.server.MinecraftServer server, int which) {
+		var player = server.getPlayerList().getPlayers().getFirst();
+		var level = player.level();
+		var pos = player.blockPosition().offset(2, 0, which);
+		switch (which) {
+			case 0 -> {
+				level.setBlockAndUpdate(pos, com.akf.garden.registry.ModBlocks.BREEDING_BED.defaultBlockState());
+				var bed = (com.akf.garden.block.BreedingBedBlockEntity) level.getBlockEntity(pos);
+				bed.setItem(0, plant(com.akf.garden.registry.ModItems.TULIP_PLANT, "RybD-SLlPn-000001"));
+				bed.setItem(1, plant(com.akf.garden.registry.ModItems.TULIP_PLANT, "rYbD-sLlPn-000001"));
+				bed.setItem(com.akf.garden.block.BreedingBedBlockEntity.MULCH_SLOT, new net.minecraft.world.item.ItemStack(com.akf.garden.registry.ModItems.MULCH, 3));
+				player.openMenu(bed);
+			}
+			case 1 -> {
+				level.setBlockAndUpdate(pos, com.akf.garden.registry.ModBlocks.SEED_SHELF.defaultBlockState());
+				var shelf = (com.akf.garden.block.SeedShelfBlockEntity) level.getBlockEntity(pos);
+				String[] genomes = {"RybD-SLlPn-000001", "rYbD-sLlPn-000001", "rybD-SLLPn-000001", "RYbD-SllPn-000001"};
+				for (int i = 0; i < genomes.length; i++) shelf.setItem(i, plant(com.akf.garden.registry.ModItems.TULIP_SEEDS, genomes[i]));
+				player.openMenu(shelf);
+			}
+			case 2 -> {
+				level.setBlockAndUpdate(pos, com.akf.garden.registry.ModBlocks.SHOW_SIGN.defaultBlockState());
+				((com.akf.garden.block.ShowSignBlockEntity) level.getBlockEntity(pos)).setOwner(player.getUUID());
+				com.akf.garden.show.GardenShow.openSign(player, pos);
+			}
+			default -> {
+				com.akf.garden.almanac.GardenAlmanac.fill(player);
+				com.akf.garden.almanac.GardenAlmanac.open(player);
+			}
+		}
+	}
+
+	private static net.minecraft.world.item.ItemStack plant(net.minecraft.world.item.Item item, String genome) {
+		var stack = new net.minecraft.world.item.ItemStack(item);
+		stack.set(com.akf.garden.registry.ModDataComponents.GENOME,
+				com.akf.garden.component.GenomeData.of(com.akf.garden.core.genome.GenomeNotation.parseGenome(genome)));
+		return stack;
+	}
+
+	/** A container screen whose panel is not inside the window. */
+	private static List<String> panelProblems(ClientGameTestContext context, String where) {
+		return context.computeOnClient(client -> {
+			List<String> out = new ArrayList<>();
+			if (!(client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen)) return out;
+			try {
+				int[] v = new int[4];
+				String[] fields = {"leftPos", "topPos", "imageWidth", "imageHeight"};
+				for (int i = 0; i < 4; i++) {
+					var f = net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class.getDeclaredField(fields[i]);
+					f.setAccessible(true);
+					v[i] = f.getInt(screen);
+				}
+				if (v[0] < 0 || v[1] < 0 || v[0] + v[2] > screen.width || v[1] + v[3] > screen.height) {
+					out.add(String.format(Locale.ROOT, "%s: the panel (%d,%d %dx%d) is outside the window %dx%d", where, v[0], v[1], v[2], v[3], screen.width, screen.height));
+				}
+				// The title and the "Inventory" label must not lie on a slot or a button.
+				Class<?> c = net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class;
+				String[][] labels = {{"titleLabelX", "titleLabelY", "title"}, {"inventoryLabelX", "inventoryLabelY", "playerInventoryTitle"}};
+				for (String[] l : labels) {
+					var fx = c.getDeclaredField(l[0]);
+					var fy = c.getDeclaredField(l[1]);
+					fx.setAccessible(true);
+					fy.setAccessible(true);
+					net.minecraft.network.chat.Component text;
+					if (l[2].equals("title")) {
+						text = screen.getTitle();
+					} else {
+						var ft = c.getDeclaredField(l[2]);
+						ft.setAccessible(true);
+						text = (net.minecraft.network.chat.Component) ft.get(screen);
+					}
+					int x = v[0] + fx.getInt(screen), y = v[1] + fy.getInt(screen), w = client.font.width(text), h = client.font.lineHeight - 1;
+					for (var slot : screen.getMenu().slots) {
+						int sx = v[0] + slot.x - 1, sy = v[1] + slot.y - 1;
+						if (x < sx + 18 && sx < x + w && y < sy + 18 && sy < y + h) {
+							out.add(String.format(Locale.ROOT, "%s: the label \"%s\" lies on a slot at %d,%d", where, text.getString(), slot.x, slot.y));
+							break;
+						}
+					}
+					for (var child : screen.children()) {
+						if (!(child instanceof AbstractWidget wd) || !wd.visible) continue;
+						if (x < wd.getX() + wd.getWidth() && wd.getX() < x + w && y < wd.getY() + wd.getHeight() && wd.getY() < y + h) {
+							out.add(String.format(Locale.ROOT, "%s: the label \"%s\" lies on the button \"%s\"", where, text.getString(), wd.getMessage().getString()));
+						}
+					}
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+			return out;
+		});
+	}
+
 	/** The config screen (YACL), for a person to look at. */
 	static void configScreenshot(ClientGameTestContext context, CaseResult.Builder result) {
 		try {

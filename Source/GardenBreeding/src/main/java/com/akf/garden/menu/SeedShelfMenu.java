@@ -20,12 +20,13 @@ public class SeedShelfMenu extends AbstractContainerMenu {
 	public static final int BUTTON_SORT = 0;
 
 	public static final int WIDTH = 176;
-	public static final int HEIGHT = 184;
+	public static final int HEIGHT = 192;
 	public static final int SEEDS_X = 8;
 	public static final int SEEDS_Y = 18;
 	public static final int GOAL_X = 8;
 	public static final int GOAL_Y = 78;
-	public static final int INVENTORY_Y = 102;
+	/** 持ち物の枠の上。札の枠と「並べる」ボタン（GOAL_Y から 18）の下に「インベントリ」の文字が入るように、間を 14 あける。 */
+	public static final int INVENTORY_Y = 110;
 
 	private final Container container;
 	private final BlockPos pos;

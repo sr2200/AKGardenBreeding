@@ -207,6 +207,13 @@ public final class ServerCases {
 				new ServerCase("almanac-rewards-new-strains", ServerCases::almanacRewardsNewStrains),
 				new ServerCase("relaxed-mode", ServerCases::relaxedMode),
 				new ServerCase("sneak-harvests-3x3", ServerCases::sneakHarvests),
+				new ServerCase("garden-commands", ServerCases::gardenCommands),
+				new ServerCase("sleep-growth-plant", ServerCases::sleepGrowthPlant),
+				new ServerCase("sleep-growth", ServerCases::sleepGrowth),
+				new ServerCase("crop-pollen-near-or-self", ServerCases::cropPollen),
+				new ServerCase("crop-early-grows-faster", ServerCases::cropEarly),
+				new ServerCase("crop-keeps-farmland", ServerCases::cropKeepsFarmland),
+				new ServerCase("crop-seeds-in-breeding-bed", ServerCases::cropInBreedingBed),
 				new ServerCase("show-closed-does-nothing", helper -> {
 					showClosed(helper);
 				}));
@@ -1116,6 +1123,182 @@ public final class ServerCases {
 			player.setShiftKeyDown(false);
 			player.getInventory().clearContent();
 		}
+	}
+
+	/**
+	 * 管理者のコマンド {@code /akgarden}（設計書 12.1）：reload・show info・registry list・give・almanac fill/clear と、
+	 * 見ている花に効く grow・inspect。
+	 */
+	private static void gardenCommands(GameTestHelper helper) throws Exception {
+		ServerLevel level = helper.getLevel();
+		var server = level.getServer();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().clearContent();
+		var source = server.createCommandSourceStack().withEntity(player).withLevel(level);
+		var dispatcher = server.getCommands().getDispatcher();
+		for (String command : List.of("akgarden reload", "akgarden show info")) {
+			check(dispatcher.execute(command, source) > 0, "/" + command + " failed");
+		}
+		// registry list は登録品種の数を返す（空なら 0）
+		int listed = dispatcher.execute("akgarden registry list", source);
+		check(listed == RegistryState.get(server).all().size(), "/akgarden registry list returned " + listed);
+		check(dispatcher.execute("akgarden give tulip plant RybD-SLlPn-000001", source) > 0, "/akgarden give failed");
+		check(player.getInventory().countItem(ModItems.TULIP_PLANT) == 1, "/akgarden give gave " + player.getInventory().countItem(ModItems.TULIP_PLANT));
+		check(dispatcher.execute("akgarden give nothing plant RybD-SLlPn-000001", source) == 0, "/akgarden give took an unknown strain");
+
+		PlayerAlmanac almanac = AlmanacState.get(server).of(player.getUUID());
+		check(dispatcher.execute("akgarden almanac fill", source) > 0, "/akgarden almanac fill failed");
+		check(!almanac.varieties().isEmpty(), "the almanac was not filled");
+		check(dispatcher.execute("akgarden almanac clear", source) > 0, "/akgarden almanac clear failed");
+		check(almanac.varieties().isEmpty(), "the almanac was not cleared: " + almanac.varieties().size());
+
+		BlockPos soil = helper.absolutePos(new BlockPos(7, 9, 5));
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		BlockPos flower = soil.above();
+		check(FlowerActions.plant(level, flower, ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")), FlowerStage.SPROUT, null),
+				"could not plant");
+		// 花の真上に立って、真下を見る
+		player.snapTo(flower.getX() + 0.5, flower.getY() + 1, flower.getZ() + 0.5, 0, 90);
+		source = server.createCommandSourceStack().withEntity(player).withLevel(level).withPosition(player.position());
+		check(dispatcher.execute("akgarden inspect", source) > 0, "/akgarden inspect failed");
+		check(dispatcher.execute("akgarden grow", source) > 0, "/akgarden grow failed");
+		check(level.getBlockState(flower).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BUD,
+				"/akgarden grow did not grow the flower: " + level.getBlockState(flower).getValue(BreedFlowerBlock.STAGE));
+		player.getInventory().clearContent();
+	}
+
+	/** {@link #sleepGrowth} の花。植えた次のティックからでないと、読み込まれた花の列に入らないので、ケースを分ける。 */
+	private static BlockPos sleepFlower;
+
+	private static void sleepGrowthPlant(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos soil = helper.absolutePos(new BlockPos(5, 9, 3));
+		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		sleepFlower = soil.above();
+		check(FlowerActions.plant(level, sleepFlower, ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")), FlowerStage.SPROUT, null),
+				"could not plant");
+	}
+
+	/** ベッドで夜を飛ばすと、読み込まれている花が飛ばした分だけ育つ。寝ている間に育つ設定を切ると育たない（0.0.23。設計書 5.1.6）。 */
+	private static void sleepGrowth(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		var server = level.getServer();
+		check(sleepFlower != null, "the flower was not planted");
+		boolean before = com.akf.garden.breeding.GardenRules.SLEEP_GROWTH;
+		var rules = level.getGameRules();
+		int speed = rules.get(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED);
+		rules.set(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED, 3, server);
+		try {
+			com.akf.garden.breeding.GardenRules.SLEEP_GROWTH = false;
+			com.akf.garden.breeding.FlowerClock.slept(server, 240000);
+			check(level.getBlockState(sleepFlower).getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "grew with sleep_growth off");
+			com.akf.garden.breeding.GardenRules.SLEEP_GROWTH = true;
+			com.akf.garden.breeding.FlowerClock.slept(server, 240000);
+			FlowerStage stage = level.getBlockState(sleepFlower).getValue(BreedFlowerBlock.STAGE);
+			check(stage == FlowerStage.BUD || stage == FlowerStage.BLOOM, "did not grow while sleeping: " + stage);
+		} finally {
+			com.akf.garden.breeding.GardenRules.SLEEP_GROWTH = before;
+			rules.set(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED, speed, server);
+		}
+	}
+
+	/** 耕地に咲いた品種の作物（遊ぶ人が植えたもの）。 */
+	private static BlockPos bloomingCrop(GameTestHelper helper, Block crop, BlockPos relative, String genome) {
+		ServerLevel level = helper.getLevel();
+		BlockPos farmland = helper.absolutePos(relative);
+		level.setBlockAndUpdate(farmland, Blocks.FARMLAND.defaultBlockState());
+		check(FlowerActions.plant(level, farmland.above(), (BreedFlowerBlock) crop, GenomeData.of(GenomeNotation.parseGenome(genome)), FlowerStage.BUD, null),
+				"could not plant " + crop);
+		check(FlowerActions.grow(level, farmland.above()), "the crop did not flower");
+		return farmland.above();
+	}
+
+	/**
+	 * 咲いた作物は、ランダムティックで近くの咲いた同じ作物の花粉を受ける。近くに無ければ自家受粉（0.0.26。設計書 5.8）。
+	 * 父の選び方は自然な掛け合わせと同じなので、自然な掛け合わせを切ると近くに作物があっても自家受粉で実る。
+	 * 待つ間に枯れないように、枯れは切っておく。
+	 */
+	private static void cropPollen(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		boolean wither = com.akf.garden.breeding.GardenRules.WITHER, natural = com.akf.garden.breeding.GardenRules.NATURAL_CROSSING;
+		try {
+			com.akf.garden.breeding.GardenRules.WITHER = false;
+			com.akf.garden.breeding.GardenRules.NATURAL_CROSSING = true;
+			BlockPos mother = bloomingCrop(helper, ModBlocks.WHEAT, new BlockPos(1, 12, 1), "rYbD-SLlPn-000001");
+			BlockPos father = bloomingCrop(helper, ModBlocks.WHEAT, new BlockPos(2, 12, 1), "rYBD-SLlPn-111111");
+			BlockPos alone = bloomingCrop(helper, ModBlocks.WHEAT, new BlockPos(7, 12, 1), "rYbD-SLlPn-000001");
+			PollenData near = waitForPollen(level, mother);
+			check(near.father().equals(blockEntity(helper, father, BreedFlowerBlockEntity.class).genome()), "the pollen is not from the crop nearby");
+			PollenData self = waitForPollen(level, alone);
+			check(self.father().equals(blockEntity(helper, alone, BreedFlowerBlockEntity.class).genome()), "a crop alone was not self-pollinated");
+			com.akf.garden.breeding.GardenRules.NATURAL_CROSSING = false;
+			BlockPos off = bloomingCrop(helper, ModBlocks.WHEAT, new BlockPos(1, 12, 2), "rYbD-SLlPn-000001");
+			PollenData offPollen = waitForPollen(level, off);
+			check(offPollen.father().equals(blockEntity(helper, off, BreedFlowerBlockEntity.class).genome()),
+					"with natural crossing off, a crop was not self-pollinated");
+		} finally {
+			com.akf.garden.breeding.GardenRules.WITHER = wither;
+			com.akf.garden.breeding.GardenRules.NATURAL_CROSSING = natural;
+		}
+	}
+
+	private static PollenData waitForPollen(ServerLevel level, BlockPos pos) {
+		BreedFlowerBlockEntity crop = (BreedFlowerBlockEntity) Objects.requireNonNull(level.getBlockEntity(pos), "no crop");
+		for (int i = 0; i < 5000 && crop.pollen() == null; i++) level.getBlockState(pos).randomTick(level, pos, level.getRandom());
+		return Objects.requireNonNull(crop.pollen(), "the crop got no pollen in 5000 random ticks");
+	}
+
+	/** 早生（形の「八重」の読み替え）の作物は、ふつうの作物の 1.5 倍の確率で育つ（0.0.26。設計書 5.8）。 */
+	private static void cropEarly(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos early = bloomingCrop(helper, ModBlocks.CARROT, new BlockPos(1, 12, 4), "RYbD-sLlPn-000001");
+		BlockPos normal = bloomingCrop(helper, ModBlocks.CARROT, new BlockPos(3, 12, 4), "RYbD-SLlPn-000001");
+		check(level.getBlockState(early).getValue(BreedFlowerBlock.DOUBLE), "the early carrot is not early");
+		check(!level.getBlockState(normal).getValue(BreedFlowerBlock.DOUBLE), "the normal carrot is early");
+		// 同じ遺伝子の適応・同じ土なので、適合度は同じ。違いは早生の倍率だけ
+		var fitness = com.akf.garden.breeding.FlowerFitness.of(level, normal, blockEntity(helper, normal, BreedFlowerBlockEntity.class));
+		double ratio = BreedFlowerBlock.growthChance(level, early, fitness) / BreedFlowerBlock.growthChance(level, normal, fitness);
+		check(Math.abs(ratio - com.akf.garden.core.appearance.CropYield.EARLY_GROWTH) < 1e-9, "early growth ratio " + ratio);
+	}
+
+	/** 作物の植わった耕地は、水が無くて乾いても土に戻らない（タグ minecraft:maintains_farmland。0.0.26）。 */
+	private static void cropKeepsFarmland(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos farmland = helper.absolutePos(new BlockPos(6, 12, 6));
+		level.setBlockAndUpdate(farmland, Blocks.FARMLAND.defaultBlockState());
+		check(FlowerActions.plant(level, farmland.above(), ModBlocks.POTATO, GenomeData.of(GenomeNotation.parseGenome("rYbd-SLlPn-000001")), FlowerStage.SPROUT, null),
+				"could not plant");
+		BlockPos bare = helper.absolutePos(new BlockPos(4, 12, 6));
+		level.setBlockAndUpdate(bare, Blocks.FARMLAND.defaultBlockState());
+		for (int i = 0; i < 200; i++) {
+			for (BlockPos p : List.of(farmland, bare)) {
+				BlockState state = level.getBlockState(p);
+				if (state.is(Blocks.FARMLAND)) state.randomTick(level, p, level.getRandom());
+			}
+		}
+		check(!level.getBlockState(bare).is(Blocks.FARMLAND), "the bare farmland did not dry out (the check does not work)");
+		check(level.getBlockState(farmland).is(Blocks.FARMLAND), "the farmland under the crop became " + level.getBlockState(farmland));
+		check(level.getBlockState(farmland.above()).is(ModBlocks.POTATO), "the crop is gone");
+	}
+
+	/** 苗床に作物の種を親として入れると、同じ作物の種ができる（0.0.26。設計書 5.8）。 */
+	private static void cropInBreedingBed(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(new BlockPos(3, 13, 7));
+		level.setBlockAndUpdate(pos, ModBlocks.BREEDING_BED.defaultBlockState());
+		BreedingBedBlockEntity bed = blockEntity(helper, pos, BreedingBedBlockEntity.class);
+		for (int slot = 0; slot < 2; slot++) {
+			ItemStack seeds = new ItemStack(ModItems.WHEAT_SEEDS);
+			seeds.set(ModDataComponents.GENOME, GenomeData.of(GenomeNotation.parseGenome(slot == 0 ? "rYbD-SLlPn-000001" : "rYbD-sLlPn-000001")));
+			bed.setItem(slot, seeds);
+		}
+		bed.setItem(BreedingBedBlockEntity.MULCH_SLOT, new ItemStack(ModItems.MULCH, 3));
+		check(bed.status() == BreedingBedBlockEntity.Status.READY, "bed status " + bed.status());
+		check(bed.tryStart(), "the bed did not start");
+		check(bed.finishNow(), "could not finish");
+		ItemStack out = bed.getItem(BreedingBedBlockEntity.OUTPUT_START);
+		check(out.is(ModItems.WHEAT_SEEDS), "the bed gave " + out);
+		check(out.get(ModDataComponents.GENOME) != null, "the crop seed has no genome");
 	}
 
 	/**

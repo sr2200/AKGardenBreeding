@@ -20,7 +20,10 @@ import java.util.List;
  * 申し込みの点数もサーバーが出す（表示だけ）。
  */
 public class ShowScreen extends Screen {
+	/** 幅と、いちばん大きい時の高さ。画面が低い時（GUI の高さ 240 など）は低くする。 */
 	private static final int W = 300, H = 262;
+	/** 鉢植え台の1行の高さ、前の回の結果の高さ（見出しと3行）。 */
+	private static final int STAND_ROW = 18, RESULTS_H = 41;
 	private static final int TEXT = 0xFF3A2A18, DIM = 0xFF7A6A58, GOLD = 0xFF9A6A00, PAPER = 0xFFF3E9D2, EDGE = 0xFF6B4A2B;
 	private static final int MAX_STANDS = 4;
 	private static final String[] DIVISIONS = {"single", "garden", "theme"};
@@ -38,7 +41,18 @@ public class ShowScreen extends Screen {
 	}
 
 	private int top() {
-		return (height - H) / 2;
+		return Math.max(0, (height - h()) / 2);
+	}
+
+	/** 画面の高さ。画面が低い時は、上下 2 ずつあけて入る高さにする。 */
+	private int h() {
+		return Math.min(H, height - 4);
+	}
+
+	/** 並べる鉢植え台の数。画面が低い時は、前の回の結果まで入る数にする（台の数は見出しに出る）。 */
+	private int visibleStands() {
+		int room = h() - 4 - (standsY - top()) - 4 - (info.results().isEmpty() ? 0 : RESULTS_H);
+		return Math.max(1, Math.min(MAX_STANDS, room / STAND_ROW));
 	}
 
 	private boolean canEnter() {
@@ -66,23 +80,23 @@ public class ShowScreen extends Screen {
 		copy.active = info.theme().name().isPresent() && holdingGoalTag();
 		standsY = y + 128;
 		List<ShowInfoS2C.StandView> stands = info.stands();
-		for (int i = 0; i < Math.min(MAX_STANDS, stands.size()); i++) {
+		for (int i = 0; i < Math.min(visibleStands(), stands.size()); i++) {
 			ShowInfoS2C.StandView stand = stands.get(i);
-			int ry = standsY + i * 18;
+			int ry = standsY + i * STAND_ROW;
 			addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.show.enter_single"), b -> send("single", stand.pos()))
 					.bounds(x + W - 112, ry, 50, 16).build()).active = canEnter();
 			Button theme = addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.show.enter_theme"), b -> send("theme", stand.pos()))
 					.bounds(x + W - 58, ry, 50, 16).build());
 			theme.active = canEnter() && info.theme().name().isPresent();
 		}
-		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x + W - 78, y + H - 22, 70, 16).build());
+		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x + W - 78, y + h() - 22, 70, 16).build());
 	}
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
-		g.fill(left() - 1, top() - 1, left() + W + 1, top() + H + 1, EDGE);
-		g.fill(left(), top(), left() + W, top() + H, PAPER);
+		g.fill(left() - 1, top() - 1, left() + W + 1, top() + h() + 1, EDGE);
+		g.fill(left(), top(), left() + W, top() + h(), PAPER);
 	}
 
 	@Override
@@ -121,13 +135,13 @@ public class ShowScreen extends Screen {
 		g.text(font, font.plainSubstrByWidth(note.getString(), W - 16), x, y, h.owner() && h.active() ? DIM : 0xFFA02020, false);
 
 		g.text(font, Component.translatable("screen.ak_garden.show.stands", info.stands().size()), x, standsY - 12, TEXT, false);
-		for (int i = 0; i < Math.min(MAX_STANDS, info.stands().size()); i++) {
+		for (int i = 0; i < Math.min(visibleStands(), info.stands().size()); i++) {
 			String text = font.plainSubstrByWidth(info.stands().get(i).description().getString(), W - 130);
-			g.text(font, text, x + 4, standsY + i * 18 + 4, DIM, false);
+			g.text(font, text, x + 4, standsY + i * STAND_ROW + 4, DIM, false);
 		}
 		if (info.stands().isEmpty()) g.text(font, Component.translatable("screen.ak_garden.show.no_stands"), x + 4, standsY + 4, DIM, false);
 
-		int ry = standsY + MAX_STANDS * 18 + 4;
+		int ry = standsY + visibleStands() * STAND_ROW + 4;
 		if (!info.results().isEmpty()) {
 			g.text(font, Component.translatable("screen.ak_garden.show.last_results"), x, ry, TEXT, false);
 			for (int i = 0; i < Math.min(3, info.results().size()); i++) {
