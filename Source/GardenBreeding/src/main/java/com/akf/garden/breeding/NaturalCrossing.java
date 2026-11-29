@@ -134,6 +134,19 @@ public final class NaturalCrossing {
 	private record Candidate(BlockPos pos, GenomeData genome, int fitness) {
 	}
 
+	/**
+	 * 品種の作物の「花」が受ける花粉の父（設計書 5.8）：近くで咲いている同じ作物から、自然な掛け合わせと同じ範囲・選び方で選ぶ。
+	 * 自然な掛け合わせを切っている時・掛け合わせない札の周り・近くに咲いた作物が無い時は {@code null}（自家受粉になる）。
+	 */
+	public static GenomeData pickFather(ServerLevel level, BlockPos mother, BreedFlowerBlock block, RandomGenerator random) {
+		if (!GardenRules.NATURAL_CROSSING) return null;
+		List<BlockPos> tags = NoCrossTagBlock.tagsAround(level, mother);
+		if (NoCrossTagBlock.guarded(mother, tags)) return null;
+		List<Candidate> fathers = fathers(level, mother, block, tags);
+		if (fathers.isEmpty()) return null;
+		return FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random).genome();
+	}
+
 	/** 父になれる花：同じ系統で咲いている、母でない花（範囲の中）。掛け合わせない札の周りの花は入れない。 */
 	private static List<Candidate> fathers(ServerLevel level, BlockPos mother, BreedFlowerBlock block, List<BlockPos> tags) {
 		List<Candidate> out = new ArrayList<>();

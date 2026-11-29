@@ -67,8 +67,14 @@ public final class Pollination {
 	 */
 	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
 										 int hidden, Environment environment, boolean fertilized, RandomGenerator random) {
+		return seeds(strain, father, mother, motherFitness, motherBiome, hidden, environment, fertilized, 0, random);
+	}
+
+	/** 種の数に {@code extra} を足す（品種の作物の取り入れ、設計書 5.8）。 */
+	public static List<GenomeData> seeds(String strain, GenomeData father, GenomeData mother, int motherFitness, String motherBiome,
+										 int hidden, Environment environment, boolean fertilized, int extra, RandomGenerator random) {
 		int count = FitnessEffect.seedCount(motherFitness, GardenRules.INBREEDING.seedPenalty(mother.inbreeding()),
-				GardenRules.FITNESS_SEED_EFFECT, random);
+				GardenRules.FITNESS_SEED_EFFECT, random) + Math.max(0, extra);
 		List<GenomeData> out = new ArrayList<>(count);
 		if (count == 0) return out;
 		// 変わり咲きとして咲いた親からは、見た目に出た所の変異の印を外して渡す（設計書 4.4.1）

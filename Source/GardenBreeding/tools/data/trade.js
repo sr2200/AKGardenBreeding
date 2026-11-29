@@ -18,7 +18,7 @@ const OUT = path.join(DATA, 'ak_trade_expansion');
 const NS = 'ak_garden';
 const LOAD = [{condition: 'fabric:all_mods_loaded', values: ['ak_trade_expansion']}];
 
-/** Must match ModStrains (Strain.samples). */
+/** Must match ModStrains (Strain.samples) of the flower strains. The crops (design 5.8) have no goods of their own: their seeds sell as "any_seeds". */
 const SAMPLES = {
 	tulip: ['RybD-SLlPn-000001', 'RYbD-SLlPn-000001', 'rybD-SLlPn-000001', 'Rybd-SLlPn-000001'],
 	daisy: ['rybD-SLlPn-000001', 'rYbD-SLlPn-000001', 'ryBD-SLlPn-000001', 'rybd-SllPn-000001'],

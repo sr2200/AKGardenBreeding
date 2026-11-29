@@ -73,6 +73,15 @@ public final class FlowerActions {
 	}
 
 	/**
+	 * その場所に {@code block} を植えられるか（その場所が空いていて、下がそのブロックの植わる土。品種の花は花壇の土の仲間、
+	 * 品種の作物は耕地も、設計書 5.8）。
+	 */
+	public static boolean canPlant(Level level, BlockPos pos, BreedFlowerBlock block) {
+		BlockState here = level.getBlockState(pos);
+		return (here.isAir() || here.canBeReplaced()) && block.defaultBlockState().canSurvive(level, pos);
+	}
+
+	/**
 	 * 植える。株は「つぼみ」、種は「芽」から。植えられない時は {@code false}。
 	 * 株の番号が無ければ（種・野生の花から取った株）、ここで付ける（設計書 5.2.2）。
 	 */
@@ -83,7 +92,7 @@ public final class FlowerActions {
 	/** 植える。{@code favorite} があれば、お気に入りの株にする（名前の付いた株を植えた時、設計書 5.1.7）。 */
 	public static boolean plant(ServerLevel level, BlockPos pos, BreedFlowerBlock block, GenomeData genome, FlowerStage stage, UUID owner,
 								Component favorite) {
-		if (!canPlant(level, pos)) return false;
+		if (!canPlant(level, pos, block)) return false;
 		if (!genome.hasPlantId()) genome = genome.withPlantId(newPlantId(level));
 		level.setBlock(pos, block.stateFor(genome, stage), Block.UPDATE_ALL);
 		if (level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity flower) {
@@ -268,13 +277,18 @@ public final class FlowerActions {
 
 	/** 受粉した花の種（取る・壊した時に落とす）。受粉していなければ空。 */
 	static List<ItemStack> seedsOf(BreedFlowerBlock block, BreedFlowerBlockEntity flower, ServerLevel level, BlockPos pos) {
+		return seedsOf(block, flower, level, pos, 0);
+	}
+
+	/** {@code extra} 粒多く（品種の作物の取り入れ、設計書 5.8）。 */
+	static List<ItemStack> seedsOf(BreedFlowerBlock block, BreedFlowerBlockEntity flower, ServerLevel level, BlockPos pos, int extra) {
 		Strain strain = block.strain();
 		if (strain == null || flower.genome() == null || flower.pollen() == null) return List.of();
 		int fitness = FlowerFitness.of(level, pos, flower).value();
 		List<ItemStack> out = new ArrayList<>();
 		boolean fertilized = FlowerbedSoilBlock.isFertilized(level.getBlockState(pos.below()));
 		for (GenomeData seed : Pollination.seeds(block.strainId(), flower.pollen().father(), flower.genome(),
-				fitness, EnvironmentReader.biomeId(level, pos), 0, null, fertilized, Randoms.of(level.getRandom()))) {
+				fitness, EnvironmentReader.biomeId(level, pos), 0, null, fertilized, extra, Randoms.of(level.getRandom()))) {
 			ItemStack stack = new ItemStack(strain.seeds());
 			stack.set(ModDataComponents.GENOME, seed);
 			merge(out, stack);
@@ -310,7 +324,7 @@ public final class FlowerActions {
 	}
 
 	/** 同じ種（付加情報が同じ）は1つの山にまとめる。 */
-	private static void merge(List<ItemStack> stacks, ItemStack stack) {
+	static void merge(List<ItemStack> stacks, ItemStack stack) {
 		for (ItemStack s : stacks) {
 			if (ItemStack.isSameItemSameComponents(s, stack) && s.getCount() < s.getMaxStackSize()) {
 				s.grow(stack.getCount());

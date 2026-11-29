@@ -1,5 +1,6 @@
 package com.akf.garden.item;
 
+import com.akf.garden.block.BreedCropBlock;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.FlowerStage;
@@ -52,13 +53,20 @@ public class GenomeItem extends Item {
 		return seed;
 	}
 
+	/**
+	 * 育種の苗床に親として入れられるか（設計書 5.1.3）：株。品種の作物は株が無いので、種を親にする（設計書 5.8）。
+	 */
+	public boolean isParent() {
+		return !seed || block instanceof BreedCropBlock;
+	}
+
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
 		ItemStack stack = context.getItemInHand();
 		Player player = context.getPlayer();
 		BlockPos target = context.getClickedPos().above();
-		if (!FlowerActions.canPlant(level, target)) return InteractionResult.PASS;
+		if (!FlowerActions.canPlant(level, target, block)) return InteractionResult.PASS;
 		GenomeData genome = stack.get(ModDataComponents.GENOME);
 		if (genome == null) {
 			if (player != null && !level.isClientSide()) {

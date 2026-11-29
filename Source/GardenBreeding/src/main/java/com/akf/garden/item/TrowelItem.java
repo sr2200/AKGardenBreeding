@@ -22,7 +22,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.AttachedStemBlock;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.item.context.UseOnContext;
@@ -53,7 +56,9 @@ public class TrowelItem extends Item {
 		}
 		// どの花が株にできるかはデータパック（wild）で決まり、サーバーでだけ分かる
 		WildFlowers.Wild wild = WildFlowers.of(state.getBlock());
-		if (!(level instanceof ServerLevel serverLevel)) return state.is(BlockTags.FLOWERS) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+		if (!(level instanceof ServerLevel serverLevel)) {
+			return state.is(BlockTags.FLOWERS) || isVanillaCrop(state) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+		}
 		if (wild != null) {
 			ItemStack item = digWild(serverLevel, pos, wild);
 			// 初めて株を手に入れたら、庭の日記に「庭づくりを始めた」（設計書 6.7）
@@ -71,6 +76,11 @@ public class TrowelItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		return InteractionResult.PASS;
+	}
+
+	/** 畑のバニラの作物（品種の作物の種にできる、設計書 5.8）。どの作物がなるかは {@code wild} で決まる。 */
+	private static boolean isVanillaCrop(BlockState state) {
+		return state.getBlock() instanceof CropBlock || state.getBlock() instanceof StemBlock || state.getBlock() instanceof AttachedStemBlock;
 	}
 
 	/**

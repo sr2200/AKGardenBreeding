@@ -106,7 +106,7 @@ public class MagnifierItem extends Item {
 		}
 		if (known >= GardenRules.MAGNIFIER_GENES_AT) {
 			// 遺伝子の見せ方は、クライアントだけの設定（記号か言葉か、設計書 8.4）
-			Component genes = prefs.geneWords() ? FlowerText.genesInWords(genome.genome()).withStyle(ChatFormatting.AQUA)
+			Component genes = prefs.geneWords() ? FlowerText.genesInWords(genome.genome(), block instanceof com.akf.garden.block.BreedCropBlock).withStyle(ChatFormatting.AQUA)
 					: Component.literal(GenomeNotation.format(genome.genome())).withStyle(ChatFormatting.AQUA);
 			lines.add(Component.translatable("message.ak_garden.magnifier.genes", genes));
 		} else {

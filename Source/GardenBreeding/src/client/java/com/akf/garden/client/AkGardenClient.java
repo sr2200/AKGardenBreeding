@@ -43,7 +43,7 @@ public class AkGardenClient implements ClientModInitializer {
 		// 花びら（tintindex 0）と葉のつや（tintindex 1）。挿した切り花は葉が無いので花びらだけ（設計書 5.4）
 		for (Strain strain : ModStrains.all()) {
 			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE, LeafGloss.INSTANCE), strain.block());
-			BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.stuckFor(strain.id()));
+			if (ModBlocks.stuckFor(strain.id()) != null) BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.stuckFor(strain.id()));
 		}
 		BlockColorRegistry.register(List.of(FlowerTint.INSTANCE, LeafGloss.INSTANCE), ModBlocks.DISPLAY_STAND);
 		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("flower_color"), FlowerItemTint.CODEC);

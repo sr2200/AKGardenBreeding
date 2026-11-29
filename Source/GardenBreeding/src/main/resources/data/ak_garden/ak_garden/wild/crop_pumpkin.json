@@ -1,0 +1,10 @@
+{
+  "blocks": [
+    "minecraft:pumpkin_stem",
+    "minecraft:attached_pumpkin_stem"
+  ],
+  "strain": "pumpkin",
+  "genes": "RYbD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

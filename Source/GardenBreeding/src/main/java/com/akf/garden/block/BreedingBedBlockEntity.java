@@ -143,9 +143,9 @@ public class BreedingBedBlockEntity extends BaseContainerBlockEntity implements 
 		return worldPosition;
 	}
 
-	/** その枠に入れられるか：親の枠は株だけ、腐葉土の枠は腐葉土だけ、札の枠は目標の札だけ。できた種の枠には入れられない。 */
+	/** その枠に入れられるか：親の枠は株だけ（品種の作物は種、設計書 5.8）、腐葉土の枠は腐葉土だけ、札の枠は目標の札だけ。できた種の枠には入れられない。 */
 	public static boolean accepts(int slot, ItemStack stack) {
-		if (slot < PARENTS) return stack.getItem() instanceof GenomeItem item && !item.isSeed();
+		if (slot < PARENTS) return stack.getItem() instanceof GenomeItem item && item.isParent();
 		if (slot == MULCH_SLOT) return stack.is(ModItems.MULCH);
 		if (slot == GOAL_SLOT) return stack.getItem() instanceof GoalTagItem;
 		return false;
@@ -180,7 +180,7 @@ public class BreedingBedBlockEntity extends BaseContainerBlockEntity implements 
 		List<ItemStack> out = new ArrayList<>(PARENTS);
 		for (int i = 0; i < PARENTS; i++) {
 			ItemStack s = items.get(i);
-			if (s.getItem() instanceof GenomeItem item && !item.isSeed() && s.get(ModDataComponents.GENOME) != null) out.add(s);
+			if (s.getItem() instanceof GenomeItem item && item.isParent() && s.get(ModDataComponents.GENOME) != null) out.add(s);
 		}
 		return out;
 	}

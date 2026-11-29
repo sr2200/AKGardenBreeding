@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "stage=sprout": {
+      "model": "ak_garden:block/crop_sprout"
+    },
+    "stage=bud": {
+      "model": "ak_garden:block/pumpkin_growing"
+    },
+    "stage=bloom": {
+      "model": "ak_garden:block/pumpkin_bloom"
+    },
+    "stage=seed": {
+      "model": "ak_garden:block/pumpkin_ripe"
+    },
+    "stage=withered": {
+      "model": "ak_garden:block/crop_withered"
+    }
+  }
+}

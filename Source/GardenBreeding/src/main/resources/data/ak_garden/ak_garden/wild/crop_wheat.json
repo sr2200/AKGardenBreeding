@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:wheat"
+  ],
+  "strain": "wheat",
+  "genes": "rYbD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:potatoes"
+  ],
+  "strain": "potato",
+  "genes": "rYbd-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

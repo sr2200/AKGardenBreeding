@@ -32,6 +32,13 @@ public final class ModItems {
 	public static final GenomeItem BELL_SEEDS = register("bell_seeds", p -> new GenomeItem(ModBlocks.BELL, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
 	public static final GenomeItem ROSE_PLANT = register("rose_plant", p -> new GenomeItem(ModBlocks.ROSE, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
 	public static final GenomeItem ROSE_SEEDS = register("rose_seeds", p -> new GenomeItem(ModBlocks.ROSE, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	/** 品種の作物の種（設計書 5.8）。作物には株が無く、種が株の代わり。 */
+	public static final GenomeItem WHEAT_SEEDS = cropSeeds("wheat_seeds", ModBlocks.WHEAT);
+	public static final GenomeItem CARROT_SEEDS = cropSeeds("carrot_seeds", ModBlocks.CARROT);
+	public static final GenomeItem POTATO_SEEDS = cropSeeds("potato_seeds", ModBlocks.POTATO);
+	public static final GenomeItem BEETROOT_SEEDS = cropSeeds("beetroot_seeds", ModBlocks.BEETROOT);
+	public static final GenomeItem PUMPKIN_SEEDS = cropSeeds("pumpkin_seeds", ModBlocks.PUMPKIN);
+	public static final GenomeItem MELON_SEEDS = cropSeeds("melon_seeds", ModBlocks.MELON);
 
 	public static final TrowelItem TROWEL = register("trowel", TrowelItem::new, 1);
 	/** 受粉の筆（設計書 5.5）。受粉させるたびに耐久が減る。 */
@@ -62,6 +69,10 @@ public final class ModItems {
 	public static final RibbonItem EFFORT_RIBBON = register("effort_ribbon", RibbonItem::new, 16);
 
 	private ModItems() {
+	}
+
+	private static GenomeItem cropSeeds(String name, com.akf.garden.block.BreedCropBlock block) {
+		return register(name, p -> new GenomeItem(block, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
 	}
 
 	private static <T extends Item> T register(String name, Function<Item.Properties, T> factory, int maxStack) {

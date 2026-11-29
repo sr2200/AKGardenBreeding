@@ -65,7 +65,8 @@ public final class ShowJudge {
 		int withered = 0;
 		for (BlockPos p : BlockPos.betweenClosed(sign.offset(-r, -h, -r), sign.offset(r, h, r))) {
 			BlockState state = level.getBlockState(p);
-			if (!(state.getBlock() instanceof BreedFlowerBlock block)) continue;
+			// 品種の作物は 0.1 では品評会に出さない（設計書 5.8）
+			if (!(state.getBlock() instanceof BreedFlowerBlock block) || block instanceof com.akf.garden.block.BreedCropBlock) continue;
 			if (!(level.getBlockEntity(p) instanceof BreedFlowerBlockEntity flower) || !owner.equals(flower.owner())) continue;
 			if (closerToOther(p, sign, others)) continue;
 			FlowerStage stage = state.getValue(BreedFlowerBlock.STAGE);

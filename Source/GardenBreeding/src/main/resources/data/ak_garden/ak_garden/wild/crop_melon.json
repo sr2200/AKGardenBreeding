@@ -1,0 +1,10 @@
+{
+  "blocks": [
+    "minecraft:melon_stem",
+    "minecraft:attached_melon_stem"
+  ],
+  "strain": "melon",
+  "genes": "rYBD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

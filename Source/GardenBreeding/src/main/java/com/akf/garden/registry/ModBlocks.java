@@ -1,6 +1,7 @@
 package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
+import com.akf.garden.block.BreedCropBlock;
 import com.akf.garden.block.BreedFlowerBlock;
 import com.akf.garden.block.BreedingBedBlock;
 import com.akf.garden.block.DisplayStandBlock;
@@ -17,6 +18,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -30,6 +32,14 @@ public final class ModBlocks {
 	public static final BreedFlowerBlock DAISY = flower("daisy");
 	public static final BreedFlowerBlock BELL = flower("bell");
 	public static final BreedFlowerBlock ROSE = flower("rose");
+
+	/** 品種の作物（設計書 5.8）：取れる作物と、収量 少・中・多 の時の数。アイテムは種だけ（{@link ModItems}）。 */
+	public static final BreedCropBlock WHEAT = crop("wheat", Items.WHEAT, 1, 2, 3);
+	public static final BreedCropBlock CARROT = crop("carrot", Items.CARROT, 2, 3, 5);
+	public static final BreedCropBlock POTATO = crop("potato", Items.POTATO, 2, 3, 5);
+	public static final BreedCropBlock BEETROOT = crop("beetroot", Items.BEETROOT, 1, 2, 3);
+	public static final BreedCropBlock PUMPKIN = crop("pumpkin", Items.PUMPKIN, 1, 1, 2);
+	public static final BreedCropBlock MELON = crop("melon", Items.MELON_SLICE, 3, 5, 7);
 
 	/** 花壇の土（設計書 5.1）。 */
 	public static final FlowerbedSoilBlock FLOWERBED_SOIL = soil("flowerbed_soil", Environment.Soil.NORMAL, MapColor.DIRT);
@@ -127,6 +137,11 @@ public final class ModBlocks {
 
 	private static BreedFlowerBlock flower(String strain) {
 		return registerBlock(strain, new BreedFlowerBlock(strain, flowerProperties(strain)));
+	}
+
+	private static BreedCropBlock crop(String strain, Item produce, int small, int medium, int large) {
+		return registerBlock(strain, new BreedCropBlock(strain, produce, new int[] {small, medium, large},
+				flowerProperties(strain).sound(SoundType.CROP)));
 	}
 
 	/** 光る花びら（Lu）の花は、咲いている間だけ光る（設計書 5.4）。 */

@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:carrots"
+  ],
+  "strain": "carrot",
+  "genes": "RYbD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ak_garden:wheat",
+    "ak_garden:carrot",
+    "ak_garden:potato",
+    "ak_garden:beetroot",
+    "ak_garden:pumpkin",
+    "ak_garden:melon"
+  ]
+}

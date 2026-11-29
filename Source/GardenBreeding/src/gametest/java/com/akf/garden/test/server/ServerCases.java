@@ -105,6 +105,16 @@ public final class ServerCases {
 						check(Math.abs(genome.genome().sum(a.locus()) - env.need(a)) <= 1, a + " does not fit where it grew: " + genome.genome());
 					}
 				}),
+				new ServerCase("crop-farmland-harvest", ServerCases::cropFarmlandHarvest),
+				new ServerCase("trowel-wild-wheat", helper -> {
+					ServerLevel level = helper.getLevel();
+					BlockPos ground = helper.absolutePos(new BlockPos(5, 1, 3));
+					level.setBlockAndUpdate(ground, Blocks.FARMLAND.defaultBlockState());
+					level.setBlockAndUpdate(ground.above(), Blocks.WHEAT.defaultBlockState());
+					ItemStack seeds = TrowelItem.digWild(level, ground.above(), WildFlowers.of(Blocks.WHEAT));
+					check(seeds.is(ModItems.WHEAT_SEEDS), "trowel on wheat gave " + seeds);
+					check(seeds.get(ModDataComponents.GENOME) != null, "the wheat seeds have no genome");
+				}),
 				new ServerCase("soil-changes-moisture", ServerCases::soilChangesMoisture),
 				new ServerCase("self-pollination-inbreeding", ServerCases::selfPollinationInbreeding),
 				new ServerCase("aging-withers-to-mulch", ServerCases::agingWithers),
@@ -615,6 +625,35 @@ public final class ServerCases {
 		if (key.equals("tulip/orange/deep/double/large/plain/none")) {
 			check(almanac.named().containsKey("ak_garden:sunset_double"), "sunset_double was not found: " + almanac.named());
 		}
+	}
+
+	/**
+	 * 品種の作物（設計書 5.8）：耕地に植わり、咲いたあと自家受粉で実り、取り入れると収量の数のバニラの作物と、
+	 * 種が多い株なら 2 粒以上の種が出て、作物は無くなる。土には植わらない。
+	 */
+	private static void cropFarmlandHarvest(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos dirt = helper.absolutePos(new BlockPos(1, 1, 5));
+		level.setBlockAndUpdate(dirt, Blocks.DIRT.defaultBlockState());
+		check(!FlowerActions.canPlant(level, dirt.above(), ModBlocks.WHEAT), "wheat could be planted on dirt");
+		BlockPos farmland = helper.absolutePos(new BlockPos(3, 1, 5));
+		level.setBlockAndUpdate(farmland, Blocks.FARMLAND.defaultBlockState());
+		BlockPos pos = farmland.above();
+		GenomeData genome = GenomeData.of(GenomeNotation.parseGenome("rYbD-SLLpn-000001"));
+		check(FlowerActions.plant(level, pos, ModBlocks.WHEAT, genome, FlowerStage.BUD, player.getUUID()), "wheat was not planted on farmland");
+		for (int i = 0; i < 20 && level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) != FlowerStage.BLOOM; i++) FlowerActions.grow(level, pos);
+		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "the wheat did not flower");
+		var crop = (BreedFlowerBlockEntity) Objects.requireNonNull(level.getBlockEntity(pos), "no block entity");
+		crop.setPollen(new com.akf.garden.component.PollenData("wheat", crop.genome()));
+		check(FlowerActions.ripen(level, pos), "the wheat did not ripen");
+		java.util.List<ItemStack> got = new java.util.ArrayList<>();
+		check(com.akf.garden.block.BreedCropBlock.harvest(player, level, pos, got, true), "could not harvest");
+		int wheat = got.stream().filter(s -> s.is(net.minecraft.world.item.Items.WHEAT)).mapToInt(ItemStack::getCount).sum();
+		int seeds = got.stream().filter(s -> s.is(ModItems.WHEAT_SEEDS)).mapToInt(ItemStack::getCount).sum();
+		check(wheat >= 2, "a high-yield wheat gave " + wheat + " wheat");
+		check(seeds >= 2, "a many-seeds wheat gave " + seeds + " seeds");
+		check(level.getBlockState(pos).isAir(), "the wheat is still there after the harvest");
 	}
 
 	/** 品種登録：純系の株なら登録でき、同じ名前は使えず、自家受粉の純系の子は登録番号を受け継ぐ（設計書 4.8.1）。 */

@@ -49,6 +49,13 @@ public final class ModCreativeTab {
 					for (Strain strain : ModStrains.all()) {
 						for (String sample : strain.samples()) {
 							GenomeData genome = GenomeData.of(GenomeNotation.parseGenome(sample));
+							if (strain.isCrop()) {
+								// 品種の作物は種だけ（設計書 5.8）
+								ItemStack seeds = new ItemStack(strain.seeds());
+								seeds.set(ModDataComponents.GENOME, genome);
+								output.accept(seeds);
+								continue;
+							}
 							ItemStack plant = new ItemStack(strain.plant());
 							plant.set(ModDataComponents.GENOME, genome);
 							output.accept(plant);

@@ -18,6 +18,11 @@ public record Strain(String id, BreedFlowerBlock block, GenomeItem plant, Genome
 		samples = List.copyOf(samples);
 	}
 
+	/** 品種の作物の系統か（設計書 5.8）。作物は株のアイテムが無く、{@link #plant()} も種。 */
+	public boolean isCrop() {
+		return block instanceof com.akf.garden.block.BreedCropBlock;
+	}
+
 	/** 言語ファイルのキー（{@code strain.ak_garden.<id>}）。 */
 	public String translationKey() {
 		return "strain.ak_garden." + id;

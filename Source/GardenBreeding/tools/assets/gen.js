@@ -1320,4 +1320,269 @@ itemModel('goal_tag', [`${NS}:item/goal_tag`], false);
 itemModel('almanac', [`${NS}:item/almanac`], false);
 itemModel('magnifier', [`${NS}:item/magnifier`], false);
 
+// ---- crops (design 5.8): wheat, carrot, potato, beetroot, pumpkin and melon. Four planes in a # like minecraft:block/crop.
+// Leaves and stalks are not tinted; the fruit (ears, roots, tubers, gourds) is drawn in the seven grays on its own layer (tintindex 0).
+// Sprout and withered are shared by every crop. Stages: sprout, bud (growing), bloom (in flower), seed (ripe), withered.
+
+const CROP = {...GREEN, w: 'f6f6ea', y: 'f2d23a', Y: 'd6aa1e', s: 'cdb870', S: 'a88f4c', r: 'a8344a', R: '7e2236',
+	b: '8a6a3a', B: '6b5030', t: '9a8a5a'};
+const CROPS = ['wheat', 'carrot', 'potato', 'beetroot', 'pumpkin', 'melon'];
+
+function blank() {
+	return Array.from({length: 16}, () => Array(16).fill(CLEAR));
+}
+
+/** Puts a pixel: c is a palette letter of CROP or GRAY (the fruit layer). Outside the picture is ignored. */
+function dot(px, x, y, c) {
+	if (x < 0 || x > 15 || y < 0 || y > 15) return;
+	const col = CROP[c] || GRAY[c];
+	if (!col) throw new Error(`no colour for '${c}'`);
+	px[y][x] = hex(col);
+}
+
+/** A straight line of one letter, or of letters taken in turn from a string. */
+function line(px, x0, y0, x1, y1, c) {
+	const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+	for (let i = 0; i <= n; i++) {
+		const x = Math.round(x0 + (x1 - x0) * (n === 0 ? 0 : i / n));
+		const y = Math.round(y0 + (y1 - y0) * (n === 0 ? 0 : i / n));
+		dot(px, x, y, c.length > 1 ? c[i % c.length] : c);
+	}
+}
+
+/** A filled ellipse with a light from the upper left, in the given letters from dark to light. */
+function blob(px, cx, cy, rx, ry, shades) {
+	for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+		for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+			const d = ((x - cx) / (rx + 0.5)) ** 2 + ((y - cy) / (ry + 0.5)) ** 2;
+			if (d > 1) continue;
+			const light = 1 - d * 0.6 - ((x - cx) / (rx + 1) + (y - cy) / (ry + 1)) * 0.35;
+			const i = Math.max(0, Math.min(shades.length - 1, Math.round(light * (shades.length - 1))));
+			dot(px, x, y, shades[i]);
+		}
+	}
+}
+
+const GRAY_SHADES = 'EDNMLVW';
+
+// Shared sprout: little pairs of leaves along the row.
+const cropSprout = blank();
+for (const x of [2, 7, 12]) {
+	line(cropSprout, x, 15, x, 12, 'g');
+	dot(cropSprout, x - 1, 12, 'l'); dot(cropSprout, x - 2, 11, 'h');
+	dot(cropSprout, x + 1, 12, 'L'); dot(cropSprout, x + 2, 11, 'l');
+}
+writeTexture('block', 'crop_sprout', cropSprout);
+
+// Shared withered: bent brown stalks.
+const cropWithered = blank();
+for (const x of [2, 7, 12]) {
+	line(cropWithered, x, 15, x, 9, 'tbB');
+	line(cropWithered, x, 9, x + 2, 11, 'b');
+	line(cropWithered, x, 12, x - 2, 13, 'B');
+}
+writeTexture('block', 'crop_withered', cropWithered);
+
+/** Wheat: stalks of two heights; the ears are green in bloom (with white anthers) and grey (tinted) when ripe. */
+function wheatPictures() {
+	const stalks = (px, top, colors) => {
+		[2, 5, 8, 11, 14].forEach((x, i) => {
+			const t = top + (i % 2) * 2;
+			line(px, x, 15, x, t, colors);
+			dot(px, x + (i % 2 ? -1 : 1), t + 5, 'l');
+		});
+	};
+	const ears = (px, top, shades, anthers) => {
+		[2, 5, 8, 11, 14].forEach((x, i) => {
+			const t = top + (i % 2) * 2 - 5;
+			for (let y = t; y < t + 5; y++) {
+				dot(px, x, y, shades[(y - t) % shades.length]);
+				dot(px, x + ((y - t) % 2 ? 1 : -1), y, shades[(y - t + 1) % shades.length]);
+				if (anthers && (y - t) % 2 === 0) dot(px, x + ((y - t) % 4 ? 2 : -2), y, 'w');
+			}
+		});
+	};
+	const growing = blank();
+	stalks(growing, 7, 'gd');
+	const bloom = blank();
+	stalks(bloom, 6, 'gd');
+	ears(bloom, 6, 'lLh', true);
+	const ripeBase = blank();
+	stalks(ripeBase, 6, 'sS');
+	const ripeFruit = blank();
+	ears(ripeFruit, 6, 'MLNV', false);
+	return {growing, bloom, ripeBase, ripeFruit};
+}
+
+/** Carrot and beetroot: feathery (carrot) or broad (beetroot) leaves from three crowns; the root shows at the bottom when ripe. */
+function rootPictures(broad) {
+	const leaves = (px, top) => {
+		for (const x of [3, 8, 13]) {
+			if (broad) {
+				blob(px, x - 1.5, top + 2.5, 1.2, 2.2, 'gLlh');
+				blob(px, x + 1.5, top + 1.5, 1.2, 2.2, 'gLlh');
+				line(px, x, 15, x - 1, top + 3, 'rR');
+				line(px, x, 15, x + 1, top + 2, 'R');
+			} else {
+				line(px, x, 15, x - 2, top + 1, 'gL');
+				line(px, x, 15, x, top, 'Lg');
+				line(px, x, 15, x + 2, top + 1, 'gl');
+				dot(px, x - 3, top + 2, 'l'); dot(px, x + 3, top + 2, 'L'); dot(px, x - 1, top + 3, 'h'); dot(px, x + 1, top + 4, 'h');
+			}
+		}
+	};
+	const growing = blank();
+	leaves(growing, 9);
+	const bloom = blank();
+	leaves(bloom, 6);
+	for (const x of [3, 8, 13]) {
+		if (broad) {
+			line(bloom, x, 6, x, 3, 'g');
+			dot(bloom, x - 1, 4, 'h'); dot(bloom, x + 1, 3, 'h'); dot(bloom, x, 2, 'l');
+		} else {
+			line(bloom, x, 6, x, 4, 'g');
+			for (const [dx, dy] of [[-1, 3], [0, 2], [1, 3], [-2, 4], [2, 4], [0, 3]]) dot(bloom, x + dx, dy, 'w');
+		}
+	}
+	const ripeBase = blank();
+	leaves(ripeBase, 5);
+	const ripeFruit = blank();
+	for (const x of [3, 8, 13]) {
+		if (broad) blob(ripeFruit, x, 13.5, 2, 1.8, GRAY_SHADES);
+		else {
+			blob(ripeFruit, x, 13.5, 1.5, 1.2, GRAY_SHADES);
+			dot(ripeFruit, x, 15, 'D');
+		}
+	}
+	return {growing, bloom, ripeBase, ripeFruit};
+}
+
+/** Potato: round bushes; white flowers with yellow eyes in bloom; tubers peek out of the soil when ripe. */
+function potatoPictures() {
+	const bush = (px, top) => {
+		for (const [x, dy] of [[3, 1], [8, 0], [13, 1]]) {
+			line(px, x, 15, x, top + dy + 2, 'g');
+			blob(px, x, top + dy + 2, 2.2, 2, 'kgLlh');
+			blob(px, x - 1.5, top + dy + 5, 1.5, 1.2, 'gLl');
+			blob(px, x + 1.5, top + dy + 5.5, 1.5, 1.2, 'gLl');
+		}
+	};
+	const growing = blank();
+	bush(growing, 8);
+	const bloom = blank();
+	bush(bloom, 5);
+	for (const [x, y] of [[2, 4], [4, 5], [8, 3], [9, 5], [13, 4]]) {
+		dot(bloom, x, y, 'y');
+		dot(bloom, x - 1, y, 'w'); dot(bloom, x + 1, y, 'w'); dot(bloom, x, y - 1, 'w'); dot(bloom, x, y + 1, 'w');
+	}
+	const ripeBase = blank();
+	bush(ripeBase, 5);
+	const ripeFruit = blank();
+	for (const x of [2.5, 8, 13.5]) blob(ripeFruit, x, 14, 1.8, 1.3, GRAY_SHADES);
+	return {growing, bloom, ripeBase, ripeFruit};
+}
+
+/** Pumpkin and melon: a low vine with broad leaves; yellow flowers in bloom; a round gourd (ribbed or striped) when ripe. */
+function gourdPictures(striped) {
+	const vine = (px, top) => {
+		line(px, 0, 14, 15, 13, 'gk');
+		for (const [x, y] of [[2, top + 2], [7, top], [12, top + 1]]) {
+			line(px, x, 14, x, y + 2, 'g');
+			blob(px, x, y + 1, 2.4, 1.8, 'kgLlh');
+		}
+		dot(px, 15, 12, 'l'); dot(px, 14, 11, 'h'); dot(px, 0, 12, 'h');
+	};
+	const growing = blank();
+	vine(growing, 10);
+	const bloom = blank();
+	vine(bloom, 8);
+	for (const [x, y] of [[4, 7], [10, 6]]) {
+		dot(bloom, x, y, 'Y');
+		for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) dot(bloom, x + dx, y + dy, 'y');
+	}
+	const ripeBase = blank();
+	vine(ripeBase, 9);
+	const ripeFruit = blank();
+	blob(ripeFruit, 7.5, 11, 4.5, 3.6, GRAY_SHADES);
+	// Pumpkin ribs, melon stripes: darker columns over the gourd.
+	for (let y = 7; y <= 15; y++) {
+		for (let x = 3; x <= 12; x++) {
+			if (ripeFruit[y][x][3] === 0) continue;
+			const rib = striped ? (x + Math.floor(y / 3)) % 3 === 0 : x === 5 || x === 8 || x === 11;
+			if (rib) dot(ripeFruit, x, y, striped ? 'D' : 'N');
+		}
+	}
+	dot(ripeFruit, 7, 7, 'E'); dot(ripeFruit, 8, 6, 'E');
+	return {growing, bloom, ripeBase, ripeFruit};
+}
+
+const CROP_PICTURES = {
+	wheat: wheatPictures(),
+	carrot: rootPictures(false),
+	potato: potatoPictures(),
+	beetroot: rootPictures(true),
+	pumpkin: gourdPictures(false),
+	melon: gourdPictures(true),
+};
+
+/** Four planes in a # (like minecraft:block/crop, sunk 1 pixel into farmland). An upper layer goes on both sides of the planes. */
+function cropPlanes(texture, tint, offset) {
+	const f = face(texture, tint);
+	const elements = [];
+	for (const o of offset === 0 ? [0] : [offset, -offset]) {
+		for (const x of [4, 12]) {
+			elements.push({from: [round3(x + o), -1, 0], to: [round3(x + o), 15, 16], shade_direction_override: 'up', faces: {west: f, east: f}});
+		}
+		for (const z of [4, 12]) {
+			elements.push({from: [0, -1, round3(z + o)], to: [16, 15, round3(z + o)], shade_direction_override: 'up', faces: {north: f, south: f}});
+		}
+	}
+	return elements;
+}
+
+/** A crop model: layers [texture key, texture, tint]. */
+function cropModel(name, layers) {
+	const textures = {particle: layers[0][1]};
+	const elements = [];
+	layers.forEach(([k, texture, tint], i) => {
+		textures[k] = texture;
+		elements.push(...cropPlanes('#' + k, tint, i * 0.02));
+	});
+	writeJson(`models/block/${name}.json`, {ambientocclusion: false, textures, elements});
+}
+
+cropModel('crop_sprout', [['crop', T('crop_sprout'), false]]);
+cropModel('crop_withered', [['crop', T('crop_withered'), false]]);
+for (const crop of CROPS) {
+	const p = CROP_PICTURES[crop];
+	writeTexture('block', `${crop}_growing`, p.growing);
+	writeTexture('block', `${crop}_bloom`, p.bloom);
+	writeTexture('block', `${crop}_ripe`, p.ripeBase);
+	writeTexture('block', `${crop}_ripe_fruit`, p.ripeFruit);
+	cropModel(`${crop}_growing`, [['crop', T(`${crop}_growing`), false]]);
+	cropModel(`${crop}_bloom`, [['crop', T(`${crop}_bloom`), false]]);
+	cropModel(`${crop}_ripe`, [['crop', T(`${crop}_ripe`), false], ['fruit', T(`${crop}_ripe_fruit`), true]]);
+	// The model only depends on the stage ("size", "double", "picotee" and "glow" are left out of the keys).
+	writeJson(`blockstates/${crop}.json`, {variants: {
+		'stage=sprout': {model: `${NS}:block/crop_sprout`},
+		'stage=bud': {model: `${NS}:block/${crop}_growing`},
+		'stage=bloom': {model: `${NS}:block/${crop}_bloom`},
+		'stage=seed': {model: `${NS}:block/${crop}_ripe`},
+		'stage=withered': {model: `${NS}:block/crop_withered`},
+	}});
+}
+
+// Crop seeds (items, not tinted): grains for wheat and beetroot, pale flat seeds for the gourds, little tubers for the potato.
+writeTexture('item', 'wheat_seeds', art('wheat_seeds', SEED_ROWS, {b: 'a8903a', B: 'd6bc5a'}));
+writeTexture('item', 'carrot_seeds', art('carrot_seeds', SEED_ROWS, {b: 'b0682a', B: 'e08a3a'}));
+writeTexture('item', 'beetroot_seeds', art('beetroot_seeds', SEED_ROWS, {b: '6a2a2a', B: '9a4040'}));
+writeTexture('item', 'pumpkin_seeds', art('pumpkin_seeds', SEED_ROWS, {b: 'c8b888', B: 'efe4c0'}));
+writeTexture('item', 'melon_seeds', art('melon_seeds', SEED_ROWS, {b: '1e1a16', B: '4a4036'}));
+const potatoSeeds = blank();
+blob(potatoSeeds, 5.5, 8.5, 3, 2.2, 'BbtSs');
+blob(potatoSeeds, 10.5, 10, 2.6, 2, 'BbtSs');
+dot(potatoSeeds, 4, 8, 'B'); dot(potatoSeeds, 7, 9, 'B'); dot(potatoSeeds, 10, 10, 'B');
+writeTexture('item', 'potato_seeds', potatoSeeds);
+for (const crop of CROPS) itemModel(`${crop}_seeds`, [`${NS}:item/${crop}_seeds`], false);
+
 console.log('assets written to ' + ASSETS);

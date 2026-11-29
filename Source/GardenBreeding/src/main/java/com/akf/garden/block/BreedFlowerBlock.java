@@ -162,7 +162,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 			return;
 		}
 		if (stage == FlowerStage.BLOOM && flower.pollen() == null) {
-			NaturalCrossing.onRandomTick(level, pos, random);
+			onUnpollinatedBloom(level, pos, random, fitness);
 			return;
 		}
 		if (random.nextDouble() >= growthChance(level, pos, fitness)) return;
@@ -173,10 +173,20 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		}
 	}
 
-	/** ランダムティック1回で1段育つ確率：育つ速さ × 適合度 × 腐葉土（設計書 4.5.3）。離れている間の育ち（5.1.6）も同じ確率を使う。 */
+	/** 受粉していない「咲き」にランダムティックが来た時：花は自然な掛け合わせを試す（設計書 5.6）。品種の作物は花粉を受ける（5.8）。 */
+	protected void onUnpollinatedBloom(ServerLevel level, BlockPos pos, RandomSource random, Fitness fitness) {
+		NaturalCrossing.onRandomTick(level, pos, random);
+	}
+
+	/**
+	 * ランダムティック1回で1段育つ確率：育つ速さ × 適合度 × 腐葉土（設計書 4.5.3）。品種の作物の早生はさらに × 1.5（設計書 5.8）。
+	 * 離れている間の育ち（5.1.6）も同じ確率を使う。
+	 */
 	public static double growthChance(ServerLevel level, BlockPos pos, Fitness fitness) {
+		BlockState state = level.getBlockState(pos);
+		double early = state.getBlock() instanceof BreedCropBlock && state.hasProperty(DOUBLE) && state.getValue(DOUBLE) ? com.akf.garden.core.appearance.CropYield.EARLY_GROWTH : 1;
 		return FitnessEffect.growthMultiplier(fitness.value(), GardenRules.FITNESS_GROWTH_EFFECT)
-				* FlowerbedSoilBlock.growthMultiplier(level.getBlockState(pos.below())) / GardenRules.GROWTH_ONE_IN;
+				* FlowerbedSoilBlock.growthMultiplier(level.getBlockState(pos.below())) * early / GardenRules.GROWTH_ONE_IN;
 	}
 
 	/**
