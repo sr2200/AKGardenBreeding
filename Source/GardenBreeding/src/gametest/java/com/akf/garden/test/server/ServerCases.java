@@ -127,18 +127,18 @@ public final class ServerCases {
 					level.setBlockAndUpdate(pos, Blocks.LECTERN.defaultBlockState());
 					check(net.minecraft.world.level.block.LecternBlock.tryPlaceBook(null, level, pos, level.getBlockState(pos), almanac), "could not put the almanac");
 					check(level.getBlockState(pos).getValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK), "the lectern has no book");
-					check(helper.getBlockEntity(pos, net.minecraft.world.level.block.entity.LecternBlockEntity.class).getBook().is(ModItems.ALMANAC),
+					check(blockEntity(helper, pos, net.minecraft.world.level.block.entity.LecternBlockEntity.class).getBook().is(ModItems.ALMANAC),
 							"the lectern does not hold the almanac");
 				}),
 				new ServerCase("mulch-wears-off", ServerCases::mulchWearsOff),
 				new ServerCase("natural-crossing-plants-sprout", ServerCases::naturalCrossing),
 				new ServerCase("bloom-records-last-bloom", helper -> {
 					BlockPos pos = bloomingFlower(helper, new BlockPos(7, 1, 5), "RybD-SLlPn-000001");
-					GenomeData genome = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).genome();
+					GenomeData genome = blockEntity(helper, pos, BreedFlowerBlockEntity.class).genome();
 					check(genome.lastBloom() != null, "no last bloom");
 					check(genome.lastBloom().biome().equals(EnvironmentReader.biomeId(helper.getLevel(), pos)), "wrong biome " + genome.lastBloom());
 					check(genome.lastBloom().streak().visible() == 1, "streak " + genome.lastBloom().streak());
-					check(helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).fitness() >= 0, "fitness was not worked out");
+					check(blockEntity(helper, pos, BreedFlowerBlockEntity.class).fitness() >= 0, "fitness was not worked out");
 				}),
 				new ServerCase("goal-codec", helper -> {
 					Goal goal = Goal.ANY.withColor("red").withForm(Form.DOUBLE).withStrengthen(Adaptation.COLD, true);
@@ -202,6 +202,11 @@ public final class ServerCases {
 				new ServerCase("wandering-trader-gets-wild-seeds", ServerCases::traderOffers),
 				new ServerCase("next-goal-and-diary", ServerCases::nextGoalAndDiary),
 				new ServerCase("almanac-rewards-at-lectern", ServerCases::almanacRewardsAtLectern),
+				new ServerCase("every-vanilla-flower-is-wild", ServerCases::everyVanillaFlower),
+				new ServerCase("new-strains-varieties-and-night-rose", ServerCases::newStrainVarieties),
+				new ServerCase("almanac-rewards-new-strains", ServerCases::almanacRewardsNewStrains),
+				new ServerCase("relaxed-mode", ServerCases::relaxedMode),
+				new ServerCase("sneak-harvests-3x3", ServerCases::sneakHarvests),
 				new ServerCase("show-closed-does-nothing", helper -> {
 					showClosed(helper);
 				}));
@@ -299,8 +304,8 @@ public final class ServerCases {
 		ShowState state = ShowState.get(server);
 		boolean before = com.akf.garden.breeding.GardenRules.SHOW_ENABLED;
 		try {
-			GardenShow.tick(server);
-			int show = state.show();
+			// 前のケース（judgeNow）で回が今日より先に進んでいることがあるので、今日の回を基にする
+			int show = GardenShow.showOf(com.akf.garden.almanac.GardenAlmanac.day(server));
 			com.akf.garden.breeding.GardenRules.SHOW_ENABLED = false;
 			state.start(show - 1, state.theme());
 			GardenShow.tick(server);
@@ -317,7 +322,7 @@ public final class ServerCases {
 	private static void favoriteDoesNotAge(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos pos = bloomingFlower(helper, new BlockPos(1, 1, 9), "RybD-SLlPn-000001");
-		BreedFlowerBlockEntity flower = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class);
+		BreedFlowerBlockEntity flower = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
 		net.minecraft.network.chat.Component name = net.minecraft.network.chat.Component.literal("Hana");
 		flower.setFavorite(name);
 		for (int i = 0; i < com.akf.garden.breeding.GardenRules.SEED_ROUNDS + 2; i++) {
@@ -331,20 +336,25 @@ public final class ServerCases {
 		check(name.equals(dug.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME)), "the dug plant has no name: " + dug);
 		check(FlowerActions.plant(level, pos, ModBlocks.TULIP, dug.get(ModDataComponents.GENOME), FlowerStage.BUD, null,
 				dug.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME)), "could not plant again");
-		check(helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).isFavorite(), "not a favorite after planting again");
+		check(blockEntity(helper, pos, BreedFlowerBlockEntity.class).isFavorite(), "not a favorite after planting again");
 	}
 
 	/** 離れていた分だけ、芽が育つ。離れている間に育つ設定を切ると育たない（設計書 5.1.6）。 */
 	private static void catchUpGrows(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
+		atLeastGameTime(level, 240001);
 		BlockPos soil = helper.absolutePos(new BlockPos(3, 1, 9));
 		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
 		check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")), FlowerStage.SPROUT, null),
 				"could not plant");
-		BreedFlowerBlockEntity flower = helper.getBlockEntity(soil.above(), BreedFlowerBlockEntity.class);
+		BreedFlowerBlockEntity flower = blockEntity(helper, soil.above(), BreedFlowerBlockEntity.class);
 		long now = com.akf.garden.breeding.FlowerClock.now(level);
 		check(flower.grownAt() == now, "grown_at was not set when planted: " + flower.grownAt() + " / " + now);
 		boolean before = com.akf.garden.breeding.GardenRules.CATCH_UP;
+		// テストの世界はランダムティックが 0 で、離れていた分の育つ回数も 0 になるので、ふだんの 3 にする
+		var rules = level.getGameRules();
+		int speed = rules.get(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED);
+		rules.set(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED, 3, level.getServer());
 		try {
 			com.akf.garden.breeding.GardenRules.CATCH_UP = false;
 			flower.setGrownAt(now - 240000);
@@ -358,6 +368,7 @@ public final class ServerCases {
 			check(stage == FlowerStage.BLOOM || stage == FlowerStage.BUD, "did not grow while away: " + stage);
 		} finally {
 			com.akf.garden.breeding.GardenRules.CATCH_UP = before;
+			rules.set(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED, speed, level.getServer());
 		}
 	}
 
@@ -407,7 +418,7 @@ public final class ServerCases {
 		check(state.getValue(BreedFlowerBlock.SIZE) == FlowerSize.LARGE, "size " + state.getValue(BreedFlowerBlock.SIZE));
 		check(state.getValue(BreedFlowerBlock.DOUBLE), "not double");
 		check(state.getValue(BreedFlowerBlock.PICOTEE), "not picotee");
-		GenomeData planted = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).genome();
+		GenomeData planted = blockEntity(helper, pos, BreedFlowerBlockEntity.class).genome();
 		check(planted.hasPlantId(), "planting did not give a plant id");
 		check(genome.equals(planted.withPlantId(0L).withLastBloom(null)), "block entity lost the genome");
 
@@ -423,7 +434,9 @@ public final class ServerCases {
 
 		ItemStack dug = FlowerActions.dig(level, pos);
 		check(dug.is(ModItems.TULIP_PLANT), "dig gave " + dug);
-		check(planted.equals(dug.get(ModDataComponents.GENOME)), "the dug plant has another genome or plant id");
+		GenomeData dugGenome = dug.get(ModDataComponents.GENOME);
+		// 咲いた時に咲いた所の記録（last_bloom）が足されるので、それは外して比べる
+		check(dugGenome != null && planted.withLastBloom(null).equals(dugGenome.withLastBloom(null)), "the dug plant has another genome or plant id");
 		check(level.getBlockState(pos).isAir(), "the flower is still there");
 	}
 
@@ -432,8 +445,8 @@ public final class ServerCases {
 		ServerLevel level = helper.getLevel();
 		BlockPos father = bloomingFlower(helper, new BlockPos(1, 1, 3), "RybD-SLlPn-111111");
 		BlockPos mother = bloomingFlower(helper, new BlockPos(3, 1, 3), "rybD-SLlPn-111111");
-		GenomeData fatherGenome = helper.getBlockEntity(father, BreedFlowerBlockEntity.class).genome();
-		GenomeData motherGenome = helper.getBlockEntity(mother, BreedFlowerBlockEntity.class).genome();
+		GenomeData fatherGenome = blockEntity(helper, father, BreedFlowerBlockEntity.class).genome();
+		GenomeData motherGenome = blockEntity(helper, mother, BreedFlowerBlockEntity.class).genome();
 		check(fatherGenome.hasPlantId() && motherGenome.hasPlantId(), "planted flowers have no plant id");
 
 		PollenData pollen = Objects.requireNonNull(FlowerActions.takePollen(level, father), "no pollen");
@@ -446,7 +459,7 @@ public final class ServerCases {
 		List<ItemStack> seeds = FlowerActions.harvestSeeds(level, mother);
 		check(!seeds.isEmpty(), "no seeds");
 		check(level.getBlockState(mother).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "not back to bloom");
-		check(helper.getBlockEntity(mother, BreedFlowerBlockEntity.class).pollen() == null, "pollen is still there");
+		check(blockEntity(helper, mother, BreedFlowerBlockEntity.class).pollen() == null, "pollen is still there");
 		for (ItemStack stack : seeds) {
 			check(stack.is(ModItems.TULIP_SEEDS), "harvest gave " + stack);
 			GenomeData seed = Objects.requireNonNull(stack.get(ModDataComponents.GENOME), "seed without genome");
@@ -462,7 +475,7 @@ public final class ServerCases {
 	private static void graftKeepsPlant(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos pos = bloomingFlower(helper, new BlockPos(5, 1, 3), "RYbD-SLlPn-111111");
-		GenomeData genome = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class).genome();
+		GenomeData genome = blockEntity(helper, pos, BreedFlowerBlockEntity.class).genome();
 		ItemStack plant = FlowerActions.graft(level, pos);
 		check(plant.is(ModItems.TULIP_PLANT), "graft gave " + plant);
 		check(genome.equals(plant.get(ModDataComponents.GENOME)), "the cutting has another genome or plant id");
@@ -524,18 +537,20 @@ public final class ServerCases {
 		ServerLevel level = helper.getLevel();
 		BlockPos pos = bloomingFlower(helper, new BlockPos(5, 3, 7), "RybD-SLlPn-111111");
 		java.util.UUID owner = java.util.UUID.randomUUID();
-		BreedFlowerBlockEntity flower = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class);
+		BreedFlowerBlockEntity flower = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
 		flower.setData(flower.genome(), owner);
 		FlowerActions.wither(level, pos);
 		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.WITHERED, "not withered");
 		check(flower.witheredAt() == level.getGameTime(), "withered_at " + flower.witheredAt());
 		check(!NaturalCrossing.onWitheredTick(level, pos, level.getRandom()), "regrew too early");
 		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.WITHERED, "changed too early");
-		flower.setWitheredAt(level.getGameTime() - (long) com.akf.garden.breeding.GardenRules.REGROW_DAYS * 24000L);
+		long wait = (long) com.akf.garden.breeding.GardenRules.REGROW_DAYS * 24000L;
+		atLeastGameTime(level, wait + 1);
+		flower.setWitheredAt(level.getGameTime() - wait);
 		check(NaturalCrossing.onWitheredTick(level, pos, level.getRandom()), "did not regrow after the days");
 		BlockState sprout = level.getBlockState(pos);
 		check(sprout.getBlock() == ModBlocks.TULIP && sprout.getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "not a sprout: " + sprout);
-		BreedFlowerBlockEntity grown = helper.getBlockEntity(pos, BreedFlowerBlockEntity.class);
+		BreedFlowerBlockEntity grown = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
 		check(grown.genome() != null && grown.seedRounds() == 0 && grown.witheredAt() < 0, "the sprout is not new");
 		check(owner.equals(grown.owner()), "owner " + grown.owner());
 	}
@@ -565,9 +580,9 @@ public final class ServerCases {
 		check(crossed, "natural crossing never planted a seed");
 		BlockState sprout = level.getBlockState(empty.above());
 		check(sprout.getBlock() == ModBlocks.TULIP && sprout.getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "no sprout: " + sprout);
-		GenomeData child = helper.getBlockEntity(empty.above(), BreedFlowerBlockEntity.class).genome();
+		GenomeData child = blockEntity(helper, empty.above(), BreedFlowerBlockEntity.class).genome();
 		check(child.visibleGeneration() == 1 && child.ancestors().mother() != null, "the sprout is not a child: " + child);
-		check(helper.getBlockEntity(mother, BreedFlowerBlockEntity.class).seedRounds() == 1, "the mother did not count a seed round");
+		check(blockEntity(helper, mother, BreedFlowerBlockEntity.class).seedRounds() == 1, "the mother did not count a seed round");
 		check(child.hiddenGenerations() == 3 && child.totalGeneration() == 4, "natural crossing did not run hidden generations: " + child);
 	}
 
@@ -576,7 +591,7 @@ public final class ServerCases {
 		ServerLevel level = helper.getLevel();
 		BlockPos pos = helper.absolutePos(new BlockPos(5, 5, 5));
 		level.setBlockAndUpdate(pos, ModBlocks.BREEDING_BED.defaultBlockState());
-		BreedingBedBlockEntity bed = helper.getBlockEntity(pos, BreedingBedBlockEntity.class);
+		BreedingBedBlockEntity bed = blockEntity(helper, pos, BreedingBedBlockEntity.class);
 		check(bed.status() == BreedingBedBlockEntity.Status.NEED_PARENTS, "empty bed status " + bed.status());
 		bed.setItem(0, plant("RybD-SLlPn-000001/RybD-sLlPn-000001"));
 		bed.setItem(1, plant("RybD-sLlPn-000001/RybD-SLlPn-000001"));
@@ -605,7 +620,7 @@ public final class ServerCases {
 		ServerLevel level = helper.getLevel();
 		BlockPos pos = helper.absolutePos(new BlockPos(7, 5, 7));
 		level.setBlockAndUpdate(pos, ModBlocks.SEED_SHELF.defaultBlockState());
-		SeedShelfBlockEntity shelf = helper.getBlockEntity(pos, SeedShelfBlockEntity.class);
+		SeedShelfBlockEntity shelf = blockEntity(helper, pos, SeedShelfBlockEntity.class);
 		shelf.setItem(0, seeds("RybD-SLlPn-000001"));
 		shelf.setItem(3, seeds("RybD-sLlPn-000001"));
 		shelf.setItem(5, seeds("RybD-SLlPn-000001"));
@@ -791,7 +806,7 @@ public final class ServerCases {
 		BlockState state = level.getBlockState(pos);
 		check(state.getValue(DisplayStandBlock.SHOWN) == DisplayStandBlock.Shown.TULIP, "shown " + state.getValue(DisplayStandBlock.SHOWN));
 		check(state.getValue(DisplayStandBlock.DOUBLE) && state.getValue(DisplayStandBlock.PICOTEE), "the stand does not show the look");
-		DisplayStandBlockEntity stand = helper.getBlockEntity(pos, DisplayStandBlockEntity.class);
+		DisplayStandBlockEntity stand = blockEntity(helper, pos, DisplayStandBlockEntity.class);
 		check(stand.genome() != null, "the stand lost the plant");
 		check(ShowJudge.single(stand) > 0, "the single plant has no score");
 		DisplayStandBlock.place(level, pos, ItemStack.EMPTY);
@@ -804,7 +819,7 @@ public final class ServerCases {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		BlockPos sign = helper.absolutePos(new BlockPos(4, 6, 4));
 		level.setBlockAndUpdate(sign, ModBlocks.SHOW_SIGN.defaultBlockState());
-		helper.getBlockEntity(sign, ShowSignBlockEntity.class).setOwner(player.getUUID());
+		blockEntity(helper, sign, ShowSignBlockEntity.class).setOwner(player.getUUID());
 		GardenShow.registerSign(player, sign);
 		check(GardenShow.isActive(level, sign, player.getUUID()), "the sign is not active");
 		BlockPos standPos = helper.absolutePos(new BlockPos(5, 6, 4));
@@ -876,7 +891,8 @@ public final class ServerCases {
 	/** ほかの人の花を守る設定：持ち主でない人は掘れない・持ち主は掘れる（設計書 5.1.2）。最後に既定に戻す。 */
 	private static void protectOthersFlowers(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		// makeMockServerPlayerInLevel の仮のプレイヤーはいつもクリエイティブで、守りを飛ばすので使わない
+		net.minecraft.world.entity.player.Player player = helper.makeMockServerPlayer(net.minecraft.world.level.GameType.SURVIVAL);
 		BlockPos soil = helper.absolutePos(new BlockPos(5, 1, 5));
 		level.setBlockAndUpdate(soil, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
 		check(FlowerActions.plant(level, soil.above(), ModBlocks.TULIP, GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")),
@@ -886,7 +902,8 @@ public final class ServerCases {
 			com.akf.garden.breeding.GardenRules.PROTECT_OTHERS = false;
 			check(FlowerActions.mayTouch(player, level, soil.above()), "protection is on while the setting is off");
 			com.akf.garden.breeding.GardenRules.PROTECT_OTHERS = true;
-			check(!FlowerActions.mayTouch(player, level, soil.above()), "someone else's flower could be touched");
+			// 仮のプレイヤーにはつながりが無く、知らせを送れないので、知らせない形で確かめる
+			check(!FlowerActions.mayTouch(player, level, soil.above(), false), "someone else's flower could be touched");
 			if (!(level.getBlockEntity(soil.above()) instanceof com.akf.garden.block.BreedFlowerBlockEntity flower)) throw new AssertionError("no flower");
 			flower.setData(flower.genome(), player.getUUID());
 			check(FlowerActions.mayTouch(player, level, soil.above()), "the owner could not touch the flower");
@@ -962,6 +979,157 @@ public final class ServerCases {
 		FlowerActions.grow(level, soil.above());
 		check(level.getBlockState(soil.above()).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "not in bloom");
 		return soil.above();
+	}
+
+	/**
+	 * 花のタグのバニラの花は、花らしくないもの（設計書 4.2.3）を除いてどれも株にできる。ヒマワリ・ライラック（背の高い花）と
+	 * 胞子の花（天井から下がる）も掘ると1つの株になる（0.0.30）。
+	 */
+	private static void everyVanillaFlower(GameTestHelper helper) {
+		java.util.Set<Block> notFlowerLike = java.util.Set.of(Blocks.FLOWERING_AZALEA, Blocks.FLOWERING_AZALEA_LEAVES, Blocks.CHERRY_LEAVES,
+				Blocks.MANGROVE_PROPAGULE, Blocks.CHORUS_FLOWER);
+		List<String> missing = new java.util.ArrayList<>();
+		for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+			if (!block.defaultBlockState().is(net.minecraft.tags.BlockTags.FLOWERS) || notFlowerLike.contains(block)) continue;
+			if (WildFlowers.of(block) == null) missing.add(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString());
+		}
+		check(missing.isEmpty(), "not wild flowers: " + missing);
+
+		ServerLevel level = helper.getLevel();
+		Object[][] tall = {{Blocks.SUNFLOWER, ModItems.DAISY_PLANT, new BlockPos(5, 9, 1)}, {Blocks.LILAC, ModItems.BELL_PLANT, new BlockPos(7, 9, 1)}};
+		for (Object[] t : tall) {
+			Block block = (Block) t[0];
+			BlockPos ground = helper.absolutePos((BlockPos) t[2]);
+			level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+			DoublePlantBlock.placeAt(level, block.defaultBlockState(), ground.above(), Block.UPDATE_ALL);
+			check(level.getBlockState(ground.above(2)).is(block), block + " has no upper half");
+			ItemStack plant = TrowelItem.digWild(level, ground.above(), WildFlowers.of(block));
+			check(plant.is((net.minecraft.world.item.Item) t[1]), block + " gave " + plant);
+			check(level.getBlockState(ground.above()).isAir() && level.getBlockState(ground.above(2)).isAir(), "a half of " + block + " is left");
+		}
+		BlockPos ceiling = helper.absolutePos(new BlockPos(5, 11, 5));
+		level.setBlockAndUpdate(ceiling, Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(ceiling.below(), Blocks.SPORE_BLOSSOM.defaultBlockState());
+		check(level.getBlockState(ceiling.below()).is(Blocks.SPORE_BLOSSOM), "the spore blossom did not stay");
+		ItemStack spore = TrowelItem.digWild(level, ceiling.below(), WildFlowers.of(Blocks.SPORE_BLOSSOM));
+		check(spore.is(ModItems.BELL_PLANT), "spore blossom gave " + spore);
+		check(level.getBlockState(ceiling.below()).isAir(), "the spore blossom is still there");
+	}
+
+	/** 新しい4系統にも名前付き品種があり（合わせて12種）、黒薔薇は夜に咲いた時だけ（0.0.30。設計書 4.4.3）。 */
+	private static void newStrainVarieties(GameTestHelper helper) {
+		java.util.Map<String, Integer> count = new java.util.HashMap<>();
+		for (NamedVarieties.Named n : NamedVarieties.all()) count.merge(n.pattern().strain(), 1, Integer::sum);
+		int total = 0;
+		for (String strain : List.of("torchflower", "pitcher", "eyeblossom", "cactus")) {
+			int c = count.getOrDefault(strain, 0);
+			check(c > 0, "no named variety for " + strain);
+			total += c;
+		}
+		check(total == 12, "named varieties of the new strains: " + total + " " + count);
+		NamedVarieties.Named black = NamedVarieties.byId(AkGarden.id("black_rose"));
+		check(black != null, "black_rose is not loaded");
+		check(black.condition().test(new VarietyCondition.Facts(true, false, false, false, false, "minecraft:plains")), "black_rose did not match at night");
+		check(!black.condition().test(new VarietyCondition.Facts(false, false, false, false, false, "minecraft:plains")), "black_rose matched by day");
+	}
+
+	/** 図鑑のごほうび：56 品種でトーチフラワー、72 品種でウツボカズラの種が届き、書見台で受け取れる（0.0.30・0.0.31。設計書 6.5）。 */
+	private static void almanacRewardsNewStrains(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		PlayerAlmanac almanac = AlmanacState.get(helper.getLevel().getServer()).of(player.getUUID());
+		almanac.clear();
+		try {
+			for (int i = 0; i < 55; i++) almanac.recordBloom("tulip/red/normal/single/medium/plain/v" + i, 1, 0);
+			com.akf.garden.almanac.AlmanacRewards.check(player);
+			check(!almanac.progress().contains("reward_ready:torchflower"), "torchflower arrived at 55");
+			almanac.recordBloom("tulip/red/normal/single/medium/plain/v55", 1, 0);
+			com.akf.garden.almanac.AlmanacRewards.check(player);
+			check(almanac.progress().contains("reward_ready:torchflower"), "torchflower did not arrive at 56");
+			check(!almanac.progress().contains("reward_ready:pitcher"), "pitcher arrived at 56");
+			for (int i = 56; i < 72; i++) almanac.recordBloom("tulip/red/normal/single/medium/plain/v" + i, 1, 0);
+			com.akf.garden.almanac.AlmanacRewards.check(player);
+			check(almanac.progress().contains("reward_ready:pitcher"), "pitcher did not arrive at 72");
+			player.getInventory().clearContent();
+			check(com.akf.garden.almanac.AlmanacRewards.claim(player, true) == com.akf.garden.almanac.AlmanacRewards.ClaimResult.OK, "could not collect");
+			check(player.getInventory().countItem(ModItems.TORCHFLOWER_SEEDS) == com.akf.garden.almanac.AlmanacRewards.SEEDS,
+					"torchflower seeds " + player.getInventory().countItem(ModItems.TORCHFLOWER_SEEDS));
+			check(player.getInventory().countItem(ModItems.PITCHER_SEEDS) == com.akf.garden.almanac.AlmanacRewards.SEEDS,
+					"pitcher seeds " + player.getInventory().countItem(ModItems.PITCHER_SEEDS));
+		} finally {
+			almanac.clear();
+			player.getInventory().clearContent();
+		}
+	}
+
+	/** のんびり：枯れない・老いない・近交で弱らない・賞の基準点が 15 下がる。切ると元に戻る（0.0.23。設計書 8.2・8.3）。 */
+	private static void relaxedMode(GameTestHelper helper) {
+		com.akf.garden.config.GardenConfig defaults = com.akf.garden.config.GardenConfig.defaults();
+		com.akf.garden.config.GardenConfig config = com.akf.garden.config.GardenConfig.defaults();
+		config.relaxed = true;
+		try {
+			com.akf.garden.config.ConfigManager.apply(config);
+			check(!com.akf.garden.breeding.GardenRules.WITHER, "flowers still wither");
+			check(com.akf.garden.breeding.GardenRules.SEED_ROUNDS == 0, "flowers still age: " + com.akf.garden.breeding.GardenRules.SEED_ROUNDS);
+			check(com.akf.garden.breeding.GardenRules.INBREEDING.hardinessPenalty(100) == 0, "inbreeding still weakens");
+			check(com.akf.garden.breeding.GardenRules.RIBBONS.gold() == defaults.show.gold - com.akf.garden.breeding.GardenRules.RELAXED_RIBBON_DROP,
+					"gold threshold " + com.akf.garden.breeding.GardenRules.RIBBONS.gold());
+			ServerLevel level = helper.getLevel();
+			BlockPos pos = bloomingFlower(helper, new BlockPos(1, 9, 1), "RybD-SLlPn-111111");
+			for (int round = 1; round <= defaults.life.seedRounds + 1; round++) {
+				check(FlowerActions.pollinate(level, pos, FlowerActions.takePollen(level, pos)) == FlowerActions.PollinateResult.OK, "could not pollinate " + round);
+				check(FlowerActions.ripen(level, pos), "did not ripen " + round);
+				FlowerActions.harvestSeeds(level, pos);
+				check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "aged at round " + round);
+			}
+		} finally {
+			com.akf.garden.config.ConfigManager.apply(defaults);
+		}
+		check(com.akf.garden.breeding.GardenRules.SEED_ROUNDS == defaults.life.seedRounds && com.akf.garden.breeding.GardenRules.INBREEDING.hardinessPenalty(100) > 0,
+				"turning relaxed off did not bring the rules back");
+	}
+
+	/** しゃがんで素手で「種」の花を右クリックすると、周り 3×3 の「種」の花からまとめて取る（0.0.23。設計書 5.1.1）。 */
+	private static void sneakHarvests(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		List<BlockPos> flowers = new java.util.ArrayList<>();
+		for (int x = 1; x <= 4; x++) {
+			BlockPos pos = bloomingFlower(helper, new BlockPos(x, 9, 7), "RybD-SLlPn-111111");
+			check(FlowerActions.pollinate(level, pos, FlowerActions.takePollen(level, pos)) == FlowerActions.PollinateResult.OK, "could not pollinate " + x);
+			check(FlowerActions.ripen(level, pos), "did not ripen " + x);
+			flowers.add(pos);
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().clearContent();
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		player.setShiftKeyDown(true);
+		try {
+			BlockPos center = flowers.get(1);
+			var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false);
+			var result = level.getBlockState(center).useWithoutItem(level, player, hit);
+			check(result.consumesAction(), "the sneak click did nothing: " + result);
+			for (int i = 0; i < 3; i++) {
+				check(level.getBlockState(flowers.get(i)).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BLOOM, "flower " + i + " was not picked");
+			}
+			check(level.getBlockState(flowers.get(3)).getValue(BreedFlowerBlock.STAGE) == FlowerStage.SEED, "a flower outside 3x3 was picked");
+			check(player.getInventory().countItem(ModItems.TULIP_SEEDS) > 0, "no seeds were given");
+		} finally {
+			player.setShiftKeyDown(false);
+			player.getInventory().clearContent();
+		}
+	}
+
+	/**
+	 * テストの世界の時刻は 0 に近く、そこから引いた時刻が負（まだ記録が無い印）になるので、足りない時だけ時刻を進める。
+	 */
+	private static void atLeastGameTime(ServerLevel level, long ticks) {
+		if (level.getGameTime() < ticks) ((net.minecraft.world.level.storage.ServerLevelData) level.getLevelData()).setGameTime(ticks);
+	}
+
+	/** 絶対座標のブロックエンティティ（{@code helper.getBlockEntity} は相対座標を取るので使わない）。 */
+	private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T blockEntity(GameTestHelper helper, BlockPos absolute, Class<T> type) {
+		var be = helper.getLevel().getBlockEntity(absolute);
+		if (!type.isInstance(be)) throw new AssertionError("Missing block entity " + type.getSimpleName() + " at " + absolute.toShortString());
+		return type.cast(be);
 	}
 
 	private static void check(boolean ok, String message) {

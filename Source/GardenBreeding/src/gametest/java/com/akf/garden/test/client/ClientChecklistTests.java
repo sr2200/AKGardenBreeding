@@ -20,7 +20,7 @@ import java.util.List;
 public class ClientChecklistTests implements FabricClientGameTest {
 	@FunctionalInterface
 	interface Body {
-		void run(ClientGameTestContext context, TestSingleplayerContext world) throws Exception;
+		void run(ClientGameTestContext context, TestSingleplayerContext world, CaseResult.Builder result) throws Exception;
 	}
 
 	record ClientCase(String name, Body body) {
@@ -28,18 +28,21 @@ public class ClientChecklistTests implements FabricClientGameTest {
 
 	private static List<ClientCase> cases() {
 		return List.of(
-				new ClientCase("startup", (context, world) -> {
+				new ClientCase("startup", (context, world, result) -> {
 					if (!FabricLoader.getInstance().isModLoaded(AkGarden.MOD_ID)) throw new AssertionError("ak_garden is not loaded");
 				}),
 				// 設計書 8.3：YACL がある時は設定画面が開き、無い時（minimal）は Mod Menu のボタンが出ない
-				new ClientCase("config-screen", (context, world) -> {
+				new ClientCase("config-screen", (context, world, result) -> {
 					boolean yacl = FabricLoader.getInstance().isModLoaded("yet_another_config_lib_v3");
 					if (!yacl) return;
 					context.setScreen(() -> com.akf.garden.client.config.ConfigScreen.create(null));
 					context.waitTicks(2);
 					String name = context.computeOnClient(client -> client.gui.screen() == null ? "none" : client.gui.screen().getClass().getName());
 					if (name.equals("none")) throw new AssertionError("the config screen did not open");
-				}));
+					ClientScreenCases.configScreenshot(context, result);
+				}),
+				new ClientCase("almanac-screen-fits", (context, world, result) -> ClientScreenCases.almanac(context, result)),
+				new ClientCase("other-screens-fit", (context, world, result) -> ClientScreenCases.otherScreens(context, world, result)));
 	}
 
 	@Override
@@ -52,7 +55,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 			for (ClientCase c : run) {
 				CaseResult.Builder result = new CaseResult.Builder(c.name());
 				try {
-					c.body().run(context, world);
+					c.body().run(context, world, result);
 					results.add(result.pass());
 				} catch (Throwable t) {
 					AutotestReport.LOGGER.error("Case {} failed", c.name(), t);

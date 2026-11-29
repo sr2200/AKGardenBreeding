@@ -49,7 +49,8 @@ import java.util.Map;
  * どのタブも、いちばん上にそのタブの説明を出す。長い行は折り返す。画面が低い時は図鑑を低くして、1ページの行数を減らす。
  */
 public class AlmanacScreen extends Screen {
-	private static final int W = 300, MAX_H = 214, MIN_H = 130;
+	/** 幅。6つのタブの英語の文字（Varieties など）がボタンに入るように 312（いちばん狭い GUI の幅 320 に入る）。 */
+	private static final int W = 312, MAX_H = 214, MIN_H = 130;
 	private static final int LINE_H = 11, WRAP_INDENT = 6;
 	/** 中身の始まり（タブのボタンは 6〜22、濃さの見出しは 27）と、下のボタンの分の高さ。 */
 	private static final int CONTENT_Y = 38, HEADER_Y = 27, BOTTOM = 30;
@@ -116,14 +117,16 @@ public class AlmanacScreen extends Screen {
 	@Override
 	protected void init() {
 		Tab[] tabs = Tab.values();
-		int tw = (W - 16) / tabs.length;
+		// タブは左右の余白を詰めて真ん中に寄せる（ボタンの文字は左右に 2 ずつ空くので、文字に使えるのは幅 - 4）
+		int tw = (W - 12) / tabs.length;
+		int tabLeft = left() + (W - (tabs.length * tw - 2)) / 2;
 		for (int i = 0; i < tabs.length; i++) {
 			Tab t = tabs[i];
 			addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.almanac.tab." + t.name().toLowerCase(Locale.ROOT)), b -> {
 				tab = t;
 				scroll = 0;
 				rebuild();
-			}).bounds(left() + 8 + i * tw, top() + 6, tw - 2, 16).build());
+			}).bounds(tabLeft + i * tw, top() + 6, tw - 2, 16).build());
 		}
 		registerButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.almanac.register"),
 				b -> minecraft.gui.setScreen(new RegisterVarietyScreen(this))).bounds(left() + 8, top() + h() - 24, 110, 16).build());
@@ -170,9 +173,22 @@ public class AlmanacScreen extends Screen {
 		scroll = Math.max(0, Math.min(maxScroll(), scroll));
 	}
 
-	/** 1行を足す。幅に入らなければ折り返す（続きの行は少し下げる）。 */
+	/** 行の頭に来てはいけない文字（行頭の禁則）。 */
+	static final String NO_LINE_START = "、。，．・：；？！）」』】〕〉》,.:;!?)]";
+	/** 行の頭が禁則の文字になった時に、折り返す幅を狭めてやり直す回数の上限（1回 1 ピクセル）。 */
+	private static final int KINSOKU_TRIES = 24;
+
+	/** 1行を足す。幅に入らなければ折り返す（続きの行は少し下げる。行の頭に「、」「。」などが来ないようにする）。 */
 	private void add(Component text, int indent, int color) {
-		List<FormattedCharSequence> wrapped = font.split(text, W - 20 - BAR_W - BAR_RIGHT - indent - WRAP_INDENT);
+		int width = W - 20 - BAR_W - BAR_RIGHT - indent - WRAP_INDENT;
+		List<FormattedCharSequence> wrapped = font.split(text, width);
+		for (int t = 1; t <= KINSOKU_TRIES && startsBadly(wrapped); t++) {
+			List<FormattedCharSequence> narrower = font.split(text, width - t);
+			if (!startsBadly(narrower)) {
+				wrapped = narrower;
+				break;
+			}
+		}
 		if (wrapped.isEmpty()) {
 			blank();
 			return;
@@ -180,6 +196,25 @@ public class AlmanacScreen extends Screen {
 		for (int i = 0; i < wrapped.size(); i++) {
 			lines.add(new Line(wrapped.get(i), i == 0 ? indent : indent + WRAP_INDENT, color, null, null, null));
 		}
+	}
+
+	/** 2行目から後のどれかの行の頭が、禁則の文字か。 */
+	private static boolean startsBadly(List<FormattedCharSequence> wrapped) {
+		for (int i = 1; i < wrapped.size(); i++) {
+			int c = firstChar(wrapped.get(i));
+			if (c >= 0 && NO_LINE_START.indexOf(c) >= 0) return true;
+		}
+		return false;
+	}
+
+	/** 行のいちばん初めの文字（空なら -1）。 */
+	static int firstChar(FormattedCharSequence line) {
+		int[] first = {-1};
+		line.accept((index, style, codePoint) -> {
+			first[0] = codePoint;
+			return false;
+		});
+		return first[0];
 	}
 
 	private void blank() {
