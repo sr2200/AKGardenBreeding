@@ -27,6 +27,12 @@ public final class TradeCompat {
 		} catch (LinkageError e) {
 			AkGarden.LOGGER.warn("AK Trade Expansion is too old to price every cut flower, plant and seed (needs 0.3.22 or later): {}", e.toString());
 		}
+		// 村人の依頼のお題（設計書 11.4）。依頼の種類の仕組みが無い古い Trade Expansion（0.3.28 より前）なら飛ばす
+		try {
+			FlowerRequests.register();
+		} catch (LinkageError e) {
+			AkGarden.LOGGER.warn("AK Trade Expansion is too old for flower requests (needs 0.3.28 or later): {}", e.toString());
+		}
 	}
 
 	/** 品評会の賞金（入っていなければ何もしない）。 */
