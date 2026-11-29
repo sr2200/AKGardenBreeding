@@ -3,6 +3,8 @@ rem AK Garden Breeding: release build.
 rem   1. Raises the middle number of "version" in gradle.properties, the last back to 0 (0.0.3 -> 0.1.0)
 rem      (skip with: release.bat nobump)
 rem   2. Runs "gradlew build": unit tests and the mod jar (build\libs).
+rem   3. Takes the screenshots for the download page (shots.bat: opens a game window for a few minutes, do not touch
+rem      it; Docselease\Screenshotuto)
 rem   Other arguments go to Gradle (e.g. release.bat --offline, release.bat nobump --offline)
 setlocal
 cd /d "%~dp0"
@@ -26,6 +28,10 @@ if errorlevel 1 (
   echo Build failed.
   exit /b 1
 )
+
+rem Screenshots for the download page (a game window opens for a few minutes).
+call "%~dp0shots.bat" %1 %2 %3 %4
+if errorlevel 1 echo Screenshots failed: run shots.bat again (see the log above).
 
 echo.
 echo Mod jar: %~dp0build\libs

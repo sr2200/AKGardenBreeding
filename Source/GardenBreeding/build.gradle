@@ -60,6 +60,15 @@ loom {
 			vmArg "-Dak.autotest.variant=minimal"
 			vmArg "-Dfabric.debug.disableModIds=modmenu,yet_another_config_lib_v3"
 		}
+		// Screenshots for the download page (shots.bat, called by release.bat): PostScreenshots in the test mod writes
+		// ../../Docs/release/Screenshot/auto/*.png. A run directory of its own, emptied first (a new world every time).
+		register("clientGameTestShots") {
+			inherit(getByName("clientGameTest"))
+			configName = "Client Game Test (download page screenshots)"
+			getRunDirectory().set(file("build/run/clientGameTestShots"))
+			vmArg "-Dak.autotest.shots=true"
+			vmArg "-Dak.shots.dir=${file("../../Docs/release/Screenshot/auto").absolutePath}"
+		}
 	}
 }
 
@@ -69,6 +78,13 @@ def deleteMinimalRunDir = tasks.register("deleteClientGameTestMinimalRunDir", De
 }
 tasks.matching { it.name == "runClientGameTestMinimal" }.configureEach {
 	dependsOn deleteMinimalRunDir
+}
+def deleteShotsRunDir = tasks.register("deleteClientGameTestShotsRunDir", Delete) {
+	group = "fabric"
+	delete file("build/run/clientGameTestShots")
+}
+tasks.matching { it.name == "runClientGameTestShots" }.configureEach {
+	dependsOn deleteShotsRunDir
 }
 
 dependencies {

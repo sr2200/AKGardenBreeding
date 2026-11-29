@@ -16,6 +16,8 @@ import java.util.List;
  * first failing test, so this one test runs every case itself, records each result
  * (build/autotest/client-results.json) and fails at the end if any case failed.
  * System property {@code ak.autotest.variant=minimal} (runClientGameTestMinimal): the client without Mod Menu and YACL.
+ * System property {@code ak.autotest.shots} (runClientGameTestShots, shots.bat): the download page screenshots instead
+ * ({@link PostScreenshots}).
  */
 public class ClientChecklistTests implements FabricClientGameTest {
 	@FunctionalInterface
@@ -49,6 +51,11 @@ public class ClientChecklistTests implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		// shots.bat (runClientGameTestShots): only the screenshots for the download page, no cases.
+		if (Boolean.getBoolean("ak.autotest.shots")) {
+			PostScreenshots.run(context);
+			return;
+		}
 		String variant = System.getProperty("ak.autotest.variant", "");
 		List<CaseResult> results = new ArrayList<>();
 		List<ClientCase> run = cases().stream().filter(c -> AutotestReport.selected(c.name())).toList();

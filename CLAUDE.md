@@ -79,7 +79,8 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 
 - **実装したら、`build.bat` でビルドしてからコミットする**（ユーザーの指示）。バージョンの上げ方は `tools/version/bump.ps1`。手で書き換えない。
   - `build.bat`：普段のビルド。バージョンの末尾を上げて（0.0.1 → 0.0.2）`gradlew build`。`build.bat nobump` なら上げない。`build.bat gametest` ならサーバーの自動テストもする
-  - `release.bat`：配布用。バージョンの真ん中を上げて（0.0.3 → 0.1.0）`gradlew build`。**ユーザーに確認してから実行する**
+  - `release.bat`：配布用。バージョンの真ん中を上げて（0.0.3 → 0.1.0）`gradlew build`。続けて投稿用のスクリーンショット（`shots.bat`）も撮り直す（ゲームの窓が数分開く）。**ユーザーに確認してから実行する**
+  - `shots.bat`：クラフターズコロニーの投稿ページ（下書きは `Docs/release/post-draft.md`）用のスクリーンショット4枚（庭・図鑑・育種の苗床・品評会の看板、1920×1080）を `Docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。決まったシードの普通の世界のスポーン地点に庭を作って撮る。版は上げない。窓が数分開く、操作しない）。手本は Trade Expansion の `shots.bat`
 - コミットのメッセージには、新しいバージョンを入れる（例：`0.0.2: 品種の花と花壇の土`）
 - **ゲーム内の自動テスト（`runGameTest`・`runClientGameTest`・`build.bat gametest` など）は、ユーザーに言われた時だけ実行する**（ユーザーの指示）。普段は `build.bat`（単体テストまで）でよい。テストのケースは段階ごとに書き足しておく
 - この環境では今のフォルダのプログラムを名前だけでは実行できないので、`cmd /c "<フルパス>\build.bat"` のようにフルパスで呼ぶ
