@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.lwjgl.sdl.SDLMouse;
 
 /**
  * 図鑑の画面（設計書 6.4）。サーバーから届いた図鑑（{@link PlayerAlmanac}）と名前付き品種・登録品種の名簿を見せるだけ。
@@ -83,6 +84,8 @@ public class AlmanacScreen extends Screen {
 	/** スクロールバーのつまみを引いている間と、つまみの上の端から押した所までの高さ。 */
 	private boolean dragging;
 	private double dragOffset;
+	/** 前のフレームで左ボタンが押されていたか（ボタンの様子を毎フレーム読む時の、押した瞬間の見分け）。 */
+	private boolean leftWasDown = true;
 
 	public AlmanacScreen(PlayerAlmanac almanac, AlmanacS2C.NextGoalView nextGoal, boolean atLectern) {
 		super(Component.translatable("screen.ak_garden.almanac.title"));
@@ -546,17 +549,38 @@ public class AlmanacScreen extends Screen {
 		scroll = (int) Math.round(Math.max(0, Math.min(1, t)) * maxScroll());
 	}
 
+	/** バーを押した所から引き始める。つまみの上ならそのまま、溝ならつまみの真ん中がそこへ来るように動かす。 */
+	private void startDrag(double mouseY) {
+		int ty = thumbY();
+		if (mouseY >= ty && mouseY < ty + thumbHeight()) {
+			dragOffset = mouseY - ty;
+		} else {
+			dragOffset = thumbHeight() / 2.0;
+			scrollToThumb(mouseY - dragOffset);
+		}
+		dragging = true;
+	}
+
+	/**
+	 * 左ボタンの様子を毎フレーム SDL から直に読んで、つまみを動かす。ほかの Mod（マウスの操作を変える Mod など）が
+	 * 画面へのクリック・引く・離すの知らせを途中で取ってしまっても、バーが動くようにする。
+	 */
+	private void pollBar(double mouseX, double mouseY) {
+		boolean down = (SDLMouse.nSDL_GetMouseState(0L, 0L) & SDLMouse.SDL_BUTTON_LMASK) != 0;
+		if (!down) {
+			dragging = false;
+		} else if (dragging) {
+			scrollToThumb(mouseY - dragOffset);
+		} else if (!leftWasDown && onBar(mouseX, mouseY)) {
+			startDrag(mouseY);
+		}
+		leftWasDown = down;
+	}
+
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() == 0 && onBar(event.x(), event.y())) {
-			int ty = thumbY();
-			if (event.y() >= ty && event.y() < ty + thumbHeight()) {
-				dragOffset = event.y() - ty;
-			} else {
-				dragOffset = thumbHeight() / 2.0;
-				scrollToThumb(event.y() - dragOffset);
-			}
-			dragging = true;
+			if (!dragging) startDrag(event.y());
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);
@@ -593,6 +617,7 @@ public class AlmanacScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		int x = left(), y = top(), h = h();
+		pollBar(mouseX, mouseY);
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		int cy = y + CONTENT_Y;
 		int shown = visibleLines();
