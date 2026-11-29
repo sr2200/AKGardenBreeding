@@ -317,6 +317,11 @@ public final class GardenCommand {
 		source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.blood",
 				genome.inbreeding(), FlowerText.lineage(genome.lineage()),
 				flower.seedRounds(), GardenRules.SEED_ROUNDS), false);
+		if (flower.bloomAge() >= 0) {
+			int lifespan = com.akf.garden.core.fitness.Lifespan.rolls(GardenRules.LIFESPAN_DAYS,
+					level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED));
+			source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.lifespan", flower.bloomAge(), lifespan), false);
+		}
 		LastBloom bloom = genome.lastBloom();
 		if (bloom != null) {
 			source.sendSuccess(() -> Component.translatable("command.ak_garden.inspect.bloom",

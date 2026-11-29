@@ -139,6 +139,7 @@ public final class ServerCases {
 				new ServerCase("self-pollination-inbreeding", ServerCases::selfPollinationInbreeding),
 				new ServerCase("aging-withers-to-mulch", ServerCases::agingWithers),
 				new ServerCase("withered-flower-regrows", ServerCases::witheredRegrows),
+				new ServerCase("flower-withers-at-lifespan", ServerCases::lifespanWithers),
 				new ServerCase("almanac-on-lectern", helper -> {
 					ServerLevel level = helper.getLevel();
 					ItemStack almanac = new ItemStack(ModItems.ALMANAC);
@@ -891,6 +892,29 @@ public final class ServerCases {
 		BreedFlowerBlockEntity grown = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
 		check(grown.genome() != null && grown.seedRounds() == 0 && grown.witheredAt() < 0, "the sprout is not new");
 		check(owner.equals(grown.owner()), "owner " + grown.owner());
+	}
+
+	/** 咲いた花は、受けたランダムティックが寿命に届くと枯れる。お気に入りの株は枯れない（設計書 5.1.1・5.1.7）。 */
+	private static void lifespanWithers(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int limit = com.akf.garden.core.fitness.Lifespan.rolls(com.akf.garden.breeding.GardenRules.LIFESPAN_DAYS,
+				level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED));
+		check(limit > 0, "no lifespan by default");
+		BlockPos pos = bloomingFlower(helper, new BlockPos(5, 3, 7), "RybD-SLlPn-111111");
+		BreedFlowerBlockEntity flower = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
+		flower.setBloomAge(limit - 2);
+		level.getBlockState(pos).randomTick(level, pos, level.getRandom());
+		check(flower.bloomAge() == limit - 1, "bloom age was not counted: " + flower.bloomAge());
+		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE).isAlive(), "withered before the lifespan");
+		level.getBlockState(pos).randomTick(level, pos, level.getRandom());
+		check(level.getBlockState(pos).getValue(BreedFlowerBlock.STAGE) == FlowerStage.WITHERED, "did not wither at the lifespan");
+
+		BlockPos favoritePos = bloomingFlower(helper, new BlockPos(7, 3, 7), "RybD-SLlPn-111111");
+		BreedFlowerBlockEntity favorite = blockEntity(helper, favoritePos, BreedFlowerBlockEntity.class);
+		favorite.setFavorite(net.minecraft.network.chat.Component.literal("Keep"));
+		favorite.setBloomAge(limit + 10);
+		level.getBlockState(favoritePos).randomTick(level, favoritePos, level.getRandom());
+		check(level.getBlockState(favoritePos).getValue(BreedFlowerBlock.STAGE) != FlowerStage.WITHERED, "the favorite withered by age");
 	}
 
 	/** 腐葉土をまくと、上の花が咲くたびに 1 減る。 */

@@ -29,7 +29,7 @@ import java.util.UUID;
 
 /**
  * 品種の花のブロックエンティティ（設計書 10章）：遺伝子（{@code genome}）と持ち主（{@code owner}）、受粉した時の父（{@code pollen}）、
- * 種を付けた回数（{@code seed_rounds}）、枯れた時刻（{@code withered_at}）、最後に出した適合度（{@code fitness}）、
+ * 種を付けた回数（{@code seed_rounds}）、咲いてから受けたランダムティックの数（{@code bloom_age}、寿命）、枯れた時刻（{@code withered_at}）、最後に出した適合度（{@code fitness}）、
  * 最後に育ちを見た花の時刻（{@code grown_at}、設計書 5.1.6）、お気に入りの名前（{@code favorite}、設計書 5.1.7）を持つ。
  * 遺伝子と適合度は着色に使うので、クライアントにも送る。描画用のデータ（{@link #getRenderData()}）は花びらの色と葉のつや（{@link FlowerLook}）。
  */
@@ -40,6 +40,8 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 	private PollenData pollen;
 	/** 種を付けた回数（株の老い、設計書 5.1.1）。 */
 	private int seedRounds;
+	/** 咲いてから受けたランダムティックの数（寿命、設計書 5.1.1）。まだ咲いていなければ {@code -1}。 */
+	private int bloomAge = -1;
 	/** 枯れた時刻（ゲームの時刻、設計書 5.1.1）。枯れていない・まだ分からない時は {@code -1}。 */
 	private long witheredAt = -1;
 	/** 最後に出した適合度（0〜100）。まだ出していなければ {@code -1}。 */
@@ -97,6 +99,18 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 
 	public void setSeedRounds(int seedRounds) {
 		this.seedRounds = Math.max(0, seedRounds);
+		setChanged();
+	}
+
+	/** 咲いてから受けたランダムティックの数。まだ咲いていなければ {@code -1}。 */
+	public int bloomAge() {
+		return bloomAge;
+	}
+
+	/** 咲いてから受けたランダムティックの数を入れる（表示に使わないので、クライアントには知らせない）。 */
+	public void setBloomAge(int bloomAge) {
+		if (this.bloomAge == bloomAge) return;
+		this.bloomAge = bloomAge;
 		setChanged();
 	}
 
@@ -189,6 +203,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
 		pollen = input.read("pollen", PollenData.CODEC).orElse(null);
 		seedRounds = input.getIntOr("seed_rounds", 0);
+		bloomAge = input.getIntOr("bloom_age", -1);
 		witheredAt = input.getLongOr("withered_at", -1L);
 		fitness = input.getIntOr("fitness", -1);
 		grownAt = input.getLongOr("grown_at", -1L);
@@ -209,6 +224,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 		if (owner != null) output.store("owner", UUIDUtil.CODEC, owner);
 		if (pollen != null) output.store("pollen", PollenData.CODEC, pollen);
 		if (seedRounds > 0) output.putInt("seed_rounds", seedRounds);
+		if (bloomAge >= 0) output.putInt("bloom_age", bloomAge);
 		if (witheredAt >= 0) output.putLong("withered_at", witheredAt);
 		if (fitness >= 0) output.putInt("fitness", fitness);
 		if (grownAt >= 0) output.putLong("grown_at", grownAt);

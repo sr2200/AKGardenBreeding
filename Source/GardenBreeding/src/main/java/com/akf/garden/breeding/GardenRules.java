@@ -1,7 +1,6 @@
 package com.akf.garden.breeding;
 
 import com.akf.garden.config.GardenConfig;
-import com.akf.garden.core.evolve.FitnessSelection;
 import com.akf.garden.core.evolve.HiddenGenerations;
 import com.akf.garden.core.fitness.Environment;
 import com.akf.garden.core.fitness.FitnessCalculator;
@@ -24,7 +23,7 @@ public final class GardenRules {
 	}
 
 	// ---- のんびり（設計書 8.2）
-	/** のんびりの切り替え。入の間は、枯れない・老いない・近交で弱らない・品評会の賞の基準点を {@link #RELAXED_RIBBON_DROP} 下げる。 */
+	/** のんびりの切り替え。入の間は、枯れない・老いない（寿命も無い）・近交で弱らない・品評会の賞の基準点を {@link #RELAXED_RIBBON_DROP} 下げる。 */
 	public static volatile boolean RELAXED = false;
 	/** のんびりの時に、賞の基準点を下げる分。 */
 	public static final int RELAXED_RIBBON_DROP = 15;
@@ -57,8 +56,8 @@ public final class GardenRules {
 	// ---- 世代と苗床（設計書 4.6.2・5.1.3）
 	/** 裏の世代の集団の株の数と、選ばれやすさの強さ。 */
 	public static volatile HiddenGenerations.Settings HIDDEN = HiddenGenerations.Settings.DEFAULT;
-	/** 自然な掛け合わせで、裏で進む世代の数（既定 3）。 */
-	public static volatile int NATURAL_HIDDEN_GENERATIONS = 3;
+	/** 自然な掛け合わせ（と枯れた花から出る芽）で、裏で進む世代の数（既定 1）。 */
+	public static volatile int NATURAL_HIDDEN_GENERATIONS = 1;
 	/** 育種の苗床で、腐葉土の数に足す世代の数（既定 4。腐葉土 1〜6個で 5〜10世代）。 */
 	public static volatile int BED_BASE_GENERATIONS = 4;
 	/** 育種の苗床で、1回に使う腐葉土のいちばん多い数（既定 6）。 */
@@ -99,9 +98,11 @@ public final class GardenRules {
 	/** 育つ段が1つ進む確率（ランダムティック1回あたり 1/N。適合度で変わる前の値）。芽から咲くまでがゲームの約1日。 */
 	public static volatile int GROWTH_ONE_IN = 9;
 	/** 株の老い：種を付けるとこの回数で「枯れ」になる。0 なら老いない。 */
-	public static volatile int SEED_ROUNDS = 3;
+	public static volatile int SEED_ROUNDS = 2;
+	/** 寿命：初めて咲いてから枯れるまでの日数（設計書 5.1.1。咲いてから受けたランダムティックの数で数える）。0 なら寿命なし。 */
+	public static volatile int LIFESPAN_DAYS = 4;
 	/** 枯れた花が無くなって、落ちた種から芽が出るまでの日数（ゲームの時刻）。0 なら無くならない。 */
-	public static volatile int REGROW_DAYS = 3;
+	public static volatile int REGROW_DAYS = 1;
 	/** 腐葉土をまいた花壇の土で、育つ速さに掛ける倍率。 */
 	public static volatile double MULCH_GROWTH = 1.25;
 	/** ほかの人の花に、受粉・掘る・切る・株分け・種取り・壊すをさせない（設計書 5.1.2。既定 切）。 */
@@ -129,8 +130,8 @@ public final class GardenRules {
 	public static volatile int NATURAL_BEE_RANGE = 8;
 	/** 父を探す範囲・種が植わる範囲（横。既定 3）。縦は上下1つまで。 */
 	public static volatile int NATURAL_RANGE = 3;
-	/** 父を選ぶ時の、選ばれやすさの強さ。 */
-	public static volatile double NATURAL_SELECTION = FitnessSelection.DEFAULT_STRENGTH;
+	/** 父を選ぶ時の、選ばれやすさの強さ（既定 0.5）。 */
+	public static volatile double NATURAL_SELECTION = 0.5;
 
 	/** その系統の交叉の決まり（設定の値に、データパック {@code strain} の上書きを重ねたもの）。 */
 	public static CrossoverSettings crossover(String strain) {
@@ -177,6 +178,7 @@ public final class GardenRules {
 		GROWTH_ONE_IN = l.growthOneIn;
 		MULCH_GROWTH = l.mulchGrowth;
 		SEED_ROUNDS = relaxed ? 0 : l.seedRounds;
+		LIFESPAN_DAYS = relaxed ? 0 : l.lifespanDays;
 		REGROW_DAYS = l.regrowDays;
 		PROTECT_OTHERS = l.protectOthers;
 		CATCH_UP = l.catchUp;

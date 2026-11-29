@@ -10,6 +10,7 @@ import com.akf.garden.core.appearance.Traits.Form;
 import com.akf.garden.core.appearance.Traits.Pattern;
 import com.akf.garden.core.fitness.Fitness;
 import com.akf.garden.core.fitness.FitnessEffect;
+import com.akf.garden.core.fitness.Lifespan;
 import com.akf.garden.registry.ModItems;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.strain.Strain;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -140,6 +142,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	 * <ol>
 	 *   <li>「枯れ」は、枯れてから日数が過ぎていれば、無くなって落ちた種から芽が出る</li>
 	 *   <li>とても合わない花（適合度 20 未満）は、まれに枯れる</li>
+	 *   <li>咲いたことのある花は寿命を数え、届いたら枯れる（作物は無い）</li>
 	 *   <li>受粉していない「咲き」は、自然な掛け合わせを試す</li>
 	 *   <li>ほかは、適合度と腐葉土で決まる確率で1段進む（受粉した「咲き」は「種」に）</li>
 	 * </ol>
@@ -161,6 +164,10 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 			FlowerActions.wither(level, pos);
 			return;
 		}
+		if (agesOut(level, flower, stage)) {
+			FlowerActions.wither(level, pos);
+			return;
+		}
 		if (stage == FlowerStage.BLOOM && flower.pollen() == null) {
 			onUnpollinatedBloom(level, pos, random, fitness);
 			return;
@@ -171,6 +178,23 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		} else if (stage == FlowerStage.BLOOM) {
 			FlowerActions.ripen(level, pos);
 		}
+	}
+
+	/**
+	 * 寿命（設計書 5.1.1）：咲いたことのある花は、ランダムティックを受けるたびに1つ数え、寿命に届いたら {@code true}。
+	 * 咲いてから数え始める（前の版で咲いた花は、ここで初めて「咲き」を見た時から）。お気に入りの株は数えない。作物は寿命が無い。
+	 */
+	protected boolean agesOut(ServerLevel level, BreedFlowerBlockEntity flower, FlowerStage stage) {
+		if (GardenRules.LIFESPAN_DAYS <= 0 || flower.isFavorite()) return false;
+		int age = flower.bloomAge();
+		if (age < 0) {
+			if (stage != FlowerStage.BLOOM) return false;
+			age = 0;
+		}
+		age++;
+		flower.setBloomAge(age);
+		int limit = Lifespan.rolls(GardenRules.LIFESPAN_DAYS, level.getGameRules().get(GameRules.RANDOM_TICK_SPEED));
+		return Lifespan.reached(age, limit);
 	}
 
 	/** 受粉していない「咲き」にランダムティックが来た時：花は自然な掛け合わせを試す（設計書 5.6）。品種の作物は花粉を受ける（5.8）。 */

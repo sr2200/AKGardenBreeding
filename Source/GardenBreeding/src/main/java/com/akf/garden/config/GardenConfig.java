@@ -106,6 +106,7 @@ public final class GardenConfig {
 		l.growthOneIn = clamp(l.growthOneIn, 1, 1000);
 		l.mulchGrowth = clamp(l.mulchGrowth, 1, 4);
 		l.seedRounds = clamp(l.seedRounds, 0, 100);
+		l.lifespanDays = clamp(l.lifespanDays, 0, 100);
 		l.regrowDays = clamp(l.regrowDays, 0, 100);
 
 		Natural c = natural;
@@ -294,7 +295,7 @@ public final class GardenConfig {
 
 	/** 世代と苗床（設計書 4.6・5.1.3）。 */
 	public static final class Generations {
-		public int naturalHidden = 3;
+		public int naturalHidden = 1;
 		public int bedBase = 4;
 		public int bedMaxMulch = 6;
 		public int population = 8;
@@ -355,8 +356,10 @@ public final class GardenConfig {
 	public static final class Life {
 		public int growthOneIn = 9;
 		public double mulchGrowth = 1.25;
-		public int seedRounds = 3;
-		public int regrowDays = 3;
+		public int seedRounds = 2;
+		/** 寿命：初めて咲いてから枯れるまでの日数（設計書 5.1.1）。0 なら寿命なし。 */
+		public int lifespanDays = 4;
+		public int regrowDays = 1;
 		public boolean protectOthers = true;
 		/** 離れている間に育つか（設計書 5.1.6）。 */
 		public boolean catchUp = true;
@@ -368,11 +371,12 @@ public final class GardenConfig {
 		public Life() {
 		}
 
-		Life(int growthOneIn, double mulchGrowth, int seedRounds, int regrowDays, boolean protectOthers, boolean catchUp, boolean sleepGrowth,
-				 boolean traderOffers) {
+		Life(int growthOneIn, double mulchGrowth, int seedRounds, int lifespanDays, int regrowDays, boolean protectOthers, boolean catchUp,
+			 boolean sleepGrowth, boolean traderOffers) {
 			this.growthOneIn = growthOneIn;
 			this.mulchGrowth = mulchGrowth;
 			this.seedRounds = seedRounds;
+			this.lifespanDays = lifespanDays;
 			this.regrowDays = regrowDays;
 			this.protectOthers = protectOthers;
 			this.catchUp = catchUp;
@@ -386,6 +390,7 @@ public final class GardenConfig {
 					Codec.INT.fieldOf("growth_one_in").orElse(d.growthOneIn).forGetter(c -> c.growthOneIn),
 					Codec.DOUBLE.fieldOf("mulch_growth").orElse(d.mulchGrowth).forGetter(c -> c.mulchGrowth),
 					Codec.INT.fieldOf("seed_rounds").orElse(d.seedRounds).forGetter(c -> c.seedRounds),
+					Codec.INT.fieldOf("lifespan_days").orElse(d.lifespanDays).forGetter(c -> c.lifespanDays),
 					Codec.INT.fieldOf("regrow_days").orElse(d.regrowDays).forGetter(c -> c.regrowDays),
 					Codec.BOOL.fieldOf("protect_others").orElse(d.protectOthers).forGetter(c -> c.protectOthers),
 					Codec.BOOL.fieldOf("catch_up").orElse(d.catchUp).forGetter(c -> c.catchUp),
@@ -402,7 +407,7 @@ public final class GardenConfig {
 		public int beeBoost = 2;
 		public int beeRange = 8;
 		public int range = 3;
-		public double selection = 1;
+		public double selection = 0.5;
 
 		public Natural() {
 		}

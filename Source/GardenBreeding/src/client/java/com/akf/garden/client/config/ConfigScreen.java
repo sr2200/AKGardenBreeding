@@ -104,6 +104,7 @@ public final class ConfigScreen {
 				.option(intField("life.growth_one_in", dl.growthOneIn, () -> l.growthOneIn, v -> l.growthOneIn = v, 1, 1000))
 				.option(doubleField("life.mulch_growth", dl.mulchGrowth, () -> l.mulchGrowth, v -> l.mulchGrowth = v, 1, 4))
 				.option(relaxedInt("life.seed_rounds", dl.seedRounds, () -> l.seedRounds, v -> l.seedRounds = v, 0, 100))
+				.option(relaxedInt("life.lifespan_days", dl.lifespanDays, () -> l.lifespanDays, v -> l.lifespanDays = v, 0, 100))
 				.option(intField("life.regrow_days", dl.regrowDays, () -> l.regrowDays, v -> l.regrowDays = v, 0, 100))
 				.option(bool("life.protect_others", dl.protectOthers, () -> l.protectOthers, v -> l.protectOthers = v))
 				.option(bool("life.catch_up", dl.catchUp, () -> l.catchUp, v -> l.catchUp = v))

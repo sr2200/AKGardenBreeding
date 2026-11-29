@@ -92,6 +92,12 @@ public class BreedCropBlock extends BreedFlowerBlock {
 		};
 	}
 
+	/** 作物は1年草なので寿命が無い（取り入れで無くなる。設計書 5.8）。 */
+	@Override
+	protected boolean agesOut(ServerLevel level, BreedFlowerBlockEntity flower, FlowerStage stage) {
+		return false;
+	}
+
 	/** 花粉を受ける：近くの咲いた同じ作物から選ぶか、無ければ自家受粉。確率は育つのと同じ。 */
 	@Override
 	protected void onUnpollinatedBloom(ServerLevel level, BlockPos pos, RandomSource random, Fitness fitness) {

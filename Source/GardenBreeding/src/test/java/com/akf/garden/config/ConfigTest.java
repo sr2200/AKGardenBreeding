@@ -105,20 +105,23 @@ class ConfigTest {
 		GardenRules.apply(config);
 		assertFalse(GardenRules.WITHER);
 		assertEquals(0, GardenRules.SEED_ROUNDS);
+		assertEquals(0, GardenRules.LIFESPAN_DAYS);
 		assertFalse(GardenRules.INBREEDING.enabled());
 		// 基準点が 15 下がる（金 60・銀 40・銅 20）
 		assertEquals(Ribbon.GOLD, GardenRules.RIBBONS.of(60, 0));
 		assertEquals(Ribbon.SILVER, GardenRules.RIBBONS.of(40, 0));
 		assertEquals(Ribbon.BRONZE, GardenRules.RIBBONS.of(20, 0));
 		assertTrue(config.fitness.wither);
-		assertEquals(3, config.life.seedRounds);
+		assertEquals(2, config.life.seedRounds);
+		assertEquals(4, config.life.lifespanDays);
 		assertTrue(config.inbreeding.enabled);
 		assertEquals(75, config.show.gold);
 
 		config.relaxed = false;
 		GardenRules.apply(config);
 		assertTrue(GardenRules.WITHER);
-		assertEquals(3, GardenRules.SEED_ROUNDS);
+		assertEquals(2, GardenRules.SEED_ROUNDS);
+		assertEquals(4, GardenRules.LIFESPAN_DAYS);
 		assertTrue(GardenRules.INBREEDING.enabled());
 		assertEquals(Ribbon.SILVER, GardenRules.RIBBONS.of(60, 0));
 	}
