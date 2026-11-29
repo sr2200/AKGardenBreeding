@@ -216,7 +216,142 @@ public final class ServerCases {
 				new ServerCase("crop-seeds-in-breeding-bed", ServerCases::cropInBreedingBed),
 				new ServerCase("show-closed-does-nothing", helper -> {
 					showClosed(helper);
-				}));
+				}),
+				new ServerCase("brush-in-hand", ServerCases::brushInHand),
+				new ServerCase("magnifier-in-hand", ServerCases::magnifierInHand),
+				new ServerCase("seed-pouch-takes-only-seeds", ServerCases::seedPouch),
+				new ServerCase("goal-tag-write", ServerCases::goalTagWrite));
+	}
+
+	/** 道具を手に持って、ブロックの上の面を右クリックした時と同じに使う。 */
+	private static net.minecraft.world.InteractionResult useOn(ServerPlayer player, BlockPos pos) {
+		ItemStack stack = player.getMainHandItem();
+		var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+		return stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+	}
+
+	/** 仮のプレイヤー（つながりあり）。いつもクリエイティブなので、道具の耐久が減るように「材料が尽きない」を外す。 */
+	private static ServerPlayer handPlayer(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getAbilities().instabuild = false;
+		player.getInventory().clearContent();
+		return player;
+	}
+
+	/**
+	 * 受粉の筆を手に持って使う（設計書 5.5）：咲きの花から花粉を取り、続けて何株にも付けられ、付けるたびに耐久が1減る。
+	 * 付けた株には2度付けられず、系統の違う花には付かない。しゃがんで使うと取り直し、しゃがんで空に向けると捨てる。
+	 */
+	private static void brushInHand(GameTestHelper helper) {
+		ServerPlayer player = handPlayer(helper);
+		BlockPos father = bloomingFlower(helper, new BlockPos(1, 14, 1), "RybD-SLlPn-000001");
+		BlockPos mother1 = bloomingFlower(helper, new BlockPos(3, 14, 1), "rybD-SLlPn-000001");
+		BlockPos mother2 = bloomingFlower(helper, new BlockPos(5, 14, 1), "rybD-SLlPn-000001");
+		BlockPos rose = bloomingFlowerOf(helper, ModBlocks.ROSE, new BlockPos(7, 14, 1), "RybD-SLlPn-000001");
+		AlmanacState.get(helper.getLevel().getServer()).of(player.getUUID()).clear();
+		ItemStack brush = new ItemStack(ModItems.POLLINATOR_BRUSH);
+		player.setItemInHand(InteractionHand.MAIN_HAND, brush);
+
+		check(useOn(player, father).consumesAction(), "could not take pollen");
+		PollenData pollen = brush.get(ModDataComponents.POLLEN);
+		check(pollen != null && pollen.strain().equals("tulip"), "pollen " + pollen);
+		long fatherId = blockEntity(helper, father, BreedFlowerBlockEntity.class).genome().plantId();
+		check(pollen.father().plantId() == fatherId, "the pollen is not from the father");
+		check(brush.getDamageValue() == 0, "taking pollen wore the brush");
+
+		check(useOn(player, mother1).consumesAction(), "could not pollinate the first mother");
+		check(blockEntity(helper, mother1, BreedFlowerBlockEntity.class).pollen() != null, "the first mother has no pollen");
+		check(brush.get(ModDataComponents.POLLEN) != null, "the pollen did not stay on the brush");
+		check(useOn(player, mother2).consumesAction(), "could not pollinate the second mother");
+		check(blockEntity(helper, mother2, BreedFlowerBlockEntity.class).pollen() != null, "the second mother has no pollen");
+		check(brush.getDamageValue() == 2, "damage after two flowers: " + brush.getDamageValue());
+		check(AlmanacState.get(helper.getLevel().getServer()).of(player.getUUID()).progress().contains(com.akf.garden.almanac.GardenAlmanac.POLLINATE),
+				"pollinating is not in the almanac");
+
+		check(!useOn(player, mother1).consumesAction(), "pollinated the same flower twice");
+		check(!useOn(player, rose).consumesAction(), "tulip pollen went on a rose");
+		check(blockEntity(helper, rose, BreedFlowerBlockEntity.class).pollen() == null, "the rose got tulip pollen");
+		check(brush.getDamageValue() == 2, "a failed try wore the brush: " + brush.getDamageValue());
+
+		player.setShiftKeyDown(true);
+		try {
+			check(useOn(player, rose).consumesAction(), "could not take pollen again while sneaking");
+			PollenData again = brush.get(ModDataComponents.POLLEN);
+			check(again != null && again.strain().equals("rose"), "the pollen was not taken again: " + again);
+			check(brush.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "could not clear the pollen");
+			check(brush.get(ModDataComponents.POLLEN) == null, "the pollen is still on the brush");
+		} finally {
+			player.setShiftKeyDown(false);
+		}
+		check(!brush.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "an empty brush did something in the air");
+	}
+
+	/**
+	 * 虫めがねを手に持って使う（設計書 6.3）：品種の花なら家系図の欄に記録され、同じ株は1つにまとまる。
+	 * 挿した切り花・ほかのブロックでも止まらない。
+	 */
+	private static void magnifierInHand(GameTestHelper helper) {
+		ServerPlayer player = handPlayer(helper);
+		PlayerAlmanac almanac = AlmanacState.get(helper.getLevel().getServer()).of(player.getUUID());
+		almanac.clear();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MAGNIFIER));
+		BlockPos flower = bloomingFlower(helper, new BlockPos(1, 14, 3), "RybD-SLlPn-000001");
+		long id = blockEntity(helper, flower, BreedFlowerBlockEntity.class).genome().plantId();
+		check(useOn(player, flower).consumesAction(), "the magnifier did nothing on a flower");
+		check(useOn(player, flower).consumesAction(), "the magnifier did nothing the second time");
+		check(almanac.inspected().stream().filter(r -> r.plantId() == id).count() == 1, "inspected " + almanac.inspected());
+		check(almanac.inspected().getFirst().strain().equals("tulip"), "strain " + almanac.inspected().getFirst().strain());
+
+		ServerLevel level = helper.getLevel();
+		BlockPos ground = helper.absolutePos(new BlockPos(3, 14, 3));
+		level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+		ItemStack cut = new ItemStack(ModItems.CUT_FLOWER);
+		cut.set(ModDataComponents.VARIETY, "tulip/red/normal/single/medium/plain/none");
+		check(ModBlocks.STUCK_TULIP.stick(level, ground.above(), cut), "could not stick a cut flower");
+		check(useOn(player, ground.above()).consumesAction(), "the magnifier did nothing on a stuck cut flower");
+		check(useOn(player, ground).consumesAction(), "the magnifier did nothing on the ground");
+		check(almanac.inspected().size() == 1, "a cut flower or the ground went into the family tree: " + almanac.inspected().size());
+		almanac.clear();
+	}
+
+	/** 種袋（設計書 5.2）には種だけが入り、株・切り花は入らない。 */
+	private static void seedPouch(GameTestHelper helper) {
+		ServerPlayer player = handPlayer(helper);
+		check(com.akf.garden.item.SeedPouchItem.accepts(seeds("RybD-SLlPn-000001")), "seeds are not accepted");
+		check(!com.akf.garden.item.SeedPouchItem.accepts(plant("RybD-SLlPn-000001")), "a plant is accepted");
+		check(!com.akf.garden.item.SeedPouchItem.accepts(new ItemStack(ModItems.CUT_FLOWER)), "a cut flower is accepted");
+		check(!com.akf.garden.item.SeedPouchItem.accepts(new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS)), "vanilla seeds are accepted");
+
+		ItemStack pouch = new ItemStack(ModItems.SEED_POUCH);
+		var container = new net.minecraft.world.SimpleContainer(1);
+		var slot = new net.minecraft.world.inventory.Slot(container, 0, 0, 0);
+		container.setItem(0, plant("RybD-SLlPn-000001"));
+		check(!pouch.overrideStackedOnOther(slot, net.minecraft.world.inventory.ClickAction.PRIMARY, player), "the pouch took a plant");
+		check(!container.getItem(0).isEmpty(), "the plant left the slot");
+		ItemStack seed = seeds("RybD-SLlPn-000001");
+		container.setItem(0, seed.copy());
+		check(pouch.overrideStackedOnOther(slot, net.minecraft.world.inventory.ClickAction.PRIMARY, player), "the pouch did not take seeds");
+		check(container.getItem(0).isEmpty(), "the seeds are still in the slot");
+		var contents = pouch.get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
+		check(contents != null && contents.size() == 1 && ItemStack.isSameItemSameComponents(contents.itemCopies().findFirst().orElse(ItemStack.EMPTY), seed),
+				"pouch contents " + contents);
+	}
+
+	/** 目標の札は、手に持った札にだけ書かれ、空の目標を送ると消える（設計書 4.9）。 */
+	private static void goalTagWrite(GameTestHelper helper) {
+		ServerPlayer player = handPlayer(helper);
+		Goal goal = Goal.ANY.withColor("red").withForm(Form.DOUBLE);
+		ItemStack tag = new ItemStack(ModItems.GOAL_TAG);
+		player.setItemInHand(InteractionHand.OFF_HAND, tag);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MAGNIFIER));
+		new com.akf.garden.network.GoalWriteC2S(false, goal).handle(player);
+		check(player.getMainHandItem().get(ModDataComponents.GOAL) == null, "a goal was written on something that is not a tag");
+		check(tag.get(ModDataComponents.GOAL) == null, "the off hand tag was written for the main hand");
+		new com.akf.garden.network.GoalWriteC2S(true, goal).handle(player);
+		check(goal.equals(com.akf.garden.item.GoalTagItem.goalOf(tag)), "goal " + com.akf.garden.item.GoalTagItem.goalOf(tag));
+		new com.akf.garden.network.GoalWriteC2S(true, Goal.ANY).handle(player);
+		check(tag.get(ModDataComponents.GOAL) == null, "an empty goal did not clear the tag");
+		check(com.akf.garden.item.GoalTagItem.goalOf(tag) == Goal.ANY || com.akf.garden.item.GoalTagItem.goalOf(tag).isEmpty(), "goalOf an empty tag");
 	}
 
 	/** 掛け合わせない札の周りの花は、自然な掛け合わせの母にも父にもならない（設計書 5.6）。 */
