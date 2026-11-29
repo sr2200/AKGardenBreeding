@@ -1,0 +1,11 @@
+{
+  "key": "cactus/red/*/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.desert_double",
+    "fallback": "Desert Double"
+  },
+  "order": 1600,
+  "condition": {
+    "generation": 3
+  }
+}

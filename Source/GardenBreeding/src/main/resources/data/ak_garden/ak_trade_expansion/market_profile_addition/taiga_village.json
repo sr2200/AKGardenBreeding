@@ -94,6 +94,26 @@
         {
           "goods": "ak_garden:cut_wild_rose_3",
           "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_torchflower_1",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_pitcher_1",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_eyeblossom_1",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_eyeblossom_2",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_cactus_1",
+          "weight": 2
         }
       ]
     },
@@ -154,6 +174,26 @@
         },
         {
           "goods": "ak_garden:seeds_rose_3",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_torchflower_1",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_pitcher_1",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_eyeblossom_1",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_eyeblossom_2",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_cactus_1",
           "weight": 1
         }
       ]

@@ -25,7 +25,11 @@
               "ak_garden:tulip_plant",
               "ak_garden:daisy_plant",
               "ak_garden:bell_plant",
-              "ak_garden:rose_plant"
+              "ak_garden:rose_plant",
+              "ak_garden:torchflower_plant",
+              "ak_garden:pitcher_plant",
+              "ak_garden:eyeblossom_plant",
+              "ak_garden:cactus_plant"
             ]
           }
         ]

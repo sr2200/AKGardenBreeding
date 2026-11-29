@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "ak_trade_expansion"
+      ]
+    }
+  ],
+  "item": "ak_garden:torchflower_seeds",
+  "components": {
+    "ak_garden:genome": {
+      "chromosomes": "RYbD-SLlPn-000001",
+      "lineage": [
+        {
+          "id": 9015,
+          "biome": "ak_garden:market",
+          "share": 1
+        }
+      ]
+    }
+  },
+  "base_price": 25,
+  "sell": false,
+  "target_stock": 8
+}

@@ -15,7 +15,11 @@
               "ak_garden:tulip_seeds",
               "ak_garden:daisy_seeds",
               "ak_garden:bell_seeds",
-              "ak_garden:rose_seeds"
+              "ak_garden:rose_seeds",
+              "ak_garden:torchflower_seeds",
+              "ak_garden:pitcher_seeds",
+              "ak_garden:eyeblossom_seeds",
+              "ak_garden:cactus_seeds"
             ]
           }
         ]

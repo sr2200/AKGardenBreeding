@@ -1,0 +1,13 @@
+{
+  "key": "pitcher/white/*/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.moon_pitcher",
+    "fallback": "Moon Pitcher"
+  },
+  "order": 1420,
+  "condition": {
+    "generation": 5,
+    "pure": true,
+    "full_moon": true
+  }
+}

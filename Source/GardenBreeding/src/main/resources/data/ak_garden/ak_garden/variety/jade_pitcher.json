@@ -1,0 +1,12 @@
+{
+  "key": "pitcher/green/*/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.jade_pitcher",
+    "fallback": "Jade Pitcher"
+  },
+  "order": 1410,
+  "condition": {
+    "generation": 5,
+    "pure": true
+  }
+}

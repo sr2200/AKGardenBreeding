@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "double=false,picotee=false,size=small": {
+      "model": "ak_garden:block/stuck_pitcher_small_single_plain"
+    },
+    "double=false,picotee=true,size=small": {
+      "model": "ak_garden:block/stuck_pitcher_small_single_picotee"
+    },
+    "double=true,picotee=false,size=small": {
+      "model": "ak_garden:block/stuck_pitcher_small_double_plain"
+    },
+    "double=true,picotee=true,size=small": {
+      "model": "ak_garden:block/stuck_pitcher_small_double_picotee"
+    },
+    "double=false,picotee=false,size=medium": {
+      "model": "ak_garden:block/stuck_pitcher_medium_single_plain"
+    },
+    "double=false,picotee=true,size=medium": {
+      "model": "ak_garden:block/stuck_pitcher_medium_single_picotee"
+    },
+    "double=true,picotee=false,size=medium": {
+      "model": "ak_garden:block/stuck_pitcher_medium_double_plain"
+    },
+    "double=true,picotee=true,size=medium": {
+      "model": "ak_garden:block/stuck_pitcher_medium_double_picotee"
+    },
+    "double=false,picotee=false,size=large": {
+      "model": "ak_garden:block/stuck_pitcher_large_single_plain"
+    },
+    "double=false,picotee=true,size=large": {
+      "model": "ak_garden:block/stuck_pitcher_large_single_picotee"
+    },
+    "double=true,picotee=false,size=large": {
+      "model": "ak_garden:block/stuck_pitcher_large_double_plain"
+    },
+    "double=true,picotee=true,size=large": {
+      "model": "ak_garden:block/stuck_pitcher_large_double_picotee"
+    }
+  }
+}

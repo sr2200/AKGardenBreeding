@@ -35,7 +35,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class DisplayStandBlock extends BaseEntityBlock {
 	/** 台に置いた株の系統（{@code none} は空）。 */
 	public enum Shown implements StringRepresentable {
-		NONE("none"), TULIP("tulip"), DAISY("daisy"), BELL("bell"), ROSE("rose");
+		NONE("none"), TULIP("tulip"), DAISY("daisy"), BELL("bell"), ROSE("rose"),
+		TORCHFLOWER("torchflower"), PITCHER("pitcher"), EYEBLOSSOM("eyeblossom"), CACTUS("cactus");
 
 		private final String id;
 

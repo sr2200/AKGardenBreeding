@@ -683,16 +683,21 @@ public final class ServerCases {
 		RegistryState.get(level.getServer()).remove(registered.registered());
 	}
 
-	/** 4系統の野生の花が株にでき、それぞれの系統の株になる（設計書 4.2.3）。 */
+	/** 8系統の野生の花が株にでき、それぞれの系統の株になる（設計書 4.2.3。すべてのバニラの花）。 */
 	private static void fourStrainsWild(GameTestHelper helper) {
-		check(ModStrains.all().size() == 4, "strains " + ModStrains.all().size());
+		check(ModStrains.flowers().size() == 8, "flower strains " + ModStrains.flowers().size());
 		Object[][] flowers = {{Blocks.OXEYE_DAISY, ModItems.DAISY_PLANT}, {Blocks.CORNFLOWER, ModItems.DAISY_PLANT},
-				{Blocks.LILY_OF_THE_VALLEY, ModItems.BELL_PLANT}, {Blocks.ALLIUM, ModItems.BELL_PLANT}, {Blocks.POPPY, ModItems.ROSE_PLANT}};
+				{Blocks.LILY_OF_THE_VALLEY, ModItems.BELL_PLANT}, {Blocks.ALLIUM, ModItems.BELL_PLANT}, {Blocks.POPPY, ModItems.ROSE_PLANT},
+				{Blocks.PINK_PETALS, ModItems.DAISY_PLANT}, {Blocks.WILDFLOWERS, ModItems.DAISY_PLANT}, {Blocks.WITHER_ROSE, ModItems.ROSE_PLANT},
+				{Blocks.TORCHFLOWER, ModItems.TORCHFLOWER_PLANT}, {Blocks.OPEN_EYEBLOSSOM, ModItems.EYEBLOSSOM_PLANT},
+				{Blocks.CLOSED_EYEBLOSSOM, ModItems.EYEBLOSSOM_PLANT}, {Blocks.CACTUS_FLOWER, ModItems.CACTUS_PLANT}};
 		ServerLevel level = helper.getLevel();
-		int x = 1;
+		int i = 0;
 		for (Object[] f : flowers) {
 			Block block = (Block) f[0];
-			BlockPos ground = helper.absolutePos(new BlockPos(x++, 1, 7));
+			// 1列目（z = 7）に5つ、2列目（z = 5）に残り
+			BlockPos ground = helper.absolutePos(i < 5 ? new BlockPos(1 + i, 1, 7) : new BlockPos(i - 4, 1, 5));
+			i++;
 			level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
 			level.setBlockAndUpdate(ground.above(), block.defaultBlockState());
 			WildFlowers.Wild wild = WildFlowers.of(block);
@@ -722,6 +727,13 @@ public final class ServerCases {
 		check(plant.is(ModItems.ROSE_PLANT), "rose bush gave " + plant);
 		check(level.getBlockState(ground.above()).isAir() && level.getBlockState(ground.above(2)).isAir(), "a half of the rose bush is left");
 		check(Phenotype.of(plant.get(ModDataComponents.GENOME).genome()).form() == Form.DOUBLE, "a wild rose bush is not double");
+		// ウツボカズラ（背の高い花）も1つの株になる
+		BlockPos ground2 = helper.absolutePos(new BlockPos(3, 1, 3));
+		level.setBlockAndUpdate(ground2, Blocks.GRASS_BLOCK.defaultBlockState());
+		DoublePlantBlock.placeAt(level, Blocks.PITCHER_PLANT.defaultBlockState(), ground2.above(), Block.UPDATE_ALL);
+		ItemStack pitcher = TrowelItem.digWild(level, ground2.above(2), WildFlowers.of(Blocks.PITCHER_PLANT));
+		check(pitcher.is(ModItems.PITCHER_PLANT), "pitcher plant gave " + pitcher);
+		check(level.getBlockState(ground2.above()).isAir() && level.getBlockState(ground2.above(2)).isAir(), "a half of the pitcher plant is left");
 	}
 
 	/** 変わり咲きの肥料は、上の花で種ができるたびに 1 減る（設計書 4.4.2）。 */

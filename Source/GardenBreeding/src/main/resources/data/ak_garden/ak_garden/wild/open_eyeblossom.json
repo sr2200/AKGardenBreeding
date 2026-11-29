@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:open_eyeblossom"
+  ],
+  "strain": "eyeblossom",
+  "genes": "rybD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

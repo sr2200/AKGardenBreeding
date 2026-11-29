@@ -1,0 +1,11 @@
+{
+  "key": "pitcher/blue/pale/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.puddle",
+    "fallback": "Puddle"
+  },
+  "order": 1400,
+  "condition": {
+    "generation": 3
+  }
+}

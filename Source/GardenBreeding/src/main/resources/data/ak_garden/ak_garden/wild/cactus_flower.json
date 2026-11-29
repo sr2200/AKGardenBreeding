@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:cactus_flower"
+  ],
+  "strain": "cactus",
+  "genes": "Rybd-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

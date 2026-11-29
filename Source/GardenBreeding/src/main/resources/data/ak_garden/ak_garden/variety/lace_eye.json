@@ -1,0 +1,13 @@
+{
+  "key": "eyeblossom/white/*/*/*/picotee/*",
+  "name": {
+    "translate": "variety.ak_garden.lace_eye",
+    "fallback": "Lace Eye"
+  },
+  "order": 1510,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true
+  }
+}

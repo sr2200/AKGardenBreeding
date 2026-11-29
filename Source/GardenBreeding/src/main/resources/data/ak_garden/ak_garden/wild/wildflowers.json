@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:wildflowers"
+  ],
+  "strain": "daisy",
+  "genes": "rYbd-SllPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

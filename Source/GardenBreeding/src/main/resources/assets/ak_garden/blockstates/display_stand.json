@@ -164,6 +164,166 @@
       "apply": {
         "model": "ak_garden:block/stand_rose_double_picotee"
       }
+    },
+    {
+      "when": {
+        "shown": "torchflower",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_torchflower_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "torchflower",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_torchflower_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "torchflower",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_torchflower_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "torchflower",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_torchflower_double_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "pitcher",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_pitcher_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "pitcher",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_pitcher_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "pitcher",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_pitcher_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "pitcher",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_pitcher_double_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "eyeblossom",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_eyeblossom_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "eyeblossom",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_eyeblossom_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "eyeblossom",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_eyeblossom_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "eyeblossom",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_eyeblossom_double_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "cactus",
+        "double": "false",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_cactus_single_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "cactus",
+        "double": "false",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_cactus_single_picotee"
+      }
+    },
+    {
+      "when": {
+        "shown": "cactus",
+        "double": "true",
+        "picotee": "false"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_cactus_double_plain"
+      }
+    },
+    {
+      "when": {
+        "shown": "cactus",
+        "double": "true",
+        "picotee": "true"
+      },
+      "apply": {
+        "model": "ak_garden:block/stand_cactus_double_picotee"
+      }
     }
   ]
 }

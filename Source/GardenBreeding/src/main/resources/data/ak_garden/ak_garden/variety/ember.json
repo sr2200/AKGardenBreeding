@@ -1,0 +1,12 @@
+{
+  "key": "torchflower/red/deep/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.ember",
+    "fallback": "Ember"
+  },
+  "order": 1310,
+  "condition": {
+    "generation": 5,
+    "pure": true
+  }
+}

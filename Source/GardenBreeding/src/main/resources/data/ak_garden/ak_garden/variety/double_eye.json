@@ -1,0 +1,12 @@
+{
+  "key": "eyeblossom/white/*/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.double_eye",
+    "fallback": "Double Eye"
+  },
+  "order": 1500,
+  "condition": {
+    "lineages": 2,
+    "generation": 3
+  }
+}

@@ -8,6 +8,7 @@
   "condition": {
     "lineages": 3,
     "generation": 5,
-    "pure": true
+    "pure": true,
+    "time": "night"
   }
 }

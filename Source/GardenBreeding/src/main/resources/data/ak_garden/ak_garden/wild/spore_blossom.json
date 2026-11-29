@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:spore_blossom"
+  ],
+  "strain": "bell",
+  "genes": "RybD-SLLPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

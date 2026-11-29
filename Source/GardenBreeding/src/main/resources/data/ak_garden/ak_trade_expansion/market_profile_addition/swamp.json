@@ -15,6 +15,10 @@
       "rolls": 2,
       "entries": [
         {
+          "goods": "ak_garden:cut_blue_flame",
+          "weight": 3
+        },
+        {
           "goods": "ak_garden:cut_blue_rose",
           "weight": 3
         },
@@ -27,7 +31,15 @@
           "weight": 3
         },
         {
+          "goods": "ak_garden:cut_jade_pitcher",
+          "weight": 3
+        },
+        {
           "goods": "ak_garden:cut_night_sky",
+          "weight": 3
+        },
+        {
+          "goods": "ak_garden:cut_puddle",
           "weight": 3
         },
         {
@@ -102,6 +114,26 @@
         {
           "goods": "ak_garden:cut_wild_rose_3",
           "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_torchflower_1",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_pitcher_1",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_eyeblossom_1",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_eyeblossom_2",
+          "weight": 2
+        },
+        {
+          "goods": "ak_garden:cut_wild_cactus_1",
+          "weight": 2
         }
       ]
     },
@@ -163,11 +195,35 @@
         {
           "goods": "ak_garden:seeds_rose_3",
           "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_torchflower_1",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_pitcher_1",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_eyeblossom_1",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_eyeblossom_2",
+          "weight": 1
+        },
+        {
+          "goods": "ak_garden:seeds_cactus_1",
+          "weight": 1
         }
       ]
     }
   ],
   "price_modifiers": [
+    {
+      "goods": "ak_garden:cut_blue_flame",
+      "multiplier": 1.3
+    },
     {
       "goods": "ak_garden:cut_blue_rose",
       "multiplier": 1.3
@@ -181,7 +237,15 @@
       "multiplier": 1.3
     },
     {
+      "goods": "ak_garden:cut_jade_pitcher",
+      "multiplier": 1.3
+    },
+    {
       "goods": "ak_garden:cut_night_sky",
+      "multiplier": 1.3
+    },
+    {
+      "goods": "ak_garden:cut_puddle",
       "multiplier": 1.3
     },
     {

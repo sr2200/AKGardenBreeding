@@ -17,6 +17,7 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<BreedFlowerBlockEntity> BREED_FLOWER = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("breed_flower"),
 			FabricBlockEntityTypeBuilder.create(BreedFlowerBlockEntity::new, ModBlocks.TULIP, ModBlocks.DAISY, ModBlocks.BELL, ModBlocks.ROSE,
+					ModBlocks.TORCHFLOWER, ModBlocks.PITCHER, ModBlocks.EYEBLOSSOM, ModBlocks.CACTUS,
 					ModBlocks.WHEAT, ModBlocks.CARROT, ModBlocks.POTATO, ModBlocks.BEETROOT, ModBlocks.PUMPKIN, ModBlocks.MELON).build());
 
 	public static final BlockEntityType<BreedingBedBlockEntity> BREEDING_BED = Registry.register(
@@ -39,7 +40,7 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<StuckFlowerBlockEntity> STUCK_FLOWER = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("stuck_flower"),
 			FabricBlockEntityTypeBuilder.create(StuckFlowerBlockEntity::new, ModBlocks.STUCK_TULIP, ModBlocks.STUCK_DAISY, ModBlocks.STUCK_BELL,
-					ModBlocks.STUCK_ROSE).build());
+					ModBlocks.STUCK_ROSE, ModBlocks.STUCK_TORCHFLOWER, ModBlocks.STUCK_PITCHER, ModBlocks.STUCK_EYEBLOSSOM, ModBlocks.STUCK_CACTUS).build());
 
 	private ModBlockEntities() {
 	}

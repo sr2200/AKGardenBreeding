@@ -367,14 +367,180 @@ const roseDouble = art('rose_petals_double', {
 	9: '......DDDE......',
 }, GRAY);
 
+// ---- torchflower, pitcher plant, eyeblossom, cactus flower (design 4.2.3): the strongly shaped vanilla flowers. No head from above.
+
+// A straight stem with a pair of leaves low down.
+const torchflowerStem = art('torchflower_stem', {
+	7: '.......g........',
+	8: '.......g........',
+	9: '.......g........',
+	10: '....hl.g........',
+	11: '.....lLg..hl....',
+	12: '......Lg.hLd....',
+	13: '.......gLLd.....',
+	14: '.......gd.......',
+	15: '.......g........',
+}, GREEN);
+const torchflowerBud = art('torchflower_bud', {
+	4: '.......V........',
+	5: '.......LM.......',
+	6: '.......MN.......',
+}, GRAY);
+// A flame: one tall tongue, narrow at the foot.
+const torchflowerSingle = art('torchflower_petals_single', {
+	0: '.......W........',
+	1: '.......VW.......',
+	2: '......WVL.......',
+	3: '......VLMN......',
+	4: '.....WVLMN......',
+	5: '.....VLMND......',
+	6: '......MNDE......',
+	7: '.......DE.......',
+}, GRAY);
+// A fuller flame of three tongues.
+const torchflowerDouble = art('torchflower_petals_double', {
+	0: '.......W........',
+	1: '....W..VW..W....',
+	2: '....VW.VL.WV....',
+	3: '....VLWVLMLM....',
+	4: '.....LVLMNMN....',
+	5: '.....VLMNMND....',
+	6: '......LMNDDE....',
+	7: '.......NDE......',
+}, GRAY);
+
+// Broad leaves at the foot of the pitcher.
+const pitcherStem = art('pitcher_stem', {
+	9: '.......g........',
+	10: '.......g........',
+	11: '..hl...g...lh...',
+	12: '..lLL..g..LLd...',
+	13: '...lLLdgdLLd....',
+	14: '....lLLgLLd.....',
+	15: '.......g........',
+}, GREEN);
+const pitcherBud = art('pitcher_bud', {
+	5: '.......VL.......',
+	6: '.......LM.......',
+	7: '.......MN.......',
+	8: '.......ND.......',
+}, GRAY);
+// A pitcher: a vase with a flared lip and a little lid.
+const pitcherSingle = art('pitcher_petals_single', {
+	0: '.........WV.....',
+	1: '........WVL.....',
+	2: '.....VWLVLM.....',
+	3: '......LMMN......',
+	4: '......LMMN......',
+	5: '.....VLMMND.....',
+	6: '.....LMNNDD.....',
+	7: '.....MNDDDE.....',
+	8: '......NDDE......',
+	9: '.......DE.......',
+}, GRAY);
+// Double: frilled petals round the lip.
+const pitcherDouble = art('pitcher_petals_double', {
+	0: '...W.....WV..W..',
+	1: '...VW...WVL.WV..',
+	2: '....VWVWVLMVL...',
+	3: '.....VLMMNLM....',
+	4: '......LMMN......',
+	5: '.....VLMMND.....',
+	6: '.....LMNNDD.....',
+	7: '.....MNDDDE.....',
+	8: '......NDDE......',
+	9: '.......DE.......',
+}, GRAY);
+
+const eyeblossomStem = art('eyeblossom_stem', {
+	9: '.......g........',
+	10: '.......g........',
+	11: '...hl..g..lh....',
+	12: '....lL.g.Ld.....',
+	13: '.....lLgLd......',
+	14: '.......g........',
+	15: '.......g........',
+}, GREEN);
+const eyeblossomBud = art('eyeblossom_bud', {
+	5: '.......VL.......',
+	6: '......VLMN......',
+	7: '.......ND.......',
+}, GRAY);
+// Open petals around the eye (the eye is the untinted "eyeblossom_center" layer on top).
+const eyeblossomSingle = art('eyeblossom_petals_single', {
+	2: '......WVVW......',
+	3: '....WVLLLLVW....',
+	4: '...VLLMMMMLLV...',
+	5: '...LMMMMMMMML...',
+	6: '...MNMMMMMMNM...',
+	7: '....NDNMMNDN....',
+	8: '......DDDD......',
+}, GRAY);
+const eyeblossomDouble = art('eyeblossom_petals_double', {
+	1: '.....WVWWVW.....',
+	2: '...WVLVLLVLVW...',
+	3: '..VLLMLLLLMLLV..',
+	4: '..LMMMMMMMMMML..',
+	5: '..MMNMMMMMMNMM..',
+	6: '..NMNMMMMMMNMN..',
+	7: '...DNDNMMNDND...',
+	8: '.....DDDDDD.....',
+}, GRAY);
+const eyeblossomCenter = art('eyeblossom_center', {
+	4: '.......oo.......',
+	5: '......oOOo......',
+	6: '......oOOo......',
+	7: '.......oo.......',
+}, {o: 'd0631a', O: 'ffa53a'});
+
+// A small round cactus with spines; the flower sits on its top.
+const cactusStem = art('cactus_stem', {
+	8: '......hLLd......',
+	9: '.....hLLgLd.....',
+	10: '...k.lLgLLd.k...',
+	11: '.....lLLgLd.....',
+	12: '.....lLgLLd.....',
+	13: '...k.lLLgLd.k...',
+	14: '.....lLgLLd.....',
+	15: '......lLLd......',
+}, GREEN);
+const cactusBud = art('cactus_bud', {
+	5: '.......VL.......',
+	6: '.......MN.......',
+	7: '.......ND.......',
+}, GRAY);
+const cactusSingle = art('cactus_petals_single', {
+	3: '.....W.WV.V.....',
+	4: '.....VWVLVL.....',
+	5: '.....LVLMLM.....',
+	6: '......LMMN......',
+	7: '.......ND.......',
+}, GRAY);
+const cactusDouble = art('cactus_petals_double', {
+	2: '....W.W..V.V....',
+	3: '....VWVWVLVL....',
+	4: '....LVLVLMLM....',
+	5: '.....LMLMNM.....',
+	6: '......MNND......',
+	7: '.......ND.......',
+}, GRAY);
+
 for (const [name, pic] of Object.entries({
 	daisy_stem: daisyStem, daisy_bud: daisyBud, daisy_petals_single: daisySingle, daisy_petals_double: daisyDouble, daisy_center: daisyCenter,
 	bell_stem: bellStem, bell_bud: bellBud, bell_petals_single: bellSingle, bell_petals_double: bellDouble,
 	rose_stem: roseStem, rose_bud: roseBud, rose_petals_single: roseSingle, rose_petals_double: roseDouble,
+	torchflower_stem: torchflowerStem, torchflower_bud: torchflowerBud,
+	torchflower_petals_single: torchflowerSingle, torchflower_petals_double: torchflowerDouble,
+	pitcher_stem: pitcherStem, pitcher_bud: pitcherBud, pitcher_petals_single: pitcherSingle, pitcher_petals_double: pitcherDouble,
+	eyeblossom_stem: eyeblossomStem, eyeblossom_bud: eyeblossomBud, eyeblossom_petals_single: eyeblossomSingle,
+	eyeblossom_petals_double: eyeblossomDouble, eyeblossom_center: eyeblossomCenter,
+	cactus_stem: cactusStem, cactus_bud: cactusBud, cactus_petals_single: cactusSingle, cactus_petals_double: cactusDouble,
 })) writeTexture('block', name, pic);
 // The white edge (picotee) sits on the petal tips; bells hang down, so theirs is on the rim of the mouth.
 for (const [strain, single, dbl, side] of [['daisy', daisySingle, daisyDouble, 'tips'], ['bell', bellSingle, bellDouble, 'bottom'],
-	['rose', roseSingle, roseDouble, 'top']]) {
+	['rose', roseSingle, roseDouble, 'top'], ['torchflower', torchflowerSingle, torchflowerDouble, 'top'],
+	['pitcher', pitcherSingle, pitcherDouble, 'top'], ['eyeblossom', eyeblossomSingle, eyeblossomDouble, 'top'],
+	['cactus', cactusSingle, cactusDouble, 'top']]) {
 	writeTexture('block', `${strain}_picotee_single`, picotee(single, side));
 	writeTexture('block', `${strain}_picotee_double`, picotee(dbl, side));
 }
@@ -486,17 +652,24 @@ const STEM_ONLY = [hex(GREEN.g), hex(GREEN.k)];
 function leafless(pixels) {
 	return pixels.map((row) => row.map((p) => (p[3] > 0 && STEM_ONLY.some((c) => c[0] === p[0] && c[1] === p[1] && c[2] === p[2]) ? p : CLEAR)));
 }
-for (const [strain, stem] of Object.entries({tulip: tulipStem, daisy: daisyStem, bell: bellStem, rose: roseStem})) {
+/** The flower strains (ModStrains, without the crops) and their single bloom and stem. */
+const FLOWERS = {
+	tulip: [tulipSingle, tulipStem], daisy: [daisySingle, daisyStem], bell: [bellSingle, bellStem], rose: [roseSingle, roseStem],
+	torchflower: [torchflowerSingle, torchflowerStem], pitcher: [pitcherSingle, pitcherStem],
+	eyeblossom: [eyeblossomSingle, eyeblossomStem], cactus: [cactusSingle, cactusStem],
+};
+/** Untinted layers drawn over the petals (the daisy's yellow eye, the eyeblossom's orange eye). */
+const CENTERS = {daisy: daisyCenter, eyeblossom: eyeblossomCenter};
+for (const [strain, [, stem]] of Object.entries(FLOWERS)) {
 	writeTexture('block', `${strain}_stem_gloss`, glossOf(stem));
 	writeTexture('block', `${strain}_cut_stem`, leafless(stem));
 }
 
 // Item pictures are separate files on the item atlas: an item model may not mix the block and item atlases (26.x).
-const ITEM_PETALS = {tulip: tulipSingle, daisy: daisySingle, bell: bellSingle, rose: roseSingle};
-for (const [strain, pic] of Object.entries(ITEM_PETALS)) writeTexture('item', `${strain}_plant_petals`, pic);
-writeTexture('item', 'daisy_plant_center', daisyCenter);
+for (const [strain, [pic]] of Object.entries(FLOWERS)) writeTexture('item', `${strain}_plant_petals`, pic);
+for (const [strain, pic] of Object.entries(CENTERS)) writeTexture('item', `${strain}_plant_center`, pic);
 // Cut flowers: each strain's single bloom on its own stem (the item model picks it by the strain of ak_garden:variety).
-const CUT = {tulip: [tulipSingle, tulipStem], daisy: [daisySingle, daisyStem], bell: [bellSingle, bellStem], rose: [roseSingle, roseStem]};
+const CUT = FLOWERS;
 for (const [strain, [petals, stem]] of Object.entries(CUT)) {
 	writeTexture('item', `cut_${strain}_petals`, petals);
 	writeTexture('item', `cut_${strain}_stem`, stem);
@@ -572,6 +745,10 @@ const SEED_ROWS = {
 writeTexture('item', 'daisy_seeds', art('daisy_seeds', SEED_ROWS, {b: 'b8a878', B: 'd8c898'}));
 writeTexture('item', 'bell_seeds', art('bell_seeds', SEED_ROWS, {b: '4a3a2a', B: '6b5a44'}));
 writeTexture('item', 'rose_seeds', art('rose_seeds', SEED_ROWS, {b: '8a3020', B: 'b04a30'}));
+writeTexture('item', 'torchflower_seeds', art('torchflower_seeds', SEED_ROWS, {b: '7a5a2a', B: 'c08a3a'}));
+writeTexture('item', 'pitcher_seeds', art('pitcher_seeds', SEED_ROWS, {b: '2f5a5e', B: '4f8a8a'}));
+writeTexture('item', 'eyeblossom_seeds', art('eyeblossom_seeds', SEED_ROWS, {b: '4a4a52', B: 'd07a2a'}));
+writeTexture('item', 'cactus_seeds', art('cactus_seeds', SEED_ROWS, {b: '2a2a2a', B: '5a5048'}));
 
 // Sport fertilizer (design 4.4.2): a small sack with purple sparkles.
 writeTexture('item', 'sport_fertilizer', art('sport_fertilizer', {
@@ -925,10 +1102,7 @@ function flowerModels(strain, center) {
 }
 /** Height of the display stand's top plate (the shown flower stands on it). */
 const STAND_TOP = 10;
-flowerModels('tulip', null);
-flowerModels('daisy', 'daisy_center');
-flowerModels('bell', null);
-flowerModels('rose', null);
+for (const strain of Object.keys(FLOWERS)) flowerModels(strain, CENTERS[strain] ? `${strain}_center` : null);
 
 /** A soil block, and the same with mulch spread on top (an overlay a little above the top face). */
 function soilModels(name) {
@@ -985,7 +1159,7 @@ writeJson('models/block/display_stand.json', {
 	elements: [box([3, 0, 3], [13, 2, 13], '#side'), box([6, 2, 6], [10, 8, 10], '#side'), box([4, 8, 4], [12, STAND_TOP, 12], '#side')],
 });
 const standParts = [{apply: {model: `${NS}:block/display_stand`}}];
-for (const strain of ['tulip', 'daisy', 'bell', 'rose']) {
+for (const strain of Object.keys(FLOWERS)) {
 	for (const dbl of [false, true]) {
 		for (const pic of [false, true]) {
 			standParts.push({
@@ -1231,9 +1405,9 @@ function itemModel(name, layers, tinted) {
 
 itemModel('tulip_plant', [`${NS}:item/tulip_plant_petals`, `${NS}:item/tulip_plant_base`], true);
 itemModel('tulip_seeds', [`${NS}:item/tulip_seeds`], false);
-for (const strain of ['daisy', 'bell', 'rose']) {
+for (const strain of Object.keys(FLOWERS).filter((s) => s !== 'tulip')) {
 	const layers = [`${NS}:item/${strain}_plant_petals`, `${NS}:item/tulip_plant_base`];
-	if (strain === 'daisy') layers.splice(1, 0, `${NS}:item/daisy_plant_center`);
+	if (CENTERS[strain]) layers.splice(1, 0, `${NS}:item/${strain}_plant_center`);
 	itemModel(`${strain}_plant`, layers, true);
 	itemModel(`${strain}_seeds`, [`${NS}:item/${strain}_seeds`], false);
 }
@@ -1260,7 +1434,7 @@ for (const name of Object.keys(RIBBON_COLORS)) {
 const cutModels = {};
 for (const strain of Object.keys(CUT)) {
 	const layers = [`${NS}:item/cut_${strain}_petals`];
-	if (strain === 'daisy') layers.push(`${NS}:item/daisy_plant_center`);
+	if (CENTERS[strain]) layers.push(`${NS}:item/${strain}_plant_center`);
 	layers.push(`${NS}:item/cut_${strain}_stem`);
 	const textures = {};
 	layers.forEach((t, i) => (textures['layer' + i] = t));

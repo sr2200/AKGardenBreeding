@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "ak_trade_expansion"
+      ]
+    }
+  ],
+  "item": "ak_garden:cactus_seeds",
+  "components": {
+    "ak_garden:genome": {
+      "chromosomes": "Rybd-SLlPn-000001",
+      "lineage": [
+        {
+          "id": 9019,
+          "biome": "ak_garden:market",
+          "share": 1
+        }
+      ]
+    }
+  },
+  "base_price": 25,
+  "sell": false,
+  "target_stock": 8
+}

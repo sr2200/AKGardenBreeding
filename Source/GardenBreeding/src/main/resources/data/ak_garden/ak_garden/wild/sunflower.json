@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:sunflower"
+  ],
+  "strain": "daisy",
+  "genes": "rYbD-SLLPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

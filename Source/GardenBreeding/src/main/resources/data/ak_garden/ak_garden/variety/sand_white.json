@@ -1,0 +1,12 @@
+{
+  "key": "cactus/white/pale/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.sand_white",
+    "fallback": "Sand White"
+  },
+  "order": 1610,
+  "condition": {
+    "generation": 5,
+    "pure": true
+  }
+}

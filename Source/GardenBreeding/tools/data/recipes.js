@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DATA = path.join(ROOT, 'src', 'main', 'resources', 'data', 'ak_garden');
 const NS = 'ak_garden';
 
-const STRAINS = ['tulip', 'daisy', 'bell', 'rose'];
+const STRAINS = ['tulip', 'daisy', 'bell', 'rose', 'torchflower', 'pitcher', 'eyeblossom', 'cactus'];
 const PLANTS = STRAINS.map((s) => `${NS}:${s}_plant`);
 const SEEDS = STRAINS.map((s) => `${NS}:${s}_seeds`);
 

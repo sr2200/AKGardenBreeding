@@ -32,6 +32,11 @@ public final class ModBlocks {
 	public static final BreedFlowerBlock DAISY = flower("daisy");
 	public static final BreedFlowerBlock BELL = flower("bell");
 	public static final BreedFlowerBlock ROSE = flower("rose");
+	/** トーチフラワー形・ウツボカズラ形・ヒトミソウ形・サボテンの花形（設計書 4.2.3。すべてのバニラの花を株にするために足した）。 */
+	public static final BreedFlowerBlock TORCHFLOWER = flower("torchflower");
+	public static final BreedFlowerBlock PITCHER = flower("pitcher");
+	public static final BreedFlowerBlock EYEBLOSSOM = flower("eyeblossom");
+	public static final BreedFlowerBlock CACTUS = flower("cactus");
 
 	/** 品種の作物（設計書 5.8）：取れる作物と、収量 少・中・多 の時の数。アイテムは種だけ（{@link ModItems}）。 */
 	public static final BreedCropBlock WHEAT = crop("wheat", Items.WHEAT, 1, 2, 3);
@@ -73,6 +78,10 @@ public final class ModBlocks {
 	public static final StuckFlowerBlock STUCK_DAISY = stuck("daisy");
 	public static final StuckFlowerBlock STUCK_BELL = stuck("bell");
 	public static final StuckFlowerBlock STUCK_ROSE = stuck("rose");
+	public static final StuckFlowerBlock STUCK_TORCHFLOWER = stuck("torchflower");
+	public static final StuckFlowerBlock STUCK_PITCHER = stuck("pitcher");
+	public static final StuckFlowerBlock STUCK_EYEBLOSSOM = stuck("eyeblossom");
+	public static final StuckFlowerBlock STUCK_CACTUS = stuck("cactus");
 
 	/** 品評会のトロフィー（設計書 7.5、部門ごとに1つ）。 */
 	public static final TrophyBlock SINGLE_TROPHY = trophy("single");
@@ -106,6 +115,10 @@ public final class ModBlocks {
 			case "daisy" -> STUCK_DAISY;
 			case "bell" -> STUCK_BELL;
 			case "rose" -> STUCK_ROSE;
+			case "torchflower" -> STUCK_TORCHFLOWER;
+			case "pitcher" -> STUCK_PITCHER;
+			case "eyeblossom" -> STUCK_EYEBLOSSOM;
+			case "cactus" -> STUCK_CACTUS;
 			default -> null;
 		};
 	}

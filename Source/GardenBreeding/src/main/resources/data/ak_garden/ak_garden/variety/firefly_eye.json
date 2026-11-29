@@ -1,0 +1,14 @@
+{
+  "key": "eyeblossom/*/*/*/*/*/glow",
+  "name": {
+    "translate": "variety.ak_garden.firefly_eye",
+    "fallback": "Firefly Eye"
+  },
+  "order": 1520,
+  "condition": {
+    "lineages": 2,
+    "generation": 5,
+    "pure": true,
+    "time": "night"
+  }
+}

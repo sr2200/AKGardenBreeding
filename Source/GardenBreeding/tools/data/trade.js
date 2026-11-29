@@ -26,6 +26,10 @@ const SAMPLES = {
 	daisy: ['rybD-SLlPn-000001', 'rYbD-SLlPn-000001', 'ryBD-SLlPn-000001', 'rybd-SllPn-000001'],
 	bell: ['rybD-SllPn-000001', 'RyBD-SLLPn-000001', 'ryBD-SLlPn-000001'],
 	rose: ['RybD-SLlPn-000001', 'RybD-sLLPn-000001', 'Rybd-sLLPn-000001'],
+	torchflower: ['RYbD-SLlPn-000001'],
+	pitcher: ['ryBD-SLLPn-000001'],
+	eyeblossom: ['rybD-SLlPn-000001', 'rybd-SllPn-000001'],
+	cactus: ['Rybd-SLlPn-000001'],
 };
 /** Must match ColorMap.DEFAULT: pigment bits (red 1, yellow 2, blue 4) of each colour name. */
 const PIGMENTS = {white: 0, red: 1, yellow: 2, blue: 4, orange: 3, purple: 5, green: 6, brown: 7};

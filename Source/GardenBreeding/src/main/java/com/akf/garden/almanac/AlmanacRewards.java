@@ -51,6 +51,9 @@ public final class AlmanacRewards {
 			new Reward("daisy", false, 12, p -> seeds(p, ModStrains.DAISY)),
 			new Reward("bell", false, 24, p -> seeds(p, ModStrains.BELL)),
 			new Reward("rose", false, 40, p -> seeds(p, ModStrains.ROSE)),
+			// 野生では咲いていない（スニッファーの種から育てる）花の系統
+			new Reward("torchflower", false, 56, p -> seeds(p, ModStrains.TORCHFLOWER)),
+			new Reward("pitcher", false, 72, p -> seeds(p, ModStrains.PITCHER)),
 			new Reward("fertilizer_named", true, 10, p -> give(p, new ItemStack(ModItems.SPORT_FERTILIZER, 4))));
 
 	/** 図鑑の画面に出す、ごほうび1つの条件（設計書 6.4）。 */

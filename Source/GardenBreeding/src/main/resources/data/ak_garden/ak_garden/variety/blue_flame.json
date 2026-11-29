@@ -1,0 +1,12 @@
+{
+  "key": "torchflower/blue/*/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.blue_flame",
+    "fallback": "Blue Flame"
+  },
+  "order": 1320,
+  "condition": {
+    "generation": 5,
+    "pure": true
+  }
+}

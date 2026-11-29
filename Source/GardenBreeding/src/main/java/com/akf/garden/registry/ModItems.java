@@ -32,6 +32,14 @@ public final class ModItems {
 	public static final GenomeItem BELL_SEEDS = register("bell_seeds", p -> new GenomeItem(ModBlocks.BELL, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
 	public static final GenomeItem ROSE_PLANT = register("rose_plant", p -> new GenomeItem(ModBlocks.ROSE, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
 	public static final GenomeItem ROSE_SEEDS = register("rose_seeds", p -> new GenomeItem(ModBlocks.ROSE, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	public static final GenomeItem TORCHFLOWER_PLANT = register("torchflower_plant", p -> new GenomeItem(ModBlocks.TORCHFLOWER, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem TORCHFLOWER_SEEDS = register("torchflower_seeds", p -> new GenomeItem(ModBlocks.TORCHFLOWER, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	public static final GenomeItem PITCHER_PLANT = register("pitcher_plant", p -> new GenomeItem(ModBlocks.PITCHER, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem PITCHER_SEEDS = register("pitcher_seeds", p -> new GenomeItem(ModBlocks.PITCHER, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	public static final GenomeItem EYEBLOSSOM_PLANT = register("eyeblossom_plant", p -> new GenomeItem(ModBlocks.EYEBLOSSOM, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem EYEBLOSSOM_SEEDS = register("eyeblossom_seeds", p -> new GenomeItem(ModBlocks.EYEBLOSSOM, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
+	public static final GenomeItem CACTUS_PLANT = register("cactus_plant", p -> new GenomeItem(ModBlocks.CACTUS, false, p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
+	public static final GenomeItem CACTUS_SEEDS = register("cactus_seeds", p -> new GenomeItem(ModBlocks.CACTUS, true, p.compostable(ContextIntProviders.COMPOSTABLE_LOW)), 64);
 	/** 品種の作物の種（設計書 5.8）。作物には株が無く、種が株の代わり。 */
 	public static final GenomeItem WHEAT_SEEDS = cropSeeds("wheat_seeds", ModBlocks.WHEAT);
 	public static final GenomeItem CARROT_SEEDS = cropSeeds("carrot_seeds", ModBlocks.CARROT);

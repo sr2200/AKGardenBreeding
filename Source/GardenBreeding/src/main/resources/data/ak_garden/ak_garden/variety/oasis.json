@@ -1,0 +1,13 @@
+{
+  "key": "cactus/red/deep/*/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.oasis",
+    "fallback": "Oasis"
+  },
+  "order": 1620,
+  "condition": {
+    "generation": 5,
+    "pure": true,
+    "biome": "minecraft:desert"
+  }
+}

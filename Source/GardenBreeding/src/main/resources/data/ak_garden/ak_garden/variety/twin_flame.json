@@ -1,0 +1,11 @@
+{
+  "key": "torchflower/orange/*/double/*/*/*",
+  "name": {
+    "translate": "variety.ak_garden.twin_flame",
+    "fallback": "Twin Flame"
+  },
+  "order": 1300,
+  "condition": {
+    "generation": 3
+  }
+}

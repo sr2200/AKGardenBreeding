@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:wither_rose"
+  ],
+  "strain": "rose",
+  "genes": "RYBD-SLlPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}

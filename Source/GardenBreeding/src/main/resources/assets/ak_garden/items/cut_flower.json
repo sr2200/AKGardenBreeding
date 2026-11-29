@@ -38,6 +38,54 @@
             }
           ]
         }
+      },
+      {
+        "when": "torchflower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/cut_flower_torchflower",
+          "tints": [
+            {
+              "type": "ak_garden:flower_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "pitcher",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/cut_flower_pitcher",
+          "tints": [
+            {
+              "type": "ak_garden:flower_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "eyeblossom",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/cut_flower_eyeblossom",
+          "tints": [
+            {
+              "type": "ak_garden:flower_color"
+            }
+          ]
+        }
+      },
+      {
+        "when": "cactus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/cut_flower_cactus",
+          "tints": [
+            {
+              "type": "ak_garden:flower_color"
+            }
+          ]
+        }
       }
     ],
     "fallback": {

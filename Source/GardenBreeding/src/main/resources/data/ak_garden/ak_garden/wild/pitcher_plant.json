@@ -1,0 +1,9 @@
+{
+  "blocks": [
+    "minecraft:pitcher_plant"
+  ],
+  "strain": "pitcher",
+  "genes": "ryBD-SLLPn",
+  "hardiness": 1,
+  "hidden_recessive": 0.35
+}
