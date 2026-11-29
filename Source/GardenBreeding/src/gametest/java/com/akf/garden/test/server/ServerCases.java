@@ -62,6 +62,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.UUID;
 import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.Set;
+import java.util.TreeSet;
+import com.akf.garden.breeding.BreedingBedRun;
+import com.akf.garden.breeding.GardenRules;
+import com.akf.garden.core.appearance.BreedingCondition;
+import com.akf.garden.core.appearance.Traits;
+import com.akf.garden.core.fitness.Fitness;
+import com.akf.garden.core.fitness.LandStreak;
+import com.akf.garden.core.fitness.LastBloom;
+import com.akf.garden.item.FlowerText;
+import com.akf.garden.state.ClockState;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 /** Every server case, in the order they run. Later stages add their cases here. */
 public final class ServerCases {
@@ -225,7 +245,12 @@ public final class ServerCases {
 				new ServerCase("greenhouse-needs-roof-and-walls", ServerCases::greenhouse),
 				new ServerCase("garden-is-not-raided", ServerCases::gardenNotRaided),
 				new ServerCase("magnifier-follows-client-prefs", ServerCases::magnifierPrefs),
-				new ServerCase("garden-events-give-advancements", ServerCases::gardenAdvancements));
+				new ServerCase("garden-events-give-advancements", ServerCases::gardenAdvancements),
+				new ServerCase("genome-codec-all-fields-and-old-format", ServerCases::genomeCodecAllFields),
+				new ServerCase("saved-data-codecs", ServerCases::savedDataCodecs),
+				new ServerCase("registry-name-rules", ServerCases::registryNameRules),
+				new ServerCase("breeding-bed-catches-up", ServerCases::breedingBedCatchesUp),
+				new ServerCase("flower-text-keys-exist", ServerCases::flowerTextKeys));
 	}
 
 	/** 道具を手に持って、ブロックの上の面を右クリックした時と同じに使う。 */
@@ -1605,6 +1630,251 @@ public final class ServerCases {
 		ItemStack out = bed.getItem(BreedingBedBlockEntity.OUTPUT_START);
 		check(out.is(ModItems.WHEAT_SEEDS), "the bed gave " + out);
 		check(out.get(ModDataComponents.GENOME) != null, "the crop seed has no genome");
+	}
+
+	/** genome の全部の項目が保存と読み直しで残り、後から足した項目の無い古い版も既定の値で読める（設計書 10章）。 */
+	private static void genomeCodecAllFields(GameTestHelper helper) {
+		Ancestors ancestors = Ancestors.ofChild(new Ancestor(7L, "tulip/red/deep/single/medium/plain/none", false), Ancestors.NONE,
+				new Ancestor(-3L, "tulip/white/deep/single/small/plain/none", true), Ancestors.NONE);
+		LandStreak streak = new LandStreak("minecraft:plains", 3, 9);
+		Lineage lineage = new Lineage(List.of(new Lineage.Entry(5L, "minecraft:plains", 0.5, ""), new Lineage.Entry(6L, "minecraft:desert", 0.5, "tulip")));
+		GenomeData full = new GenomeData(GenomeData.FORMAT, GenomeNotation.parseGenome("R*YbD-sLLpn-123012/rybd-SLlPG-000000"), 3, 12, 42L, ancestors,
+				75, lineage, streak, new LastBloom("minecraft:plains", 88, streak), 7, 4);
+		JsonElement json = GenomeData.CODEC.encodeStart(JsonOps.INSTANCE, full).getOrThrow();
+		for (String field : List.of("format", "chromosomes", "visible_generation", "total_generation", "plant_id", "ancestors", "inbreeding",
+				"lineage", "land_streak", "last_bloom", "hidden_generations", "registered")) {
+			check(json.getAsJsonObject().has(field), "the field " + field + " is not saved: " + json);
+		}
+		check(full.equals(GenomeData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow()), "genome does not survive saving: " + json);
+
+		// 段階4より前の形（遺伝子だけ）
+		GenomeData bare = read(GenomeData.CODEC, "{\"chromosomes\": \"RybD-SLlPn-000001\"}");
+		check(bare.format() == GenomeData.FORMAT && bare.visibleGeneration() == 0 && bare.totalGeneration() == 0 && bare.plantId() == 0L
+				&& bare.ancestors().equals(Ancestors.NONE) && bare.inbreeding() == 0 && bare.lineage().isEmpty() && bare.landStreak() == null
+				&& bare.lastBloom() == null && bare.hiddenGenerations() == 0 && bare.registered() == 0, "old genome read as " + bare);
+		// 古い版番号と一部の項目
+		GenomeData older = read(GenomeData.CODEC,
+				"{\"format\": 0, \"chromosomes\": \"RybD-SLlPn-000001\", \"visible_generation\": 2, \"total_generation\": 5, \"plant_id\": 9}");
+		check(older.format() == 0 && older.visibleGeneration() == 2 && older.totalGeneration() == 5 && older.plantId() == 9L
+				&& older.inbreeding() == 0 && older.lineage().isEmpty(), "format 0 genome read as " + older);
+		// 範囲の外の値は直して読む
+		GenomeData clamped = read(GenomeData.CODEC,
+				"{\"chromosomes\": \"RybD-SLlPn-000001\", \"visible_generation\": 6, \"total_generation\": 2, \"inbreeding\": 250, \"registered\": -3}");
+		check(clamped.totalGeneration() == 6 && clamped.inbreeding() == 100 && clamped.registered() == 0, "out of range genome read as " + clamped);
+		// 壊れた遺伝子・遺伝子の無いものは読まない
+		check(GenomeData.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"chromosomes\": \"xyz\"}")).isError(), "a broken genome was read");
+		check(GenomeData.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"visible_generation\": 1}")).isError(),
+				"a genome without chromosomes was read");
+	}
+
+	/** SavedData 4つ（図鑑・登録品種の名簿・品評会・花の時刻）が保存と読み直しで残る（設計書 10章）。 */
+	private static void savedDataCodecs(GameTestHelper helper) {
+		UUID a = UUID.fromString("00000000-0000-0000-0000-00000000000a"), b = UUID.fromString("00000000-0000-0000-0000-00000000000b");
+		String red = "tulip/red/deep/single/medium/plain/none", white = "tulip/white/deep/single/small/plain/none";
+
+		// 図鑑
+		AlmanacState almanac = read(AlmanacState.CODEC, "{\"players\": {}}");
+		PlayerAlmanac pa = almanac.of(a);
+		pa.recordBloom(red, 3, 2);
+		pa.recordBloom(red, 5, 4);
+		pa.addNamed("ak_garden:night_rose", 4);
+		pa.addLand("minecraft:plains", 6);
+		pa.addSport(white, 7);
+		pa.addRare("glow");
+		pa.addGrown(3);
+		pa.flag("first_bloom");
+		pa.addDiary(2, "start", "tulip");
+		GenomeData inspected = GenomeData.of(GenomeNotation.parseGenome("RybD-SLlPn-000001")).withPlantId(42L);
+		pa.addInspected(new PlayerAlmanac.Inspected(42L, "tulip", inspected, 8));
+		almanac.of(b).addNamed("ak_garden:other", 1);
+		AlmanacState almanacBack = roundTrip(AlmanacState.CODEC, almanac, "almanac");
+		PlayerAlmanac pb = almanacBack.of(a);
+		check(new PlayerAlmanac.VarietyRecord(3, 2, 4).equals(pb.varieties().get(red)), "variety record " + pb.varieties());
+		check(pb.longestGeneration() == 4, "longest generation " + pb.longestGeneration());
+		check(Integer.valueOf(4).equals(pb.named().get("ak_garden:night_rose")) && Integer.valueOf(6).equals(pb.land().get("minecraft:plains")),
+				"named / land " + pb.named() + " " + pb.land());
+		check(pb.sports().equals(List.of(new PlayerAlmanac.Dated(white, 7))), "sports " + pb.sports());
+		check(pb.rare().contains("glow") && pb.grownRegistered().contains(3) && pb.progress().contains("first_bloom"), "marks were lost");
+		check(pb.diary().size() == 1 && pb.diary().getFirst().args().equals(List.of("tulip")), "diary " + pb.diary());
+		check(pb.inspected().size() == 1 && pb.inspected().getFirst().genome().equals(inspected), "inspected " + pb.inspected());
+		check(almanacBack.of(b).named().containsKey("ak_garden:other"), "the second player's almanac was lost");
+		PlayerAlmanac emptyOld = read(AlmanacState.CODEC, "{\"players\": {\"" + a + "\": {}}}").of(a);
+		check(emptyOld.varieties().isEmpty() && emptyOld.longestGeneration() == 0 && emptyOld.diary().isEmpty(), "an empty almanac was read with data");
+
+		// 登録品種の名簿：消した番号を使い回さない
+		RegistryState registry = read(RegistryState.CODEC, "{}");
+		RegistryState.Entry first = registry.register(" 赤い星 ", a, "Alex", 1000L, 5, red);
+		RegistryState.Entry second = registry.register("Blue", b, "Bo", 2000L, 3, white);
+		check(first.id() == 1 && second.id() == 2 && first.name().equals("赤い星"), "registered " + first + " " + second);
+		registry.remove(first.id());
+		RegistryState registryBack = roundTrip(RegistryState.CODEC, registry, "registry");
+		check(registryBack.byId(1) == null && second.equals(registryBack.byId(2)), "registry entries " + registryBack.list());
+		check(registryBack.register("Green", a, "Alex", 3000L, 1, red).id() == 3, "a removed registered id was used again");
+		// next_id の無い名簿は、いちばん大きい番号の次から
+		JsonArray entries = new JsonArray();
+		entries.add(RegistryState.Entry.CODEC.encodeStart(JsonOps.INSTANCE, new RegistryState.Entry(5, "Old", a, "", 0L, 0, red)).getOrThrow());
+		JsonObject oldRegistry = new JsonObject();
+		oldRegistry.add("entries", entries);
+		check(RegistryState.CODEC.parse(JsonOps.INSTANCE, oldRegistry).getOrThrow().register("New", b, "Bo", 0L, 0, white).id() == 6,
+				"the next registered id does not follow the largest one");
+
+		// 品評会
+		ShowState show = read(ShowState.CODEC, "{}");
+		check(show.show() == -1 && show.theme().isEmpty(), "an empty show state is not before the first show");
+		show.start(1, "ak_garden:spring");
+		show.start(2, "ak_garden:summer");
+		GlobalPos sign = GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, new BlockPos(1, 2, 3));
+		show.setSign(a, sign);
+		ShowState.Entry entry = new ShowState.Entry(a, "Alex", "single", 80);
+		show.enter(entry);
+		ShowState.Result pending = new ShowState.Result(b, 1, "garden", 70, "silver", 2, 5, "");
+		show.addPending(pending);
+		List<ShowState.Result> last = List.of(new ShowState.Result(a, 1, "theme", 90, "gold", 1, 3, "ak_garden:spring"));
+		show.setLastResults(a, last);
+		show.awardTrophy(a, "single");
+		ShowState showBack = roundTrip(ShowState.CODEC, show, "show");
+		check(showBack.show() == 2 && showBack.theme().equals("ak_garden:summer") && showBack.lastTheme().equals("ak_garden:spring"),
+				"show round " + showBack.show() + " " + showBack.theme() + " " + showBack.lastTheme());
+		check(sign.equals(showBack.signs().get(a)), "show sign " + showBack.signs());
+		check(entry.equals(showBack.entry(a, "single")), "show entry " + showBack.entries());
+		check(showBack.pending().equals(List.of(pending)), "pending results " + showBack.pending());
+		check(showBack.lastResults(a).equals(last), "last results " + showBack.lastResults(a));
+		check(!showBack.awardTrophy(a, "single"), "a trophy was given again after reading");
+		check(showBack.awardTrophy(a, "garden"), "a trophy of another division was refused");
+		check(!showBack.enter(new ShowState.Entry(a, "Alex", "single", 60)), "a lower score replaced the read entry");
+
+		// 花の時刻
+		check(read(ClockState.CODEC, "{}").skipped() == 0, "an empty clock is not 0");
+		check(read(ClockState.CODEC, "{\"skipped\": -5}").skipped() == 0, "a negative clock was read");
+		ClockState clock = read(ClockState.CODEC, "{\"skipped\": 5}");
+		clock.addSkipped(10);
+		clock.addSkipped(-3);
+		check(roundTrip(ClockState.CODEC, clock, "clock").skipped() == 15, "clock " + clock.skipped());
+	}
+
+	/** 品種名の決まり：1〜16文字（コードポイントで数える）・前後の空白は除く・制御文字は使えない・大文字と小文字は同じ名前（設計書 4.8.1）。 */
+	private static void registryNameRules(GameTestHelper helper) {
+		check(RegistryState.validName("a".repeat(RegistryState.MAX_NAME)), "a name of the longest length was refused");
+		check(!RegistryState.validName("a".repeat(RegistryState.MAX_NAME + 1)), "a too long name was accepted");
+		check(RegistryState.validName("  " + "a".repeat(RegistryState.MAX_NAME) + "  "), "spaces around the name were counted");
+		check(!RegistryState.validName("   ") && !RegistryState.validName(null), "a blank name was accepted");
+		check(!RegistryState.validName("a\nb") && !RegistryState.validName("a\tb") && !RegistryState.validName("a\u0007b"),
+				"a name with a control character was accepted");
+		String emoji = new String(Character.toChars(0x1F337)); // 1文字で char 2つ
+		check(RegistryState.validName(emoji.repeat(RegistryState.MAX_NAME)), "emoji were counted as two letters");
+		check(!RegistryState.validName(emoji.repeat(RegistryState.MAX_NAME + 1)), "too many emoji were accepted");
+		check(RegistryState.validName("赤い星".repeat(5)), "a Japanese name of 15 letters was refused");
+
+		RegistryState registry = read(RegistryState.CODEC, "{}");
+		registry.register("Rose Queen", UUID.randomUUID(), "Alex", 0L, 1, "rose/red/deep/single/medium/plain/none");
+		check(registry.nameTaken("rose queen") && registry.nameTaken("ROSE QUEEN") && registry.nameTaken("  Rose Queen "),
+				"the same name in other letters was not taken");
+		check(!registry.nameTaken("Rose Queen 2"), "a different name was taken");
+	}
+
+	/** 育種の苗床は遅れて計算する：時間がたった分の世代だけ進み、保存して読み直しても同じ所から進む（設計書 5.1.3）。 */
+	private static void breedingBedCatchesUp(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(new BlockPos(8, 5, 2));
+		level.setBlockAndUpdate(pos, ModBlocks.BREEDING_BED.defaultBlockState());
+		BreedingBedBlockEntity bed = blockEntity(helper, pos, BreedingBedBlockEntity.class);
+		bed.setItem(0, plant("RybD-SLlPn-000001/RybD-sLlPn-000001"));
+		bed.setItem(1, plant("RybD-sLlPn-000001/RybD-SLlPn-000001"));
+		bed.setItem(BreedingBedBlockEntity.MULCH_SLOT, new ItemStack(ModItems.MULCH, 1));
+		check(bed.tryStart(), "the bed did not start");
+		BreedingBedRun run = Objects.requireNonNull(bed.run(), "no run");
+		int perGeneration = GardenRules.BED_TICKS_PER_GENERATION;
+		check(run.target() == GardenRules.BED_BASE_GENERATIONS + 1, "target with 1 mulch " + run.target());
+		long started = run.started();
+		check(run.due(started - 100) == 0 && run.due(started) == 0 && run.due(started + perGeneration - 1) == 0, "generations came too early");
+		check(run.due(started + perGeneration) == 1 && run.due(started + 3L * perGeneration + perGeneration / 2) == 3, "due generations are wrong");
+		check(run.due(Long.MAX_VALUE) == run.target(), "due goes past the target");
+		check(run.progress(started + perGeneration / 2) == 50, "progress " + run.progress(started + perGeneration / 2));
+
+		// 3世代と半分たつ
+		setGameTime(level, started + 3L * perGeneration + perGeneration / 2);
+		bed.catchUp();
+		BreedingBedRun mid = Objects.requireNonNull(bed.run(), "the bed finished too early");
+		check(mid.done() == 3, "generations done after 3.5 generations of time: " + mid.done());
+		check(bed.status() == BreedingBedBlockEntity.Status.RUNNING, "bed status " + bed.status());
+		check(bed.getItem(BreedingBedBlockEntity.OUTPUT_START).isEmpty(), "seeds came out before the end");
+		bed.catchUp();
+		check(Objects.requireNonNull(bed.run()).done() == 3, "catching up twice went further");
+
+		// 保存して読み直した run も同じ
+		BreedingBedRun read = BreedingBedRun.CODEC.parse(JsonOps.INSTANCE, BreedingBedRun.CODEC.encodeStart(JsonOps.INSTANCE, mid).getOrThrow()).getOrThrow();
+		check(read.equals(mid), "the bed run does not survive saving");
+
+		// 最後より先まで時間がたっても、種は1回だけ出る
+		setGameTime(level, started + (long) (run.target() + 2) * perGeneration);
+		bed.catchUp();
+		check(bed.run() == null && bed.status() == BreedingBedBlockEntity.Status.DONE, "the bed did not finish: " + bed.status());
+		ItemStack seed = bed.getItem(BreedingBedBlockEntity.OUTPUT_START);
+		check(seed.is(ModItems.TULIP_SEEDS), "the bed gave " + seed);
+		GenomeData genome = Objects.requireNonNull(seed.get(ModDataComponents.GENOME), "seed without genome");
+		check(genome.hiddenGenerations() == run.target(), "hidden generations " + genome.hiddenGenerations());
+	}
+
+	/** 説明の文字（{@code FlowerText}）が使う言語ファイルのキーが、ja_jp と en_us の両方にある。 */
+	private static void flowerTextKeys(GameTestHelper helper) throws Exception {
+		List<Component> texts = new ArrayList<>();
+		for (String strain : List.of("tulip", "wheat")) {
+			for (Traits.Depth depth : Traits.Depth.values()) for (Traits.Form form : Traits.Form.values()) for (Traits.Size size : Traits.Size.values())
+				for (Traits.Pattern pattern : Traits.Pattern.values()) for (Traits.Special special : Traits.Special.values())
+					texts.add(FlowerText.describe(new VarietyKey(strain, "red", depth, form, size, pattern, special)));
+		}
+		for (int k = 0; k <= 100; k += 5) texts.add(FlowerText.kinship(k));
+		for (int f = 0; f <= 100; f++) texts.add(FlowerText.fitness(f));
+		List<Fitness.Misfit> misfits = new ArrayList<>();
+		for (Adaptation adaptation : Adaptation.values()) {
+			misfits.add(new Fitness.Misfit(adaptation, true, 1));
+			misfits.add(new Fitness.Misfit(adaptation, false, 1));
+		}
+		texts.add(FlowerText.misfits(new Fitness(10, misfits)));
+		texts.add(FlowerText.misfits(new Fitness(100, List.of())));
+		texts.add(FlowerText.growth(new BreedingCondition(2, 5, true)));
+		texts.add(FlowerText.lineage(new Lineage(List.of(new Lineage.Entry(1L, "minecraft:plains", 1.0, "")))));
+		texts.add(FlowerText.landVariety("minecraft:plains"));
+		for (String g : List.of("R*YbD-sLLpn-123012/rybd-SLlPG-000000", "RybD-SLlPLu-000001")) {
+			texts.add(FlowerText.genesInWords(GenomeNotation.parseGenome(g), false));
+			texts.add(FlowerText.genesInWords(GenomeNotation.parseGenome(g), true));
+		}
+		Set<String> keys = new TreeSet<>();
+		for (Component c : texts) collectKeys(c, keys);
+		check(!keys.isEmpty(), "no translation keys were found");
+		for (String lang : List.of("en_us", "ja_jp")) {
+			var path = FabricLoader.getInstance().getModContainer(AkGarden.MOD_ID).orElseThrow()
+					.findPath("assets/ak_garden/lang/" + lang + ".json").orElseThrow();
+			JsonObject json = JsonParser.parseString(java.nio.file.Files.readString(path)).getAsJsonObject();
+			List<String> missing = keys.stream().filter(k -> !k.startsWith("biome.") && !json.has(k)).toList();
+			check(missing.isEmpty(), lang + " lacks " + missing);
+		}
+	}
+
+	/** 文字の部品から言語ファイルのキーを集める（代わりの文字のあるキーは除く）。 */
+	private static void collectKeys(Component component, Set<String> out) {
+		if (component.getContents() instanceof TranslatableContents t) {
+			if (t.getFallback() == null) out.add(t.getKey());
+			for (Object arg : t.getArgs()) if (arg instanceof Component c) collectKeys(c, out);
+		}
+		for (Component sibling : component.getSiblings()) collectKeys(sibling, out);
+	}
+
+	private static <T> T read(Codec<T> codec, String json) {
+		return codec.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+	}
+
+	/** 保存して読み直し、読み直したものをもう一度保存しても同じになるか確かめて、読み直したものを返す。 */
+	private static <T> T roundTrip(Codec<T> codec, T value, String what) {
+		JsonElement first = codec.encodeStart(JsonOps.INSTANCE, value).getOrThrow();
+		T back = codec.parse(JsonOps.INSTANCE, first).getOrThrow();
+		JsonElement second = codec.encodeStart(JsonOps.INSTANCE, back).getOrThrow();
+		check(first.equals(second), what + " changes when saved and read: " + first + " / " + second);
+		return back;
+	}
+
+	private static void setGameTime(ServerLevel level, long ticks) {
+		((net.minecraft.world.level.storage.ServerLevelData) level.getLevelData()).setGameTime(ticks);
 	}
 
 	/**
