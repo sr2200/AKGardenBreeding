@@ -1,0 +1,387 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "ak_trade_expansion"
+      ]
+    }
+  ],
+  "kind": "ak_garden:florist",
+  "order": 30,
+  "icon": "ak_garden:tulip_plant",
+  "cost": 2500,
+  "structure": "ak_garden:florist",
+  "wanted": [
+    {
+      "tag": "minecraft:small_flowers",
+      "count": 16,
+      "value": 2
+    },
+    {
+      "item": "minecraft:flower_pot",
+      "count": 8,
+      "value": 3
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 32,
+      "value": 1
+    }
+  ],
+  "effects": 2,
+  "perk": "none",
+  "tab": "quest",
+  "bonus": {
+    "price_modifiers": [
+      {
+        "goods": "ak_garden:any_cut_flower",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:any_plant",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:any_seeds",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_amber",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_apricot",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_black_rose",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_blue_rose",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_blue_star",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_cherry_blush",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_cherry_storm",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_crimson_lace",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_daisy_white",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_deep_sea",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_double_bell",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_field_poppy",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_frost_lace",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_golden_bell",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_golden_crown",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_golden_sun",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_greenhouse_queen",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_lace_bell",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_lily_bell",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_little_ruby",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_little_snow",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_moon_white",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_moonlight",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_night_sky",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_pink_bell",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_rain_drop",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_rainbow",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_rapeseed",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_red_rose",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_sky_blue",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_spring_snow",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_sunny_double",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_sunset_double",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_violet_bell",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_violet_double",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_white_lace",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_white_rose",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wisteria_daisy",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_yellow_rose",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_young_leaf",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_tulip_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_tulip_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_tulip_3",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_tulip_4",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_daisy_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_daisy_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_daisy_3",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_daisy_4",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_bell_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_bell_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_bell_3",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_rose_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_rose_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:cut_wild_rose_3",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_tulip_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_tulip_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_tulip_3",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_tulip_4",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_daisy_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_daisy_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_daisy_3",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_daisy_4",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_bell_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_bell_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_bell_3",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_rose_1",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_rose_2",
+        "multiplier": 1.25
+      },
+      {
+        "goods": "ak_garden:seeds_rose_3",
+        "multiplier": 1.25
+      }
+    ],
+    "goods": [
+      "ak_garden:cut_amber",
+      "ak_garden:cut_apricot",
+      "ak_garden:cut_black_rose",
+      "ak_garden:cut_blue_rose",
+      "ak_garden:cut_blue_star",
+      "ak_garden:cut_cherry_blush",
+      "ak_garden:cut_cherry_storm",
+      "ak_garden:cut_crimson_lace",
+      "ak_garden:cut_daisy_white",
+      "ak_garden:cut_deep_sea",
+      "ak_garden:cut_double_bell",
+      "ak_garden:cut_field_poppy",
+      "ak_garden:cut_frost_lace",
+      "ak_garden:cut_golden_bell",
+      "ak_garden:cut_golden_crown",
+      "ak_garden:cut_golden_sun",
+      "ak_garden:cut_greenhouse_queen",
+      "ak_garden:cut_lace_bell",
+      "ak_garden:cut_lily_bell",
+      "ak_garden:cut_little_ruby",
+      "ak_garden:cut_little_snow",
+      "ak_garden:cut_moon_white",
+      "ak_garden:cut_moonlight",
+      "ak_garden:cut_night_sky",
+      "ak_garden:cut_pink_bell",
+      "ak_garden:cut_rain_drop",
+      "ak_garden:cut_rainbow",
+      "ak_garden:cut_rapeseed",
+      "ak_garden:cut_red_rose",
+      "ak_garden:cut_sky_blue",
+      "ak_garden:cut_spring_snow",
+      "ak_garden:cut_sunny_double",
+      "ak_garden:cut_sunset_double",
+      "ak_garden:cut_violet_bell",
+      "ak_garden:cut_violet_double",
+      "ak_garden:cut_white_lace",
+      "ak_garden:cut_white_rose",
+      "ak_garden:cut_wisteria_daisy",
+      "ak_garden:cut_yellow_rose",
+      "ak_garden:cut_young_leaf",
+      "ak_garden:seeds_tulip_1",
+      "ak_garden:seeds_tulip_2",
+      "ak_garden:seeds_tulip_3",
+      "ak_garden:seeds_tulip_4",
+      "ak_garden:seeds_daisy_1",
+      "ak_garden:seeds_daisy_2",
+      "ak_garden:seeds_daisy_3",
+      "ak_garden:seeds_daisy_4",
+      "ak_garden:seeds_bell_1",
+      "ak_garden:seeds_bell_2",
+      "ak_garden:seeds_bell_3",
+      "ak_garden:seeds_rose_1",
+      "ak_garden:seeds_rose_2",
+      "ak_garden:seeds_rose_3"
+    ],
+    "extra_goods": 3,
+    "requests": [
+      {
+        "kind": "ak_garden:flower",
+        "chance_multiplier": 2,
+        "extra_slots": 1
+      }
+    ]
+  }
+}

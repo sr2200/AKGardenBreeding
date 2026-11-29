@@ -6,6 +6,8 @@
 //   goods/seeds_<strain>_<n>.json    pure seeds of each strain sample (buy only)
 //   goods/any_{cut_flower,plant,seeds}.json  any cut flower / plant / seed, at every market, priced by Garden (11.3)
 //   market_profile_addition/<village>.json  the flowers each kind of village likes
+//   facility/florist.json            the florist building of the village development (design 11.5; Trade Expansion 0.3.29, its N-12).
+//                                    Its structure is made by tools/structures/genflorist.js
 // Every file only loads when AK Trade Expansion is installed. Run again after changing the varieties or the samples.
 'use strict';
 const fs = require('fs');
@@ -164,5 +166,30 @@ for (const [village, colors] of Object.entries(VILLAGES)) {
 		price_modifiers: likedGoods.map((g) => ({goods: g, multiplier: LIKED_MULTIPLIER})),
 	});
 }
+
+// The florist (design 11.5): Garden's goods sell for more, the market deals in more flowers and asks for more plants.
+const FLORIST_PRICE = 1.25;
+const anyGoods = ['any_cut_flower', 'any_plant', 'any_seeds'].map((id) => `${NS}:${id}`);
+writeJson('facility/florist.json', {
+	kind: `${NS}:florist`,
+	order: 30,
+	icon: `${NS}:tulip_plant`,
+	cost: 2500,
+	structure: `${NS}:florist`,
+	wanted: [
+		{tag: 'minecraft:small_flowers', count: 16, value: 2},
+		{item: 'minecraft:flower_pot', count: 8, value: 3},
+		{tag: 'minecraft:planks', count: 32, value: 1},
+	],
+	effects: 2,
+	perk: 'none',
+	tab: 'quest',
+	bonus: {
+		price_modifiers: [...anyGoods, ...named.map((n) => n.goods), ...wild, ...seeds].map((g) => ({goods: g, multiplier: FLORIST_PRICE})),
+		goods: [...named.map((n) => n.goods), ...seeds],
+		extra_goods: 3,
+		requests: [{kind: `${NS}:flower`, chance_multiplier: 2.0, extra_slots: 1}],
+	},
+});
 
 console.log(`trade data written to ${OUT}: ${named.length} named, ${wild.length} wild, ${seeds.length} seeds`);
