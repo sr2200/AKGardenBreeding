@@ -140,6 +140,7 @@ public final class ServerCases {
 				new ServerCase("aging-withers-to-mulch", ServerCases::agingWithers),
 				new ServerCase("withered-flower-regrows", ServerCases::witheredRegrows),
 				new ServerCase("flower-withers-at-lifespan", ServerCases::lifespanWithers),
+				new ServerCase("lifespan-shift-rolled-at-bloom", ServerCases::lifespanShiftRolled),
 				new ServerCase("almanac-on-lectern", helper -> {
 					ServerLevel level = helper.getLevel();
 					ItemStack almanac = new ItemStack(ModItems.ALMANAC);
@@ -902,6 +903,8 @@ public final class ServerCases {
 		check(limit > 0, "no lifespan by default");
 		BlockPos pos = bloomingFlower(helper, new BlockPos(5, 3, 7), "RybD-SLlPn-111111");
 		BreedFlowerBlockEntity flower = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
+		// ずれ 0（既定の日数ちょうど）に決めておく
+		flower.setLifespanShift(0);
 		flower.setBloomAge(limit - 2);
 		level.getBlockState(pos).randomTick(level, pos, level.getRandom());
 		check(flower.bloomAge() == limit - 1, "bloom age was not counted: " + flower.bloomAge());
@@ -915,6 +918,19 @@ public final class ServerCases {
 		favorite.setBloomAge(limit + 10);
 		level.getBlockState(favoritePos).randomTick(level, favoritePos, level.getRandom());
 		check(level.getBlockState(favoritePos).getValue(BreedFlowerBlock.STAGE) != FlowerStage.WITHERED, "the favorite withered by age");
+	}
+
+	/** 寿命のずれは、咲いて数え始めた時に ±1日の中で決まり、その花の寿命に足される（設計書 5.1.1）。 */
+	private static void lifespanShiftRolled(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int speed = level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED);
+		BlockPos pos = bloomingFlower(helper, new BlockPos(9, 3, 7), "RybD-SLlPn-111111");
+		BreedFlowerBlockEntity flower = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
+		check(flower.lifespanShift() == BreedFlowerBlockEntity.NO_SHIFT, "shift decided before blooming was counted");
+		level.getBlockState(pos).randomTick(level, pos, level.getRandom());
+		int shift = flower.lifespanShift();
+		check(shift >= -com.akf.garden.core.fitness.Lifespan.SHIFT_RANGE && shift <= com.akf.garden.core.fitness.Lifespan.SHIFT_RANGE, "shift out of range: " + shift);
+		check(BreedFlowerBlock.lifespanRolls(level, flower) == com.akf.garden.core.fitness.Lifespan.rolls(com.akf.garden.breeding.GardenRules.LIFESPAN_DAYS, shift, speed), "shift not used");
 	}
 
 	/** 腐葉土をまくと、上の花が咲くたびに 1 減る。 */

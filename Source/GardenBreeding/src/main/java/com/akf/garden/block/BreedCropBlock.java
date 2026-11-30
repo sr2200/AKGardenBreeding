@@ -94,7 +94,7 @@ public class BreedCropBlock extends BreedFlowerBlock {
 
 	/** 作物は1年草なので寿命が無い（取り入れで無くなる。設計書 5.8）。 */
 	@Override
-	protected boolean agesOut(ServerLevel level, BreedFlowerBlockEntity flower, FlowerStage stage) {
+	protected boolean agesOut(ServerLevel level, BreedFlowerBlockEntity flower, FlowerStage stage, RandomSource random) {
 		return false;
 	}
 

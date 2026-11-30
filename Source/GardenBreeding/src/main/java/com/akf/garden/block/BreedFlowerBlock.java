@@ -164,7 +164,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 			FlowerActions.wither(level, pos);
 			return;
 		}
-		if (agesOut(level, flower, stage)) {
+		if (agesOut(level, flower, stage, random)) {
 			FlowerActions.wither(level, pos);
 			return;
 		}
@@ -183,8 +183,9 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	/**
 	 * 寿命（設計書 5.1.1）：咲いたことのある花は、ランダムティックを受けるたびに1つ数え、寿命に届いたら {@code true}。
 	 * 咲いてから数え始める（前の版で咲いた花は、ここで初めて「咲き」を見た時から）。お気に入りの株は数えない。作物は寿命が無い。
+	 * 寿命は花ごとに ±1日ばらつく（数え始めた時にずれを決める。前の版の花は、ここで初めて見た時に決める）。
 	 */
-	protected boolean agesOut(ServerLevel level, BreedFlowerBlockEntity flower, FlowerStage stage) {
+	protected boolean agesOut(ServerLevel level, BreedFlowerBlockEntity flower, FlowerStage stage, RandomSource random) {
 		if (GardenRules.LIFESPAN_DAYS <= 0 || flower.isFavorite()) return false;
 		int age = flower.bloomAge();
 		if (age < 0) {
@@ -193,8 +194,17 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 		}
 		age++;
 		flower.setBloomAge(age);
-		int limit = Lifespan.rolls(GardenRules.LIFESPAN_DAYS, level.getGameRules().get(GameRules.RANDOM_TICK_SPEED));
+		if (flower.lifespanShift() == BreedFlowerBlockEntity.NO_SHIFT) {
+			flower.setLifespanShift(random.nextIntBetweenInclusive(-Lifespan.SHIFT_RANGE, Lifespan.SHIFT_RANGE));
+		}
+		int limit = lifespanRolls(level, flower);
 		return Lifespan.reached(age, limit);
+	}
+
+	/** この花の寿命に当たるランダムティックの数（ずれを含む。0 なら寿命なし）。 */
+	public static int lifespanRolls(ServerLevel level, BreedFlowerBlockEntity flower) {
+		int shift = flower.lifespanShift() == BreedFlowerBlockEntity.NO_SHIFT ? 0 : flower.lifespanShift();
+		return Lifespan.rolls(GardenRules.LIFESPAN_DAYS, shift, level.getGameRules().get(GameRules.RANDOM_TICK_SPEED));
 	}
 
 	/** 受粉していない「咲き」にランダムティックが来た時：花は自然な掛け合わせを試す（設計書 5.6）。品種の作物は花粉を受ける（5.8）。 */
