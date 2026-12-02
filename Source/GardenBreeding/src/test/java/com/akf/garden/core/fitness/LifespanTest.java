@@ -26,15 +26,17 @@ class LifespanTest {
 	}
 
 	@Test
-	void shiftSpreadsByUpToOneDay() {
-		// 4日 ±1日：3日で 52.7 → 53、5日で 87.9 → 88
-		assertEquals(53, Lifespan.rolls(4, -1000, 3));
-		assertEquals(88, Lifespan.rolls(4, 1000, 3));
+	void shiftSpreadsByUpToOneAndAHalfDays() {
+		// 4日 ±1.5日：2.5日で 43.9 → 44、5.5日で 96.7 → 97
+		assertEquals(44, Lifespan.rolls(4, -1500, 3));
+		assertEquals(97, Lifespan.rolls(4, 1500, 3));
 		assertEquals(71, Lifespan.rolls(4, 0, 3));
-		// 幅より大きいずれは ±1日に収める
-		assertEquals(53, Lifespan.rolls(4, -5000, 3));
-		// 1日 -1日でも、半日より短くはしない（0.5日で 8.8 → 9）
-		assertEquals(9, Lifespan.rolls(1, -1000, 3));
+		// 前の版で決まった ±1日のずれも、そのまま効く（3日で 52.7 → 53）
+		assertEquals(53, Lifespan.rolls(4, -1000, 3));
+		// 幅より大きいずれは ±1.5日に収める
+		assertEquals(44, Lifespan.rolls(4, -5000, 3));
+		// 1日 -1.5日でも、半日より短くはしない（0.5日で 8.8 → 9）
+		assertEquals(9, Lifespan.rolls(1, -1500, 3));
 		// 寿命なしは、ずれがあっても寿命なし
 		assertEquals(0, Lifespan.rolls(0, 1000, 3));
 	}

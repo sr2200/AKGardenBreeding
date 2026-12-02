@@ -602,7 +602,7 @@
 	"config.ak_garden.life.seed_rounds.desc": "The flower withers after this many seed rounds. 0: never ages. Default 2",
 	"config.ak_garden.life.seed_rounds.relaxed": "Treated as 0 (no aging) while \"Relaxed\" is on.",
 	"config.ak_garden.life.lifespan_days": "Lifespan (days)",
-	"config.ak_garden.life.lifespan_days.desc": "The flower withers this many days (varying by up to ±1 day per flower) after it first blooms, even without seeds (counted only while loaded; favorites and crops are excluded). 0: no lifespan. Default 4",
+	"config.ak_garden.life.lifespan_days.desc": "The flower withers this many days (varying by up to ±1.5 days per flower) after it first blooms, even without seeds (counted only while loaded; favorites and crops are excluded). 0: no lifespan. Default 4",
 	"config.ak_garden.life.lifespan_days.relaxed": "Treated as 0 (no lifespan) while \"Relaxed\" is on.",
 	"config.ak_garden.life.regrow_days": "Days until a withered flower resprouts",
 	"config.ak_garden.life.regrow_days.desc": "A withered flower disappears after this many days and a new sprout grows from its fallen seed (fathered by a nearby blooming flower of the same strain, if any). Nothing sprouts in very unsuitable places. 0: never disappears. Default 1",

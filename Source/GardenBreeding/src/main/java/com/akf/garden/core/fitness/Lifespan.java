@@ -4,14 +4,14 @@ package com.akf.garden.core.fitness;
  * 品種の花の寿命（設計書 5.1.1）：初めて咲いてから枯れるまでの日数を、受けたランダムティックの数で数える。
  * ランダムティックは読み込まれている間しか来ないので、離れている間と寝ている間は寿命が進まない（設計書 5.1.6）。
  * 1日に来るランダムティックの数は {@code 24000 × randomTickSpeed ÷ 4096}（{@link CatchUp}）。
- * 寿命は花ごとに、既定の日数の ±1日の中でばらつく（咲いた時に決める「ずれ」。1000 分の1日で数える）。
+ * 寿命は花ごとに、既定の日数の ±1.5日の中でばらつく（咲いた時に決める「ずれ」。1000 分の1日で数える）。
  */
 public final class Lifespan {
 	/** ゲームの1日のティック。 */
 	public static final long DAY_TICKS = 24000L;
 
-	/** 寿命のずれの幅（1000 分の1日）。±1日。 */
-	public static final int SHIFT_RANGE = 1000;
+	/** 寿命のずれの幅（1000 分の1日）。±1.5日（0.0.43 で ±1日から広げた）。 */
+	public static final int SHIFT_RANGE = 1500;
 	/** ずれを足しても、寿命はこれより短くしない（1000 分の1日。半日）。 */
 	private static final long MIN_MILLI_DAYS = 500;
 

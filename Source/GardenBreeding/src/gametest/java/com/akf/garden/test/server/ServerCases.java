@@ -920,7 +920,7 @@ public final class ServerCases {
 		check(level.getBlockState(favoritePos).getValue(BreedFlowerBlock.STAGE) != FlowerStage.WITHERED, "the favorite withered by age");
 	}
 
-	/** 寿命のずれは、咲いて数え始めた時に ±1日の中で決まり、その花の寿命に足される（設計書 5.1.1）。 */
+	/** 寿命のずれは、咲いて数え始めた時に ±1.5日の中で決まり、その花の寿命に足される（設計書 5.1.1）。 */
 	private static void lifespanShiftRolled(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		int speed = level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED);

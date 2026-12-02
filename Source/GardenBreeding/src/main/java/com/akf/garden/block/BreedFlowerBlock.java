@@ -183,7 +183,7 @@ public class BreedFlowerBlock extends VegetationBlock implements EntityBlock {
 	/**
 	 * 寿命（設計書 5.1.1）：咲いたことのある花は、ランダムティックを受けるたびに1つ数え、寿命に届いたら {@code true}。
 	 * 咲いてから数え始める（前の版で咲いた花は、ここで初めて「咲き」を見た時から）。お気に入りの株は数えない。作物は寿命が無い。
-	 * 寿命は花ごとに ±1日ばらつく（数え始めた時にずれを決める。前の版の花は、ここで初めて見た時に決める）。
+	 * 寿命は花ごとに ±1.5日ばらつく（数え始めた時にずれを決める。前の版の花は、ここで初めて見た時に決める）。
 	 */
 	protected boolean agesOut(ServerLevel level, BreedFlowerBlockEntity flower, FlowerStage stage, RandomSource random) {
 		if (GardenRules.LIFESPAN_DAYS <= 0 || flower.isFavorite()) return false;

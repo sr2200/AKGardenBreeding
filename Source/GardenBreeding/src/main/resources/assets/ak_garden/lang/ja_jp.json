@@ -602,7 +602,7 @@
 	"config.ak_garden.life.seed_rounds.desc": "種をこの回数付けると枯れる。0 なら老いない。既定 2",
 	"config.ak_garden.life.seed_rounds.relaxed": "「のんびり」が入の間は、0（老いない）として扱う。",
 	"config.ak_garden.life.lifespan_days": "寿命（日）",
-	"config.ak_garden.life.lifespan_days.desc": "初めて咲いてからこの日数（花ごとに ±1日ばらつく）で、種を付けていなくても枯れる（読み込まれている間だけ数える。お気に入りの株と作物は除く）。0 なら寿命なし。既定 4",
+	"config.ak_garden.life.lifespan_days.desc": "初めて咲いてからこの日数（花ごとに ±1.5日ばらつく）で、種を付けていなくても枯れる（読み込まれている間だけ数える。お気に入りの株と作物は除く）。0 なら寿命なし。既定 4",
 	"config.ak_garden.life.lifespan_days.relaxed": "「のんびり」が入の間は、0（寿命なし）として扱う。",
 	"config.ak_garden.life.regrow_days": "枯れた花が芽になるまで（日）",
 	"config.ak_garden.life.regrow_days.desc": "枯れた花は、この日数で無くなり、落ちた種から新しい芽が出る（近くに咲いた同じ系統の花があれば、それが父）。とても合わない所では芽は出ない。0 なら無くならない。既定 1",

@@ -42,7 +42,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 	private int seedRounds;
 	/** 咲いてから受けたランダムティックの数（寿命、設計書 5.1.1）。まだ咲いていなければ {@code -1}。 */
 	private int bloomAge = -1;
-	/** 寿命のずれ（1000 分の1日、±1日。設計書 5.1.1）。まだ決めていなければ {@link #NO_SHIFT}。 */
+	/** 寿命のずれ（1000 分の1日、±1.5日。設計書 5.1.1）。まだ決めていなければ {@link #NO_SHIFT}。 */
 	private int lifespanShift = NO_SHIFT;
 	/** 寿命のずれをまだ決めていない印。 */
 	public static final int NO_SHIFT = Integer.MIN_VALUE;
