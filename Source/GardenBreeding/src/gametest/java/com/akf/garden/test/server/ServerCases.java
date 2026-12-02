@@ -901,7 +901,7 @@ public final class ServerCases {
 		int limit = com.akf.garden.core.fitness.Lifespan.rolls(com.akf.garden.breeding.GardenRules.LIFESPAN_DAYS,
 				level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED));
 		check(limit > 0, "no lifespan by default");
-		BlockPos pos = bloomingFlower(helper, new BlockPos(5, 3, 7), "RybD-SLlPn-111111");
+		BlockPos pos = bloomingFlower(helper, new BlockPos(5, 3, 9), "RybD-SLlPn-111111");
 		BreedFlowerBlockEntity flower = blockEntity(helper, pos, BreedFlowerBlockEntity.class);
 		// ずれ 0（既定の日数ちょうど）に決めておく
 		flower.setLifespanShift(0);
@@ -1689,7 +1689,7 @@ public final class ServerCases {
 
 		// 段階4より前の形（遺伝子だけ）
 		GenomeData bare = read(GenomeData.CODEC, "{\"chromosomes\": \"RybD-SLlPn-000001\"}");
-		check(bare.format() == GenomeData.FORMAT && bare.visibleGeneration() == 0 && bare.totalGeneration() == 0 && bare.plantId() == 0L
+		check(bare.format() == GenomeData.FORMAT_WITHOUT_FIELD && bare.visibleGeneration() == 0 && bare.totalGeneration() == 0 && bare.plantId() == 0L
 				&& bare.ancestors().equals(Ancestors.NONE) && bare.inbreeding() == 0 && bare.lineage().isEmpty() && bare.landStreak() == null
 				&& bare.lastBloom() == null && bare.hiddenGenerations() == 0 && bare.registered() == 0, "old genome read as " + bare);
 		// 古い版番号と一部の項目

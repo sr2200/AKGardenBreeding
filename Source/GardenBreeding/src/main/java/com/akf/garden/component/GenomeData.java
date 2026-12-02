@@ -40,6 +40,8 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 						 int hiddenGenerations, int registered) {
 	/** 今の版。段階4で足した項目（{@code inbreeding} など）は省略可能なので、版は上げない。 */
 	public static final int FORMAT = 1;
+	/** 版番号の無い genome の版（0.0.41 までは、版番号が既定と同じ 1 なので書かれていなかった）。版を上げても変えない。 */
+	public static final int FORMAT_WITHOUT_FIELD = 1;
 
 	public static final Codec<Genome> GENOME_CODEC = Codec.STRING.comapFlatMap(GenomeData::parse, GenomeNotation::format);
 
@@ -81,7 +83,8 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 	).apply(i, (biome, fitness, streak) -> new LastBloom(biome, fitness, streak.orElse(null))));
 
 	public static final Codec<GenomeData> CODEC = RecordCodecBuilder.create(i -> i.group(
-			Codec.INT.optionalFieldOf("format", FORMAT).forGetter(GenomeData::format),
+			// 既定の値つきの optionalFieldOf は既定と同じ値を書かないので、版番号はいつも書く。無い時は 1（版番号を書いていなかった頃の形）
+			Codec.INT.optionalFieldOf("format").xmap(f -> f.orElse(FORMAT_WITHOUT_FIELD), Optional::of).forGetter(GenomeData::format),
 			GENOME_CODEC.fieldOf("chromosomes").forGetter(GenomeData::genome),
 			Codec.INT.optionalFieldOf("visible_generation", 0).forGetter(GenomeData::visibleGeneration),
 			Codec.INT.optionalFieldOf("total_generation", 0).forGetter(GenomeData::totalGeneration),
