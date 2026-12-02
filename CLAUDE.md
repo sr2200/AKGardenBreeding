@@ -19,7 +19,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 ## 現在の状態
 
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 初版ドラフト（もとは `NextMod案` の案９.md）。
-- 段階10（仕上げ：設定ファイル・設定画面・言語・自動テストのケース）まで済み。いまは段階11（ゲーム内確認）。作るものは作り、遊んでの確認待ち。遊ぶ人のゲーム（Prism の Fabric26.3）に入っている jar が古いことがあるので、不具合の話はまず版を確かめる
+- 段階1〜13 まで済み（段階11 のゲーム内確認は 0.0.41 で遊んで済ませた。2026-12-02）。次は 0.1 のリリース（段階14）。遊ぶ人のゲーム（Prism の Fabric26.3）に入っている jar が古いことがあるので、不具合の話はまず版を確かめる
 - 遊びの決まりの数は `config/GardenConfig`（設定の型）から `breeding/GardenRules` に移して使う。設定を足す時は 8.2 の手順（型・補正・画面・言語・README）に `GardenRules.apply` も加える
 - テクスチャ・モデル・ブロックステートは `Source/GardenBreeding/tools/assets/gen.js` で作る（`node tools/assets/gen.js`）。手で書き換えず、スクリプトを直して作り直す。
 - Mod のアイコン（`assets/ak_garden/icon.png`）は `tools/icon/genicon.js` で作る（`node tools/icon/genicon.js`）。32×32 の絵を 4 倍にする
