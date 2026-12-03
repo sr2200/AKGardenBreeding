@@ -192,7 +192,7 @@
 	"message.ak_garden.register.no_plant": "登録する株か種を利き手に持つ",
 	"message.ak_garden.register.already": "この株はもう登録されている",
 	"message.ak_garden.register.not_fixed": "この株はまだ固まっていない（子の見た目が変わることがある）",
-	"message.ak_garden.register.bad_name": "名前は1〜%s文字にする",
+	"message.ak_garden.register.bad_name": "名前は1〜%s文字にする（§ と制御文字は使えない）",
 	"message.ak_garden.register.name_taken": "その名前はもう使われている",
 	"message.ak_garden.magnifier.look": "見た目：%s",
 	"message.ak_garden.magnifier.favorite": "お気に入り「%s」（老いない・枯れない）",

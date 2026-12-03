@@ -1800,6 +1800,7 @@ public final class ServerCases {
 		check(!RegistryState.validName("   ") && !RegistryState.validName(null), "a blank name was accepted");
 		check(!RegistryState.validName("a\nb") && !RegistryState.validName("a\tb") && !RegistryState.validName("a\u0007b"),
 				"a name with a control character was accepted");
+		check(!RegistryState.validName("§c赤い星"), "a name with a formatting code was accepted");
 		String emoji = new String(Character.toChars(0x1F337)); // 1文字で char 2つ
 		check(RegistryState.validName(emoji.repeat(RegistryState.MAX_NAME)), "emoji were counted as two letters");
 		check(!RegistryState.validName(emoji.repeat(RegistryState.MAX_NAME + 1)), "too many emoji were accepted");

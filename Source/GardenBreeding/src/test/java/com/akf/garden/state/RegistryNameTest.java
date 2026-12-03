@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 設計書 4.8：登録品種の名前の決まり（前後の空白を除いて 1〜{@link RegistryState#MAX_NAME} 文字、制御文字なし）。
+ * 設計書 4.8：登録品種の名前の決まり（前後の空白を除いて 1〜{@link RegistryState#MAX_NAME} 文字、制御文字と {@code §} なし）。
  * 名簿に入れる所はゲーム内のテスト（{@code registry-name-rules}）で見る。
  */
 class RegistryNameTest {
@@ -50,5 +50,7 @@ class RegistryNameTest {
 		assertFalse(RegistryState.validName("a\nb"));
 		assertFalse(RegistryState.validName("a\u0000b"));
 		assertFalse(RegistryState.validName("a\u007Fb"));
+		assertFalse(RegistryState.validName("§c赤い星"), "the section sign is a formatting code");
+		assertTrue(RegistryState.validName("赤い星 & 白い月"), "other signs are fine");
 	}
 }

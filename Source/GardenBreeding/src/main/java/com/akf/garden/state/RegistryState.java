@@ -97,11 +97,11 @@ public final class RegistryState extends SavedData {
 		return name == null ? "" : name.strip();
 	}
 
-	/** 使える名前か（1〜{@link #MAX_NAME} 文字。文字数はコードポイントで数える）。 */
+	/** 使える名前か（1〜{@link #MAX_NAME} 文字。文字数はコードポイントで数える）。制御文字と {@code §}（色・書式の記号）は使えない。 */
 	public static boolean validName(String name) {
 		String n = clean(name);
 		int length = n.codePointCount(0, n.length());
-		return length >= 1 && length <= MAX_NAME && n.chars().noneMatch(Character::isISOControl);
+		return length >= 1 && length <= MAX_NAME && n.chars().noneMatch(c -> Character.isISOControl(c) || c == '§');
 	}
 
 	/** 同じ名前（大文字・小文字は区別しない）がもうあるか。 */
