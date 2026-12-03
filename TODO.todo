@@ -2,14 +2,16 @@ AK Garden Breeding:
 
   実装（設計書 14章。段階1〜13 は済み。0.0.41 で遊んで確かめた）:
     ☐ 14. 0.1 のリリース（release.bat で 0.1.0。実行前にユーザーに確かめる。投稿ページ（README）を整え、クラフターズコロニー・GitHub で公開）
+      26-12-04 に release.bat で 0.1.0 を作った（jar：Source/GardenBreeding/build/libs/ak_garden-0.1.0.jar、スクリーンショット4枚）。残りは公開：Trade Expansion 0.4.0 を上げた後に、Docs/release/post-draft.md の本文と jar・4枚を投稿し、【日付】と【ソースコードのURL】を埋め、先頭に「公開済み」を書く
       公開の前に、下の「設計」（名前・ライセンス）を済ませる
       花屋・株の依頼・どの市場でも売れる、は Trade Expansion 0.3.29 以上が要る。公開済みの Trade Expansion は 0.1.0（0.3.0 も上げていない）なので、先に Trade Expansion の新しい版を配布する（README の「必要な Mod」の版もそれに合わせる）。26-12-04 に Trade Expansion の次の公開版を 0.4.0 として、README・投稿の下書き（Docs/release/post-draft.md）の版の条件を「0.4.0 以上」にそろえ、下書きの版を 0.1.0 で埋めた（【日付】だけ残る）
     ☐ 15. 0.2 の設計（品評会の部門・お題・賞金）
 
   設計:
-    ☐ 名前と Mod ID が CurseForge・Modrinth で使われていないか確かめる @spec
-    ☐ ライセンスを決める @spec
-      リポジトリの直下に LICENSE（LGPL-2.1）が初めのコミットからある。これで決めるなら fabric.mod.json に license を書く
+    ✔ 名前と Mod ID が CurseForge・Modrinth で使われていないか確かめる @spec @done(26-12-04 12:05)
+      Modrinth：ID ak_garden・ak-garden は無く、「Garden Breeding」で探しても出なかった。CurseForge は API キーが要るので見ていない（クラフターズコロニーで出すなら困らない）
+    ✔ ライセンスを決める @spec @done(26-12-04 12:00)
+      LGPL-2.1-only に決めた（Trade Expansion・Shulker Picker と同じ）。fabric.mod.json に license を書いた
 
   確かめること（実装時。設計書 13.2）:
     ☐ 26.3 で、ブロックエンティティを持つ花ブロックの着色が問題なく動くか（数が多い時の重さも） @check

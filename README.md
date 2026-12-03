@@ -145,4 +145,4 @@ node tools/data/recipes.js  # レシピの解禁（レシピの本に載る条�
 
 ## ライセンス
 
-[LICENSE](LICENSE)（LGPL-2.1）。正式に決めるのは公開の前（TODO.todo）。
+[LICENSE](LICENSE)（GNU LGPL v2.1 のみ、LGPL-2.1-only）。

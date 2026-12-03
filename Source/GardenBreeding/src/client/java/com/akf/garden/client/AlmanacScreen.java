@@ -642,7 +642,10 @@ public class AlmanacScreen extends Screen {
 			}
 		}
 		if (lines.size() > shown) {
-			g.text(font, (scroll + 1) + "-" + Math.min(lines.size(), scroll + shown) + " / " + lines.size(), x + 124, y + h - 20, DIM, false);
+			// The line counter shares its place with the claim button: leave it out while the button is shown (the thumb still tells where we are)
+			if (claimButton == null || !claimButton.visible) {
+				g.text(font, (scroll + 1) + "-" + Math.min(lines.size(), scroll + shown) + " / " + lines.size(), x + 124, y + h - 20, DIM, false);
+			}
 			int bx = barX(), by = barTop(), ty = thumbY(), th = thumbHeight();
 			boolean hot = dragging || onBar(mouseX, mouseY);
 			g.fill(bx, by, bx + BAR_W, by + barHeight(), TRACK);

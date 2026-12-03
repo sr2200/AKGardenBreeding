@@ -154,7 +154,7 @@ base {
 	archivesName = "ak_garden"
 }
 
-// The license text will live at the repository root (../../LICENSE; the license is not decided yet, TODO.todo).
+// The license text lives at the repository root (../../LICENSE, LGPL-2.1-only).
 def licenseFile = rootProject.file("../../LICENSE")
 
 jar {
