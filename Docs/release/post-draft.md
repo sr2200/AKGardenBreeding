@@ -11,7 +11,7 @@
 >   - `show.png`：品評会の看板の画面
 > - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。`release.bat` が作り直す（`Source/GardenBreeding` で `pwsh tools/thumbnail/genthumb.ps1` でも作れる）
 > - 庭は自動で作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
-> - 版：`release.bat` で作った版（今は 0.0.45。release.bat で 0.1.0 になる。下の本文は 0.1.0 で書いてある）。jar は `Source/GardenBreeding/build/libs/ak_garden-0.1.0.jar`（`-sources` の付かない方）。【日付】は公開する日
+> - 版：`release.bat` で作った版（今は 0.0.45。release.bat で 0.1.0 になる。下の本文は 0.1.0 で書いてある）。配る zip は `Source/GardenBreeding/build/distributions/AKGardenBreeding-0.1.0.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip` だけでも作れる）。【日付】は公開する日
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - AK Trade Expansion は 0.4.0 以上と書いてある（値付け・依頼・花屋の仕組みが入った最初の公開版。開発中の版では 0.3.22・0.3.28・0.3.29 で入った）。**Trade Expansion 0.4.0 を先に公開してから、この Mod を公開する**
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す
@@ -20,7 +20,7 @@
 
 **カテゴリ**：Java版 ＞ MOD
 
-**配布ファイル**：`ak_garden-0.1.0.jar`
+**配布ファイル**：`AKGardenBreeding-0.1.0.zip`（`Source/GardenBreeding/build/distributions` にできるもの）
 
 ---
 
@@ -106,7 +106,7 @@
 
 1. Fabric Loader をインストールし、Minecraft 26.3 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
-3. ダウンロードした `ak_garden-0.1.0.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
+3. ダウンロードした zip を展開し、中の `ak_garden-0.1.0.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL、AK Trade Expansion を `mods` フォルダに入れます
 5. Fabric の起動構成で Minecraft を起動します
 
