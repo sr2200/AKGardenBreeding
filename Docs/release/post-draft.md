@@ -14,7 +14,7 @@
 > - 版：`release.bat` で作った版（今は 0.0.45。release.bat で 0.1.0 になる。下の本文は 0.1.0 で書いてある）。配る zip は `Source/GardenBreeding/build/distributions/AKGardenBreeding-0.1.0.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip` だけでも作れる）。【日付】は公開する日
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - AK Trade Expansion は 0.4.0 以上と書いてある（値付け・依頼・花屋の仕組みが入った最初の公開版。開発中の版では 0.3.22・0.3.28・0.3.29 で入った）。**Trade Expansion 0.4.0 を先に公開してから、この Mod を公開する**
-> - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す
+> - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
 **タイトル案**：【Java版26.3/Fabric】AK Garden Breeding ― 花を掛け合わせて、まだ誰も見たことのない花を咲かせる品種改良 MOD
 
