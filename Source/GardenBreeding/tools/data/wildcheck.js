@@ -1,7 +1,8 @@
 // AK Garden Breeding: checks that no wild flower looks like a named variety (design 4.4.3).
 //   node tools/data/wildcheck.js
 // For every wild flower (data/ak_garden/ak_garden/wild), tries every look it can have when dug: the second set may turn
-// any strong gene into the weak one (hidden_recessive), and the bloom size may move one step up or down. If one of those
+// any strong gene but the depth into the weak one (hidden_recessive), its two size genes are picked at random, and the
+// bloom size may move one step up or down. The unit test BundledDataTest makes the same check on every build. If one of those
 // looks fits a named variety's key (data/ak_garden/ak_garden/variety), the wild flower's cut flower would carry that name,
 // so the key must change. Uses the default color map (ColorMap.DEFAULT). Exits with 1 when something overlaps.
 'use strict';
@@ -25,11 +26,16 @@ function wildLooks(wild) {
 	const [color, shape] = wild.genes.split('-');
 	// R Y B D | S L L P (the special gene is always n for wild flowers)
 	const first = [...color.slice(0, 4), ...shape.slice(0, 4)];
-	const strong = first.map((g, i) => isStrong(g) ? i : -1).filter(i => i >= 0);
+	// The second set may weaken any strong gene except the depth (3); its two size genes (5, 6) are picked at random
+	// (WildGenes), so they may be L even when the first set has l.
+	const free = first.map((g, i) => i === 5 || i === 6 || (i !== 3 && isStrong(g)) ? i : -1).filter(i => i >= 0);
 	const looks = new Set();
-	for (let mask = 0; mask < (1 << strong.length); mask++) {
+	for (let mask = 0; mask < (1 << free.length); mask++) {
 		const second = [...first];
-		strong.forEach((i, k) => { if (mask >> k & 1) second[i] = second[i].toLowerCase(); });
+		free.forEach((i, k) => {
+			if (i === 5 || i === 6) second[i] = mask >> k & 1 ? 'L' : 'l';
+			else if (mask >> k & 1) second[i] = second[i].toLowerCase();
+		});
 		const has = i => isStrong(first[i]) || isStrong(second[i]);
 		const pigments = (has(0) ? 'R' : '') + (has(1) ? 'Y' : '') + (has(2) ? 'B' : '');
 		const depth = ['pale', 'normal', 'deep'][(first[3] === 'D') + (second[3] === 'D')];
