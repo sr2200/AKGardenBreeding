@@ -3,8 +3,9 @@ rem AK Garden Breeding: release build.
 rem   1. Raises the middle number of "version" in gradle.properties, the last back to 0 (0.0.3 -> 0.1.0)
 rem      (skip with: release.bat nobump)
 rem   2. Runs "gradlew build": unit tests and the mod jar (build\libs).
-rem   3. Takes the screenshots for the download page (shots.bat: opens a game window for a few minutes, do not touch
-rem      it; Docselease\Screenshotuto)
+rem   3. Redraws the download page thumbnail with the new version (Docs\release\thumbnail.png, needs pwsh)
+rem   4. Takes the screenshots for the download page (shots.bat: opens a game window for a few minutes, do not touch
+rem      it; Docs\release\Screenshot\auto)
 rem   Other arguments go to Gradle (e.g. release.bat --offline, release.bat nobump --offline)
 setlocal
 cd /d "%~dp0"
@@ -27,6 +28,15 @@ call "%~dp0gradlew.bat" build %1 %2 %3 %4
 if errorlevel 1 (
   echo Build failed.
   exit /b 1
+)
+
+rem Thumbnail for the download page (has the version on it). Needs PowerShell 7 (pwsh): Windows PowerShell 5 garbles the Japanese text.
+where pwsh >nul 2>nul
+if errorlevel 1 (
+  echo pwsh not found: thumbnail not updated. Run tools\thumbnail\genthumb.ps1 with PowerShell 7.
+) else (
+  pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\thumbnail\genthumb.ps1"
+  if errorlevel 1 echo Thumbnail update failed.
 )
 
 rem Screenshots for the download page (a game window opens for a few minutes).

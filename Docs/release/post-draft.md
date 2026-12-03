@@ -9,6 +9,7 @@
 >   - `almanac.png`：品種の図鑑（埋めた状態）
 >   - `breeding_bed.png`：育種の苗床（親3株・腐葉土・目標の札を入れて動かしている）
 >   - `show.png`：品評会の看板の画面
+> - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。`release.bat` が作り直す（`Source/GardenBreeding` で `pwsh tools/thumbnail/genthumb.ps1` でも作れる）
 > - 庭は自動で作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
 > - 版：`release.bat` で作った版（今は 0.0.45。release.bat で 0.1.0 になる。下の本文は 0.1.0 で書いてある）。jar は `Source/GardenBreeding/build/libs/ak_garden-0.1.0.jar`（`-sources` の付かない方）。【日付】は公開する日
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
