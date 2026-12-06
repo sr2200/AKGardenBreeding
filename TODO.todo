@@ -1,7 +1,7 @@
 AK Garden Breeding:
   版の付け方（26-12-04 にテンプレート ../_ModTemplate と同じにした。CLAUDE.md の「ビルド」）:
     ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける @done(26-12-04 15:00)
-    ☐ 公開前の 0.1.0 の jar（ak_garden-0.1.0.jar）は古い名前。上げる前に release.bat nobump で作り直すと ak_garden-0.1.0+26.3.jar になる（どちらにするかユーザーに確かめる）
+    ✔ 公開前の 0.1.0 の jar（ak_garden-0.1.0.jar）は古い名前 → 古い名前は残さない。0.1.0 のソース（42bc9fd。タグ v0.1.0 からソースは同じ）に今の build.gradle だけを入れて -Prelease で作り直し、ak_garden-0.1.0+26.3.jar・AKGardenBreeding-0.1.0+26.3.zip にした。古い jar と zip は消し、投稿の下書きの名前も直した @done(26-12-06 18:00)
     ☐ Trade Expansion の API を publishToMavenLocal -Prelease で出し直したら、gradle.properties の trade_expansion_version を 0.4.0+26.3 にする
 
   実装（設計書 14章。段階1〜13 は済み。0.0.41 で遊んで確かめた）:
