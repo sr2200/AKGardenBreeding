@@ -33,6 +33,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -283,6 +284,7 @@ public final class GardenAlmanac {
 		BreedingCondition.Plant plant = plant(genome);
 		Component notYet = null;
 		List<Component> newNamed = new ArrayList<>();
+		boolean foundNamed = false;
 		for (NamedVarieties.Named named : NamedVarieties.matching(key)) {
 			if (!named.growth().test(plant)) {
 				// 見た目は合うが育ての条件が足りない：まだ載っていなければ、足りない条件だけを知らせる（設計書 6.1）
@@ -294,7 +296,9 @@ public final class GardenAlmanac {
 				continue;
 			}
 			if (!named.condition().test(facts)) continue;
-			if (almanac.addNamed(named.id().toString(), day)) {
+			// 咲いた株の見た目（図鑑の絵）と咲いた所も残す（設計書 6.1）
+			if (almanac.addNamed(named.id().toString(), day, key.toString(), GlobalPos.of(level.dimension(), pos.immutable()))) {
+				foundNamed = true;
 				almanac.addDiary(day, DIARY_NAMED, named.id().toString());
 				if (online != null) newNamed.add(Component.translatable("message.ak_garden.almanac.new_named",
 						named.name().copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
@@ -310,8 +314,16 @@ public final class GardenAlmanac {
 			// 知らせは控えめに：画面の下に短く、新しい見た目なら小さな音（設計書 6.1。出すかはクライアントだけの設定、8.4）
 			NoticeS2C.send(online, overlay, null, newVariety ? NoticeS2C.SOUND_VARIETY : NoticeS2C.SOUND_NONE);
 		}
-		// 名前付き品種は会話の欄にも出し、少し目立つ音を鳴らす
-		for (Component c : newNamed) NoticeS2C.send(online, c, c, NoticeS2C.SOUND_NAMED);
+		// 名前付き品種は会話の欄にも出し（会話の欄には咲いた所の座標も付ける）、少し目立つ音を鳴らす
+		for (Component c : newNamed) {
+			Component chat = c.copy().append(Component.translatable("message.ak_garden.almanac.new_named_at", pos.getX(), pos.getY(), pos.getZ())
+					.withStyle(ChatFormatting.GRAY));
+			NoticeS2C.send(online, c, chat, NoticeS2C.SOUND_NAMED);
+		}
+		// どの株か分かるように、株の上に光の粒を出す（遠くからでも見える。持ち主がいなくても出す）
+		if (foundNamed) {
+			level.sendParticles(ParticleTypes.END_ROD, true, true, pos.getX() + 0.5, pos.getY() + 0.9, pos.getZ() + 0.5, 24, 0.2, 0.5, 0.2, 0.03);
+		}
 		if (Phenotype.isSport(genome.genome())) {
 			almanac.addSport(key.toString(), day);
 			if (!almanac.progress().contains(SPORT)) almanac.addDiary(day, DIARY_SPORT, key.toString());

@@ -1038,6 +1038,11 @@ public final class ServerCases {
 		check(FlowerActions.grow(level, soil2.above()), "the bred one did not bloom");
 		if (key.equals("tulip/orange/deep/double/large/plain/none")) {
 			check(almanac.named().containsKey("ak_garden:sunset_double"), "sunset_double was not found: " + almanac.named());
+			// 咲いた株の見た目と咲いた所も残す（設計書 6.1）
+			PlayerAlmanac.NamedRecord found = almanac.named().get("ak_garden:sunset_double");
+			check(found.variety().startsWith("tulip/orange/deep/double/"), "named variety " + found);
+			check(found.where().isPresent() && found.where().get().pos().equals(soil2.above())
+					&& found.where().get().dimension().equals(level.dimension()), "named place " + found);
 		}
 	}
 
@@ -1718,6 +1723,8 @@ public final class ServerCases {
 		pa.recordBloom(red, 3, 2);
 		pa.recordBloom(red, 5, 4);
 		pa.addNamed("ak_garden:night_rose", 4);
+		net.minecraft.core.GlobalPos bloomedAt = net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.NETHER, new BlockPos(1, 2, -3));
+		pa.addNamed("ak_garden:sunset_double", 5, red, bloomedAt);
 		pa.addLand("minecraft:plains", 6);
 		pa.addSport(white, 7);
 		pa.addRare("glow");
@@ -1731,8 +1738,10 @@ public final class ServerCases {
 		PlayerAlmanac pb = almanacBack.of(a);
 		check(new PlayerAlmanac.VarietyRecord(3, 2, 4).equals(pb.varieties().get(red)), "variety record " + pb.varieties());
 		check(pb.longestGeneration() == 4, "longest generation " + pb.longestGeneration());
-		check(Integer.valueOf(4).equals(pb.named().get("ak_garden:night_rose")) && Integer.valueOf(6).equals(pb.land().get("minecraft:plains")),
+		check(pb.named().get("ak_garden:night_rose") != null && pb.named().get("ak_garden:night_rose").day() == 4 && Integer.valueOf(6).equals(pb.land().get("minecraft:plains")),
 				"named / land " + pb.named() + " " + pb.land());
+		check(new PlayerAlmanac.NamedRecord(5, red, java.util.Optional.of(bloomedAt)).equals(pb.named().get("ak_garden:sunset_double")),
+				"named with the bloom and the place " + pb.named());
 		check(pb.sports().equals(List.of(new PlayerAlmanac.Dated(white, 7))), "sports " + pb.sports());
 		check(pb.rare().contains("glow") && pb.grownRegistered().contains(3) && pb.progress().contains("first_bloom"), "marks were lost");
 		check(pb.diary().size() == 1 && pb.diary().getFirst().args().equals(List.of("tulip")), "diary " + pb.diary());

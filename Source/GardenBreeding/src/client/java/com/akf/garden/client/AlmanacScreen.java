@@ -18,6 +18,7 @@ import com.akf.garden.network.AlmanacS2C;
 import com.akf.garden.network.ClaimRewardsC2S;
 import com.akf.garden.network.SyncedRegistry;
 import com.akf.garden.registry.ModDataComponents;
+import com.akf.garden.registry.ModItems;
 import com.akf.garden.registry.ModStrains;
 import com.akf.garden.state.PlayerAlmanac;
 import com.akf.garden.state.RegistryState;
@@ -29,8 +30,11 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
@@ -66,9 +70,16 @@ public class AlmanacScreen extends Screen {
 
 	/**
 	 * 1行：文字（折り返したあと）、字下げ、色。{@code colorName} があれば、色の一覧表の1行（{@code strain} の系統、左の文字は {@code label}）。
+	 * {@code icon} があれば、その行と次の行の左に絵を描く（名前付き品種の絵、設計書 6.4）。
 	 */
-	private record Line(FormattedCharSequence text, int indent, int color, Component label, String strain, String colorName) {
+	private record Line(FormattedCharSequence text, int indent, int color, Component label, String strain, String colorName, ItemStack icon) {
+		Line withIcon(ItemStack stack) {
+			return new Line(text, indent, color, label, strain, colorName, stack);
+		}
 	}
+
+	/** 名前付き品種の絵の字下げと、絵の右の文字の字下げ。 */
+	private static final int ICON_INDENT = 4, ICON_TEXT_INDENT = 24;
 
 	private final PlayerAlmanac almanac;
 	/** 次のめあて（サーバーで選んだもの、設計書 6.6）。 */
@@ -197,7 +208,7 @@ public class AlmanacScreen extends Screen {
 			return;
 		}
 		for (int i = 0; i < wrapped.size(); i++) {
-			lines.add(new Line(wrapped.get(i), i == 0 ? indent : indent + WRAP_INDENT, color, null, null, null));
+			lines.add(new Line(wrapped.get(i), i == 0 ? indent : indent + WRAP_INDENT, color, null, null, null, null));
 		}
 	}
 
@@ -221,7 +232,7 @@ public class AlmanacScreen extends Screen {
 	}
 
 	private void blank() {
-		lines.add(new Line(FormattedCharSequence.EMPTY, 0, TEXT, null, null, null));
+		lines.add(new Line(FormattedCharSequence.EMPTY, 0, TEXT, null, null, null, null));
 	}
 
 	/** タブのいちばん上の説明と、そのあとの1行あけ。 */
@@ -246,7 +257,7 @@ public class AlmanacScreen extends Screen {
 			}
 			add(Component.translatable("screen.ak_garden.almanac.strain", Component.translatable(strain.translationKey()), colors, cells, found), 0, GOLD);
 			for (String color : GardenColors.get().colors()) {
-				lines.add(new Line(FormattedCharSequence.EMPTY, 4, TEXT, FlowerText.color(color), strain.id(), color));
+				lines.add(new Line(FormattedCharSequence.EMPTY, 4, TEXT, FlowerText.color(color), strain.id(), color, null));
 			}
 		}
 	}
@@ -263,15 +274,35 @@ public class AlmanacScreen extends Screen {
 			blank();
 			add(Component.translatable("screen.ak_garden.almanac.named_strain", Component.translatable(strain.translationKey()), foundHere, ofStrain.size()), 0, GOLD);
 			for (NamedVarieties.Named n : ofStrain) {
-				Integer day = almanac.named().get(n.id().toString());
-				if (day != null) {
-					add(Component.translatable("screen.ak_garden.almanac.named_found", n.name(), day), 4, TEXT);
-					add(withCondition(parts(n.pattern().hint(VarietyPattern.PARTS)), n), 14, DIM);
+				PlayerAlmanac.NamedRecord record = almanac.named().get(n.id().toString());
+				if (record != null) {
+					// 絵は記録した見た目のキーの切り花で描く（古い記録は条件の * を埋めた見た目、設計書 6.4）
+					int first = lines.size();
+					add(Component.translatable("screen.ak_garden.almanac.named_found", n.name(), record.day()), ICON_TEXT_INDENT, TEXT);
+					lines.set(first, lines.get(first).withIcon(namedIcon(n, record)));
+					add(withCondition(parts(n.pattern().hint(VarietyPattern.PARTS)), n), ICON_TEXT_INDENT, DIM);
+					record.where().ifPresent(where -> add(Component.translatable("screen.ak_garden.almanac.named_where",
+							dimensionName(where), where.pos().getX(), where.pos().getY(), where.pos().getZ()), ICON_TEXT_INDENT, DIM));
 				} else {
 					add(withCondition(Component.translatable("screen.ak_garden.almanac.named_unknown", parts(n.pattern().hint(hints))), n), 4, DIM);
 				}
 			}
 		}
+	}
+
+	/** 名前付き品種の絵：記録した見た目のキーを持たせた切り花。 */
+	private static ItemStack namedIcon(NamedVarieties.Named n, PlayerAlmanac.NamedRecord record) {
+		String key = record.variety();
+		if (key.isEmpty()) key = n.pattern().example(GardenColors.get().colors().iterator().next()).toString();
+		ItemStack stack = new ItemStack(ModItems.CUT_FLOWER);
+		stack.set(ModDataComponents.VARIETY, key);
+		return stack;
+	}
+
+	/** ディメンションの名前（言語ファイルに無ければ ID のまま）。 */
+	private static Component dimensionName(GlobalPos where) {
+		Identifier id = where.dimension().identifier();
+		return Component.translatableWithFallback("screen.ak_garden.almanac.dimension." + id.getNamespace() + "." + id.getPath(), id.toString());
 	}
 
 	private void records() {
@@ -357,11 +388,11 @@ public class AlmanacScreen extends Screen {
 			return;
 		}
 		for (PlayerAlmanac.DiaryEntry e : almanac.diary()) {
-			add(Component.translatable("screen.ak_garden.almanac.diary.day", e.day(), diaryText(e)), 0, TEXT);
+			add(Component.translatable("screen.ak_garden.almanac.diary.day", e.day(), diaryText(e, almanac)), 0, TEXT);
 		}
 	}
 
-	private static Component diaryText(PlayerAlmanac.DiaryEntry e) {
+	private static Component diaryText(PlayerAlmanac.DiaryEntry e, PlayerAlmanac almanac) {
 		List<String> a = e.args();
 		String first = a.isEmpty() ? "" : a.getFirst();
 		String key = "screen.ak_garden.almanac.diary." + e.kind();
@@ -369,7 +400,14 @@ public class AlmanacScreen extends Screen {
 			case "start", "first_bloom" -> Component.translatable(key, strainName(first));
 			case "named" -> {
 				NamedVarieties.Named n = NamedVarieties.byId(net.minecraft.resources.Identifier.tryParse(first));
-				yield Component.translatable(key, n == null ? Component.literal(first) : n.name());
+				Component name = n == null ? Component.literal(first) : n.name();
+				// 咲いた所が記録にあれば座標も付ける（設計書 6.7）
+				PlayerAlmanac.NamedRecord record = almanac.named().get(first);
+				if (record != null && record.where().isPresent()) {
+					BlockPos p = record.where().get().pos();
+					yield Component.translatable(key + "_at", name, p.getX(), p.getY(), p.getZ());
+				}
+				yield Component.translatable(key, name);
 			}
 			case "sport" -> Component.translatable(key, describe(first));
 			case "rare" -> Component.translatable(key, Component.translatable("flower.ak_garden.special." + first));
@@ -639,6 +677,10 @@ public class AlmanacScreen extends Screen {
 				}
 			} else {
 				g.text(font, line.text(), lx, ly + 1, line.color(), false);
+			}
+			// 名前付き品種の絵は2行分の高さを使うので、次の行も見えている時だけ描く
+			if (line.icon() != null && i + 1 < shown) {
+				g.item(line.icon(), x + 10 + ICON_INDENT, ly + (2 * LINE_H - 16) / 2);
 			}
 		}
 		if (lines.size() > shown) {

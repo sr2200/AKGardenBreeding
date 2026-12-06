@@ -1,9 +1,11 @@
 package com.akf.garden.state;
 
 import com.akf.garden.component.GenomeData;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -12,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -38,6 +41,29 @@ public final class PlayerAlmanac {
 				Codec.INT.optionalFieldOf("count", 1).forGetter(VarietyRecord::count),
 				Codec.INT.optionalFieldOf("best_generation", 0).forGetter(VarietyRecord::bestGeneration)
 		).apply(i, VarietyRecord::new));
+	}
+
+	/**
+	 * 名前付き品種1つの記録（設計書 6.1・10章）。0.1.0 までの図鑑は日の数だけを持つので、その形も読む。
+	 *
+	 * @param day     初めて咲かせた日
+	 * @param variety 咲いた株の見た目のキー（図鑑の絵に使う。古い記録は空）
+	 * @param where   初めて咲いた所（古い記録は無い）
+	 */
+	public record NamedRecord(int day, String variety, Optional<GlobalPos> where) {
+		private static final Codec<NamedRecord> FULL = RecordCodecBuilder.create(i -> i.group(
+				Codec.INT.optionalFieldOf("day", 1).forGetter(NamedRecord::day),
+				Codec.STRING.optionalFieldOf("variety", "").forGetter(NamedRecord::variety),
+				GlobalPos.CODEC.optionalFieldOf("where").forGetter(NamedRecord::where)
+		).apply(i, NamedRecord::new));
+		/** 古い形（日の数だけ）も読む。書く時はいつも新しい形。 */
+		public static final Codec<NamedRecord> CODEC = Codec.either(FULL, Codec.INT).xmap(
+				e -> e.map(r -> r, NamedRecord::of), Either::left);
+
+		/** 日だけの記録（古い図鑑・図鑑を埋めるコマンド）。 */
+		public static NamedRecord of(int day) {
+			return new NamedRecord(day, "", Optional.empty());
+		}
 	}
 
 	/** 日つきの1行（変わり咲きの欄）。 */
@@ -86,7 +112,7 @@ public final class PlayerAlmanac {
 
 	public static final Codec<PlayerAlmanac> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.unboundedMap(Codec.STRING, VarietyRecord.CODEC).optionalFieldOf("varieties", Map.of()).forGetter(a -> a.varieties),
-			Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("named", Map.of()).forGetter(a -> a.named),
+			Codec.unboundedMap(Codec.STRING, NamedRecord.CODEC).optionalFieldOf("named", Map.of()).forGetter(a -> a.named),
 			Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("land", Map.of()).forGetter(a -> a.land),
 			Dated.CODEC.listOf().optionalFieldOf("sports", List.of()).forGetter(a -> a.sports),
 			Codec.STRING.listOf().optionalFieldOf("rare", List.of()).forGetter(a -> List.copyOf(a.rare)),
@@ -100,7 +126,7 @@ public final class PlayerAlmanac {
 	public static final StreamCodec<ByteBuf, PlayerAlmanac> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
 	private final Map<String, VarietyRecord> varieties = new LinkedHashMap<>();
-	private final Map<String, Integer> named = new LinkedHashMap<>();
+	private final Map<String, NamedRecord> named = new LinkedHashMap<>();
 	private final Map<String, Integer> land = new LinkedHashMap<>();
 	private final List<Dated> sports = new ArrayList<>();
 	private final Set<String> rare = new LinkedHashSet<>();
@@ -113,7 +139,7 @@ public final class PlayerAlmanac {
 	public PlayerAlmanac() {
 	}
 
-	private PlayerAlmanac(Map<String, VarietyRecord> varieties, Map<String, Integer> named, Map<String, Integer> land, List<Dated> sports,
+	private PlayerAlmanac(Map<String, VarietyRecord> varieties, Map<String, NamedRecord> named, Map<String, Integer> land, List<Dated> sports,
 						  List<String> rare, int longestGeneration, List<Inspected> inspected, List<Integer> grownRegistered, List<String> progress,
 						  List<DiaryEntry> diary) {
 		this.varieties.putAll(varieties);
@@ -134,7 +160,7 @@ public final class PlayerAlmanac {
 		return varieties;
 	}
 
-	public Map<String, Integer> named() {
+	public Map<String, NamedRecord> named() {
 		return named;
 	}
 
@@ -185,9 +211,14 @@ public final class PlayerAlmanac {
 		return false;
 	}
 
-	/** 名前付き品種を載せる。初めてなら {@code true}。 */
+	/** 名前付き品種を載せる（日だけ）。初めてなら {@code true}。 */
 	public boolean addNamed(String id, int day) {
-		return named.putIfAbsent(id, day) == null;
+		return named.putIfAbsent(id, NamedRecord.of(day)) == null;
+	}
+
+	/** 名前付き品種を、咲いた株の見た目のキーと咲いた所と一緒に載せる（設計書 6.1）。初めてなら {@code true}。 */
+	public boolean addNamed(String id, int day, String variety, GlobalPos where) {
+		return named.putIfAbsent(id, new NamedRecord(day, variety, Optional.ofNullable(where))) == null;
 	}
 
 	/** 土地の品種を載せる。初めてなら {@code true}。 */

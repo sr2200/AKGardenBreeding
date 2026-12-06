@@ -2,9 +2,17 @@ package com.akf.garden.state;
 
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.core.genome.GenomeNotation;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,7 +45,7 @@ class PlayerAlmanacTest {
 		PlayerAlmanac a = new PlayerAlmanac();
 		assertTrue(a.addNamed("sunset", 2));
 		assertFalse(a.addNamed("sunset", 8));
-		assertEquals(2, a.named().get("sunset"));
+		assertEquals(PlayerAlmanac.NamedRecord.of(2), a.named().get("sunset"));
 		assertTrue(a.addLand("minecraft:desert", 4));
 		assertFalse(a.addLand("minecraft:desert", 6));
 		assertEquals(4, a.land().get("minecraft:desert"));
@@ -47,6 +55,30 @@ class PlayerAlmanacTest {
 		assertFalse(a.addGrown(12));
 		assertTrue(a.flag("first_seed"));
 		assertFalse(a.flag("first_seed"));
+	}
+
+	@Test
+	void namedKeepsTheBloomAndThePlace() {
+		PlayerAlmanac a = new PlayerAlmanac();
+		GlobalPos where = GlobalPos.of(Level.OVERWORLD, new BlockPos(120, 64, -30));
+		assertTrue(a.addNamed("sunset", 3, RED, where));
+		// 2回目は初めての記録を変えない
+		assertFalse(a.addNamed("sunset", 9, WHITE, GlobalPos.of(Level.NETHER, BlockPos.ZERO)));
+		assertEquals(new PlayerAlmanac.NamedRecord(3, RED, Optional.of(where)), a.named().get("sunset"));
+	}
+
+	@Test
+	void namedReadsTheOldFormAndWritesTheNewOne() {
+		// 0.1.0 までの図鑑は ID ごとに日の数だけ
+		JsonObject old = JsonParser.parseString("{\"named\": {\"ak_garden:sunset\": 4}}").getAsJsonObject();
+		PlayerAlmanac a = PlayerAlmanac.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow();
+		assertEquals(PlayerAlmanac.NamedRecord.of(4), a.named().get("ak_garden:sunset"));
+		// 新しい形で書き、読み戻せる
+		a.addNamed("ak_garden:night_rose", 7, RED, GlobalPos.of(Level.OVERWORLD, new BlockPos(1, 2, 3)));
+		JsonElement saved = PlayerAlmanac.CODEC.encodeStart(JsonOps.INSTANCE, a).getOrThrow();
+		PlayerAlmanac back = PlayerAlmanac.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+		assertEquals(a.named(), back.named());
+		assertTrue(saved.getAsJsonObject().getAsJsonObject("named").get("ak_garden:sunset").isJsonObject(), "old records are written in the new form");
 	}
 
 	@Test
