@@ -1,18 +1,17 @@
 @echo off
 rem AK Garden Breeding: development build.
-rem   1. Raises the last number of "version" in gradle.properties (0.0.1 -> 0.0.2)
-rem      (skip with: build.bat nobump)
-rem   2. Runs "gradlew build": unit tests and the mod jar (build\libs).
-rem   3. With "gametest": also runs the server game tests (no window; results in build\autotest\server-results.json).
-rem   Other arguments go to Gradle (e.g. build.bat --offline, build.bat nobump gametest --offline)
+rem   The version is not raised: build.gradle names a development build <next patch>-dev.<commits>+<Minecraft>
+rem   (e.g. 0.1.1-dev.3+26.3). gradle.properties changes only when publishing (release.bat patch / minor / major).
+rem   "nobump" is accepted and ignored (the old way raised the version on every build).
+rem   Runs "gradlew build": unit tests and the mod jar (build\libs).
+rem   With "gametest": also runs the server game tests (no window; results in build\autotest\server-results.json).
+rem   Other arguments go to Gradle (e.g. build.bat --offline, build.bat gametest --offline)
 setlocal
 cd /d "%~dp0"
 
-set "BUMP=1"
 set "GAMETEST=0"
 :args
 if /i "%~1"=="nobump" (
-  set "BUMP=0"
   shift
   goto args
 )
@@ -21,14 +20,7 @@ if /i "%~1"=="gametest" (
   shift
   goto args
 )
-if "%BUMP%"=="0" goto build
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\version\bump.ps1" -Part patch
-if errorlevel 1 (
-  echo Version update failed.
-  exit /b 1
-)
 
-:build
 set "TASKS=build"
 if "%GAMETEST%"=="1" set "TASKS=build runGameTest --continue"
 rem Full path: some environments do not run programs from the current folder (NoDefaultCurrentDirectoryInExePath).

@@ -4,7 +4,7 @@
 
 遺伝はメンデルの法則をかんたんにした形に、遺伝的アルゴリズムの考え方（交叉・突然変異・環境への適合）を入れたもの。世代を重ねると、花は狙った姿に、そして植えた土地に合っていく。
 
-> 最初の公開版は 0.1.0（下の「いまできること」を全部入れる。いまの版は `Source/GardenBreeding/gradle.properties` の `version`）。仕様の正本は [Docs/設計書.md](Docs/設計書.md)。
+> 最初の公開版は 0.1.0（下の「いまできること」を全部入れる。版は `0.1.0+26.3` の形。最後に公開した版は `Source/GardenBreeding/gradle.properties` の `version`、変わったことは [更新内容](Docs/release/CHANGES.md)）。仕様の正本は [Docs/設計書.md](Docs/設計書.md)。
 
 ## 動く環境
 
@@ -131,8 +131,8 @@
 
 ```sh
 cd Source/GardenBreeding
-build.bat                   # 普段のビルド（版の末尾を上げて、ビルドと単体テスト）
-./gradlew build             # 版を上げずにビルドと単体テスト。成果物は build/libs/ak_garden-<版>.jar
+build.bat                   # 普段のビルド（ビルドと単体テスト。版は上げない）
+./gradlew build             # ビルドと単体テスト。成果物は build/libs/ak_garden-<版>.jar
 ./gradlew runClient         # 開発用クライアントで起動
 ./gradlew runGameTest       # サーバーのゲーム内自動テスト
 node tools/assets/gen.js    # テクスチャ・モデル・ブロックステートを作り直す

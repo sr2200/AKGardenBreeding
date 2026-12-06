@@ -78,18 +78,24 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 
 ## ビルド
 
-- **実装したら、`build.bat` でビルドしてからコミットする**（ユーザーの指示）。バージョンの上げ方は `tools/version/bump.ps1`。手で書き換えない。
-  - `build.bat`：普段のビルド。バージョンの末尾を上げて（0.0.1 → 0.0.2）`gradlew build`。`build.bat nobump` なら上げない。`build.bat gametest` ならサーバーの自動テストもする
-  - `release.bat`：配布用。バージョンの真ん中を上げて（0.0.3 → 0.1.0）`gradlew build releaseZip`（jar と、配布用の zip `build/distributions/AKGardenBreeding-<版>.zip`：jar・LICENSE・`src/dist/README.txt`。README.txt の `@VERSION@` は版に置き換わる。遊ぶ人向けの説明を変えたら README.txt も直す）。続けて投稿ページのサムネイル（`Docs/release/thumbnail.png`、1280×720、版の番号入り。`tools/thumbnail/genthumb.ps1` を pwsh で実行する。Windows PowerShell 5 では日本語が化ける）を作り直し、投稿用のスクリーンショット（`shots.bat`）も撮り直す（ゲームの窓が数分開く）。**ユーザーに確認してから実行する**
+- **実装したら、`build.bat` でビルドしてからコミットする**（ユーザーの指示）。版は下の「版の付け方」。
+  - `build.bat`：普段のビルド。`gradlew build`。版は上げない（開発中の版が自動で付く）。`build.bat gametest` ならサーバーの自動テストもする
+  - `release.bat patch` / `minor` / `major`：公開用。版を上げ、`Docs/release/CHANGES.md`・`CHANGES-short.md` の「未リリース」を版と日付にして、`gradlew build releaseZip -Prelease`（jar と、配布用の zip `build/distributions/AKGardenBreeding-<版>+26.3.zip`：jar・LICENSE・`src/dist/README.txt`。README.txt の `@VERSION@` は版に置き換わる。遊ぶ人向けの説明を変えたら README.txt も直す）。続けて投稿ページのサムネイル（`Docs/release/thumbnail.png`、1280×720、版の番号入り。`tools/thumbnail/genthumb.ps1` を pwsh で実行する。Windows PowerShell 5 では日本語が化ける）を作り直し、投稿用のスクリーンショット（`shots.bat`）も撮り直す（ゲームの窓が数分開く）。**ユーザーに確認してから実行する**
   - `shots.bat`：クラフターズコロニーの投稿ページ（下書きは `Docs/release/post-draft.md`）用のスクリーンショット4枚（庭・図鑑・育種の苗床・品評会の看板、1920×1080）を `Docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。決まったシードの普通の世界のスポーン地点に庭を作って撮る。版は上げない。窓が数分開く、操作しない）。手本は Trade Expansion の `shots.bat`
-- コミットのメッセージには、新しいバージョンを入れる（例：`0.0.2: 品種の花と花壇の土`）
+- コミットのメッセージに版は入れない（ビルドのたびに版が上がらなくなったため。2026-12-04）。公開の時だけ「0.2.0 を公開する」のように書く
+- 版の付け方（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）：
+  - 版は `大.中.小+Minecraft の版`（例 `0.2.0+26.3`）。`+` から後ろは版の比べ方に使われない
+  - 小は直しだけ（`release.bat patch`）、中は機能を足した・変えた（`release.bat minor`）、大はワールド・設定・データパックの形が変わる（`release.bat major`）。`0.x` はベータ版で、`1.0.0` にする時はユーザーが決める
+  - `gradle.properties` の `version` は**最後に公開した版**。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
+  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.3` にする（例 `0.1.1-dev.3+26.3`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
+  - 公開したら、コミットしてからタグ `v<版>`（例 `v0.2.0`。Minecraft の版は付けない）を付けて push する（ユーザーに確認してから）
 - **ゲーム内の自動テスト（`runGameTest`・`runClientGameTest`・`build.bat gametest` など）は、ユーザーに言われた時だけ実行する**（ユーザーの指示）。普段は `build.bat`（単体テストまで）でよい。テストのケースは段階ごとに書き足しておく
 - この環境では今のフォルダのプログラムを名前だけでは実行できないので、`cmd /c "<フルパス>\build.bat"` のようにフルパスで呼ぶ
 
 ```sh
 cd Source/GardenBreeding
-build.bat                           # 普段のビルド（バージョンの末尾を上げる）
-./gradlew build                     # ビルドと単体テスト（バージョンは上げない）。成果物は build/libs/ak_garden-<版>.jar
+build.bat                           # 普段のビルド（版は上げない）
+./gradlew build                     # ビルドと単体テスト。成果物は build/libs/ak_garden-<版>.jar（開発中は ak_garden-0.1.1-dev.3+26.3.jar の形）
 ./gradlew runGameTest               # サーバーの自動テスト（結果は build/autotest/server-results.json）
 ./gradlew runClientGameTest         # クライアントの自動テスト（窓が開く）
 ./gradlew runClientGameTestMinimal  # Mod Menu・YACL を外したクライアントの自動テスト
