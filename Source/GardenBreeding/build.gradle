@@ -71,11 +71,17 @@ tasks.named("check") {
 
 // -Pautotest.only=genome,flower runs only the automated cases whose name contains one of the words.
 def autotestOnly = providers.gradleProperty("autotest.only").orElse("")
+// -Pautotest.backend=opengl (or vulkan) picks Minecraft 26.4's graphics backend for the client tests. The test client
+// rewrites options.txt, so it is given on the command line (--graphicsBackend).
+def autotestBackend = providers.gradleProperty("autotest.backend").orElse("")
 loom {
 	runs {
 		configureEach {
 			if (name == "gameTest" || name == "clientGameTest") {
 				vmArg "-Dak.autotest.only=${autotestOnly.get()}"
+			}
+			if (name.startsWith("clientGameTest") && !autotestBackend.get().isEmpty()) {
+				programArgs "--graphicsBackend", autotestBackend.get()
 			}
 		}
 		named("gameTest") {

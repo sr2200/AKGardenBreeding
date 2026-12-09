@@ -34,8 +34,6 @@ import com.akf.garden.show.GardenShow;
 import com.akf.garden.data.ShowThemes;
 import com.akf.garden.strain.Strain;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
@@ -43,7 +41,10 @@ import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -73,15 +74,15 @@ public final class GardenCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("akgarden")
-				.requires(source -> Commands.<CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("give")
-						.then(Commands.argument("strain", StringArgumentType.word())
-								.suggests((c, b) -> SuggestionContext.suggest(ModStrains.all().stream().map(Strain::id), b))
+						.then(Commands.argument("strain", StringArgument.word())
+								.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(ModStrains.all().stream().map(Strain::id), b)))
 								.then(Commands.literal("plant")
-										.then(Commands.argument("genome", StringArgumentType.greedyString())
+										.then(Commands.argument("genome", StringArgument.greedyString())
 												.executes(c -> give(c, false))))
 								.then(Commands.literal("seeds")
-										.then(Commands.argument("genome", StringArgumentType.greedyString())
+										.then(Commands.argument("genome", StringArgument.greedyString())
 												.executes(c -> give(c, true))))))
 				.then(Commands.literal("inspect")
 						.executes(GardenCommand::inspect))
@@ -105,7 +106,7 @@ public final class GardenCommand {
 						.then(Commands.literal("list")
 								.executes(GardenCommand::registryList))
 						.then(Commands.literal("remove")
-								.then(Commands.argument("id", IntegerArgumentType.integer(1))
+								.then(Commands.argument("id", IntegerArgument.integer(1))
 										.executes(GardenCommand::registryRemove))))
 				.then(Commands.literal("show")
 						.then(Commands.literal("judge")
@@ -113,8 +114,8 @@ public final class GardenCommand {
 						.then(Commands.literal("info")
 								.executes(GardenCommand::showInfo))
 						.then(Commands.literal("theme")
-								.then(Commands.argument("theme", StringArgumentType.greedyString())
-										.suggests((c, b) -> SuggestionContext.suggest(ShowThemes.all().stream().map(t -> t.id().toString()), b))
+								.then(Commands.argument("theme", StringArgument.greedyString())
+										.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(ShowThemes.all().stream().map(t -> t.id().toString()), b)))
 										.executes(GardenCommand::showTheme))))
 				.then(Commands.literal("reload")
 						.executes(GardenCommand::reload)));
@@ -149,7 +150,7 @@ public final class GardenCommand {
 	}
 
 	private static int showTheme(CommandContext<CommandSourceStack> c) {
-		String id = StringArgumentType.getString(c, "theme");
+		String id = StringArgument.getString(c, "theme");
 		ShowThemes.Theme theme = ShowThemes.byId(id);
 		if (theme == null) {
 			c.getSource().sendFailure(Component.translatable("command.ak_garden.show.unknown_theme", id));
@@ -182,7 +183,7 @@ public final class GardenCommand {
 	}
 
 	private static int registryRemove(CommandContext<CommandSourceStack> c) {
-		int id = IntegerArgumentType.getInteger(c, "id");
+		int id = IntegerArgument.getInteger(c, "id");
 		RegistryState registry = RegistryState.get(c.getSource().getServer());
 		RegistryState.Entry e = registry.byId(id);
 		if (e == null || !registry.remove(id)) {
@@ -196,14 +197,14 @@ public final class GardenCommand {
 
 	private static int give(CommandContext<CommandSourceStack> c, boolean seeds) throws CommandSyntaxException {
 		ServerPlayer player = c.getSource().getPlayerOrException();
-		Strain strain = ModStrains.byId(StringArgumentType.getString(c, "strain"));
+		Strain strain = ModStrains.byId(StringArgument.getString(c, "strain"));
 		if (strain == null) {
-			c.getSource().sendFailure(Component.translatable("command.ak_garden.unknown_strain", StringArgumentType.getString(c, "strain")));
+			c.getSource().sendFailure(Component.translatable("command.ak_garden.unknown_strain", StringArgument.getString(c, "strain")));
 			return 0;
 		}
 		GenomeData genome;
 		try {
-			genome = GenomeData.of(GenomeNotation.parseGenome(StringArgumentType.getString(c, "genome")));
+			genome = GenomeData.of(GenomeNotation.parseGenome(StringArgument.getString(c, "genome")));
 		} catch (IllegalArgumentException e) {
 			c.getSource().sendFailure(Component.translatable("command.ak_garden.bad_genome", e.getMessage()));
 			return 0;

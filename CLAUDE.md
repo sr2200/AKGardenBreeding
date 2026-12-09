@@ -97,7 +97,7 @@ cd Source/GardenBreeding
 build.bat                           # 普段のビルド（版は上げない）
 ./gradlew build                     # ビルドと単体テスト。成果物は build/libs/ak_garden-<版>.jar（開発中は ak_garden-0.1.1-dev.3+26.4.jar の形）
 ./gradlew runGameTest               # サーバーの自動テスト（結果は build/autotest/server-results.json）
-./gradlew runClientGameTest         # クライアントの自動テスト（窓が開く）
+./gradlew runClientGameTest         # クライアントの自動テスト（窓が開く）。26.4 の Vulkan で窓の大きさを変えると落ちる時は -Pautotest.backend=opengl を付ける
 ./gradlew runClientGameTestMinimal  # Mod Menu・YACL を外したクライアントの自動テスト
 ./gradlew runClient                 # 開発用クライアントで起動
 ./gradlew runServer                 # 開発用サーバーで起動

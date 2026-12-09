@@ -7,7 +7,10 @@ AK Garden Breeding:
   Minecraft 26.4 に移す（26-12-09。ブランチ mc-26.4。../Minecraft26.4移行ガイド.md の 11章）:
     ✔ 版を 26.4 にし（Fabric API 0.169.2+26.4・YACL 3.9.11+26.4-fabric・Mod Menu 22.0.0-beta.2）、コードを直して build.bat（単体テストまで）を通す @done(26-12-09)
       ブロックの音（BlockSoundSets・SoundEvents の Holder）、コマンドの権限と補完（CommandPermissionLevels・SuggestionContext）、通信の Codec（アイテムの部品と C2S は上限付き、S2C だけの図鑑・名前付き品種は fromCodecTrusted）、getUpdateTag、Slot の区分、画面の extract〜 の引数、苗床と種の棚の枠の説明（updateSlotWidgets）、画面の登録とアイテムの着色・選び分けの種類（クライアントのレジストリ。Mixin の Accessor 2つは消した）、染料の色（26.3 の値を表に持つ）、GameTest（getDrops・コマンドの結果・Slot・isVisible）
-    ☐ ゲーム内の自動テスト（runGameTest・runClientGameTest）を通す（ユーザーに言われてから）
+    ✔ ゲーム内の自動テスト（runGameTest・runClientGameTest・runClientGameTestMinimal）を通す @done(26-12-09 10:06)
+      サーバー 77 件・クライアント 6 件・Mod Menu と YACL なし 6 件が通った。直したこと：/akgarden の requires はラムダを渡すと起動時に落ちる（Commands.hasPermission をそのまま渡す）、引数は StringArgument・IntegerArgument（Brigadier の StringArgumentType などは使えない）、補完は SuggestionProviders.serverOnly で包む
+      クライアントは、Vulkan（NVIDIA）だとテストが窓の大きさを変えた所で VK_ERROR_DEVICE_LOST で落ちる（バニラの描画の中で、Mod の処理は出てこない）。-Pautotest.backend=opengl（--graphicsBackend opengl）で通した
+    ☐ Vulkan で窓の大きさを変えると落ちるのが、26.4 のバニラでも起きるか（Mod なし・Trade Expansion でも）確かめる。起きるなら Minecraft か GPU のドライバーの問題 @check
     ☐ ゲームの中で確かめる：ブロックの音（苗床・花壇の土・花・作物・展示台・移植ごて）、苗床の空いた枠の説明・種の棚の近さの説明、切り花の染料の色、/akgarden の補完、株・切り花・リボンのアイテムの色と絵（着色と選び分けの登録）、苗床と種の棚の画面が開くか、キーボードで枠を移る新しい操作 @check
     ☐ Trade Expansion の 26.4 版と一緒に動かす（市場・花屋・依頼） @check
     ☐ 公開の前に main へ入れる（ユーザーに確かめてから）
