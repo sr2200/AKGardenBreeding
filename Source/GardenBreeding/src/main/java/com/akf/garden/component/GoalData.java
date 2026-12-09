@@ -10,6 +10,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -45,7 +46,7 @@ public final class GoalData {
 	).apply(i, (color, depth, form, size, pattern, strengthen) -> new Goal(color.orElse(null), depth.orElse(null), form.orElse(null),
 			size.orElse(null), pattern.orElse(null), strengthen.isEmpty() ? EnumSet.noneOf(Adaptation.class) : EnumSet.copyOf(strengthen))));
 
-	public static final StreamCodec<ByteBuf, Goal> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
+	public static final StreamCodec<ByteBuf, Goal> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC, NbtAccounter::defaultQuota);
 
 	private GoalData() {
 	}

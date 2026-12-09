@@ -124,7 +124,7 @@ public class BreedCropBlock extends BreedFlowerBlock {
 				if (harvested == 0) return InteractionResult.FAIL;
 			}
 			for (ItemStack stack : got) FlowerActions.give(player, stack, level, pos);
-			level.playSound(null, pos, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 1.0f, 1.0f);
+			level.playSound(null, pos, SoundEvents.CROP_BREAK.value(), SoundSource.BLOCKS, 1.0f, 1.0f);
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -2,7 +2,15 @@ AK Garden Breeding:
   版の付け方（26-12-04 にテンプレート ../_ModTemplate と同じにした。CLAUDE.md の「ビルド」）:
     ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける @done(26-12-04 15:00)
     ✔ 公開前の 0.1.0 の jar（ak_garden-0.1.0.jar）は古い名前 → 古い名前は残さない。0.1.0 のソース（42bc9fd。タグ v0.1.0 からソースは同じ）に今の build.gradle だけを入れて -Prelease で作り直し、ak_garden-0.1.0+26.3.jar・AKGardenBreeding-0.1.0+26.3.zip にした。古い jar と zip は消し、投稿の下書きの名前も直した @done(26-12-06 18:00)
-    ☐ Trade Expansion の API を publishToMavenLocal -Prelease で出し直したら、gradle.properties の trade_expansion_version を 0.4.0+26.3 にする
+    ☐ Trade Expansion の 26.4 版の API を publishToMavenLocal -Prelease で出したら、gradle.properties の trade_expansion_version をその版（0.x.y+26.4）にし、fabric.mod.json の breaks も見直す（26-12-09 の時点では 26.3 用の 0.4.0 の API でコンパイルしている。API の型は 26.4 でも通る）
+
+  Minecraft 26.4 に移す（26-12-09。ブランチ mc-26.4。../Minecraft26.4移行ガイド.md の 11章）:
+    ✔ 版を 26.4 にし（Fabric API 0.169.2+26.4・YACL 3.9.11+26.4-fabric・Mod Menu 22.0.0-beta.2）、コードを直して build.bat（単体テストまで）を通す @done(26-12-09)
+      ブロックの音（BlockSoundSets・SoundEvents の Holder）、コマンドの権限と補完（CommandPermissionLevels・SuggestionContext）、通信の Codec（アイテムの部品と C2S は上限付き、S2C だけの図鑑・名前付き品種は fromCodecTrusted）、getUpdateTag、Slot の区分、画面の extract〜 の引数、苗床と種の棚の枠の説明（updateSlotWidgets）、画面の登録とアイテムの着色・選び分けの種類（クライアントのレジストリ。Mixin の Accessor 2つは消した）、染料の色（26.3 の値を表に持つ）、GameTest（getDrops・コマンドの結果・Slot・isVisible）
+    ☐ ゲーム内の自動テスト（runGameTest・runClientGameTest）を通す（ユーザーに言われてから）
+    ☐ ゲームの中で確かめる：ブロックの音（苗床・花壇の土・花・作物・展示台・移植ごて）、苗床の空いた枠の説明・種の棚の近さの説明、切り花の染料の色、/akgarden の補完、株・切り花・リボンのアイテムの色と絵（着色と選び分けの登録）、苗床と種の棚の画面が開くか、キーボードで枠を移る新しい操作 @check
+    ☐ Trade Expansion の 26.4 版と一緒に動かす（市場・花屋・依頼） @check
+    ☐ 公開の前に main へ入れる（ユーザーに確かめてから）
 
   実装（設計書 14章。段階1〜13 は済み。0.0.41 で遊んで確かめた）:
     ☐ 14. 0.1 のリリース（release.bat で 0.1.0。実行前にユーザーに確かめる。投稿ページ（README）を整え、クラフターズコロニー・GitHub で公開）
@@ -24,7 +32,7 @@ AK Garden Breeding:
       LGPL-2.1-only に決めた（Trade Expansion・Shulker Picker と同じ）。fabric.mod.json に license を書いた
 
   確かめること（実装時。設計書 13.2）:
-    ☐ 26.3 で、ブロックエンティティを持つ花ブロックの着色が問題なく動くか（数が多い時の重さも） @check
+    ☐ 26.4 で、ブロックエンティティを持つ花ブロックの着色が問題なく動くか（数が多い時の重さも） @check
     ☐ 花が多い庭（数百株）で、環境の読み取りと自然な掛け合わせが重くないか、遊んで確かめる @check
     ☐ バイオームの雨の多さ（非公開の値を名前で読む）が、版が変わっても読めているか @check
     ☐ 適合度の式の重み（合わない土地でも嫌になるほど育たない、にならないか） @check

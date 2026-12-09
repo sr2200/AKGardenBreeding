@@ -4,18 +4,18 @@
 
 遺伝はメンデルの法則をかんたんにした形に、遺伝的アルゴリズムの考え方（交叉・突然変異・環境への適合）を入れたもの。世代を重ねると、花は狙った姿に、そして植えた土地に合っていく。
 
-> 最初の公開版は 0.1.0（下の「いまできること」を全部入れる。版は `0.1.0+26.3` の形。最後に公開した版は `Source/GardenBreeding/gradle.properties` の `version`、変わったことは [更新内容](Docs/release/CHANGES.md)）。仕様の正本は [Docs/設計書.md](Docs/設計書.md)。
+> 最初の公開版は 0.1.0（下の「いまできること」を全部入れる。版は `0.1.0+26.3` の形。26.4 に移した後の版は `+26.4` が付く。最後に公開した版は `Source/GardenBreeding/gradle.properties` の `version`、変わったことは [更新内容](Docs/release/CHANGES.md)）。仕様の正本は [Docs/設計書.md](Docs/設計書.md)。
 
 ## 動く環境
 
 | 種別 | 版 |
 | --- | --- |
-| Minecraft Java Edition | 26.3 |
+| Minecraft Java Edition | 26.4（0.1.0 は 26.3） |
 | Fabric Loader | 0.20.1 以上 |
-| Fabric API | 0.166.2+26.3 以上 |
+| Fabric API | 0.169.2+26.4 以上 |
 | Java | 25 以上 |
 | Mod Menu・YACL | 任意（設定画面用。両方入っていると Mod Menu の「設定」から開ける） |
-| AK Trade Expansion | 任意（0.4.0 以上。市場との連携） |
+| AK Trade Expansion | 任意（26.4 に対応した版。市場との連携） |
 
 ## いまできること
 

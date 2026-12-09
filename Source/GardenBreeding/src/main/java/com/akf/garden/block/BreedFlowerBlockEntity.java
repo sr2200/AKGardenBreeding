@@ -11,7 +11,7 @@ import com.akf.garden.data.GardenColors;
 import com.akf.garden.registry.ModBlockEntities;
 import net.fabricmc.fabric.api.blockgetter.v2.RenderDataBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -255,7 +255,7 @@ public class BreedFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		return saveWithoutMetadata(registries);
 	}
 }

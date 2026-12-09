@@ -45,10 +45,10 @@ public class SeedShelfMenu extends AbstractContainerMenu {
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
 				int slot = row * 9 + col;
-				addSlot(new FilterSlot(container, slot, SEEDS_X + col * 18, SEEDS_Y + row * 18, s -> SeedShelfBlockEntity.accepts(slot, s), 64));
+				addSlot(new FilterSlot(container, slot, SEEDS_X + col * 18, SEEDS_Y + row * 18, Slot.Section.CONTAINER, s -> SeedShelfBlockEntity.accepts(slot, s), 64));
 			}
 		}
-		addSlot(new FilterSlot(container, SeedShelfBlockEntity.GOAL_SLOT, GOAL_X, GOAL_Y,
+		addSlot(new FilterSlot(container, SeedShelfBlockEntity.GOAL_SLOT, GOAL_X, GOAL_Y, Slot.Section.CONTAINER,
 				s -> SeedShelfBlockEntity.accepts(SeedShelfBlockEntity.GOAL_SLOT, s), 1));
 		addStandardInventorySlots(inventory, 8, INVENTORY_Y);
 	}

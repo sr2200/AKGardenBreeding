@@ -130,8 +130,8 @@ public class GoalTagScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		int top = top();
 		g.centeredText(font, title, width / 2, top + 4, 0xFFFFFFFF);
 		g.centeredText(font, Component.translatable("screen.ak_garden.goal.strengthen"), width / 2, top + 20 + ROW_H * 5 + 1, 0xFFA0E0A0);

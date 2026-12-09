@@ -320,7 +320,7 @@ public final class FlowerActions {
 			flower.setWitheredAt(level.getGameTime());
 		}
 		level.setBlock(pos, state.setValue(BreedFlowerBlock.STAGE, FlowerStage.WITHERED), Block.UPDATE_CLIENTS);
-		level.playSound(null, pos, SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 0.6f, 0.8f);
+		SoundEvents.GRASS.breakSound().ifPresent(s -> level.playSound(null, pos, s.value(), SoundSource.BLOCKS, 0.6f, 0.8f));
 	}
 
 	/** 同じ種（付加情報が同じ）は1つの山にまとめる。 */

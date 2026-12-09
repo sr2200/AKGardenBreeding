@@ -42,7 +42,7 @@ public final class AlmanacLectern {
 				takeAlmanac(player, level, pos, state, lectern);
 			} else if (player instanceof ServerPlayer serverPlayer) {
 				GardenAlmanac.open(serverPlayer, pos);
-				level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 1.0f);
+				level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN.value(), SoundSource.BLOCKS, 1.0f, 1.0f);
 			}
 			return InteractionResult.SUCCESS;
 		});

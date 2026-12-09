@@ -39,10 +39,11 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -72,10 +73,10 @@ public final class GardenCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("akgarden")
-				.requires(source -> Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS).test(source))
+				.requires(source -> Commands.<CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source))
 				.then(Commands.literal("give")
 						.then(Commands.argument("strain", StringArgumentType.word())
-								.suggests((c, b) -> SharedSuggestionProvider.suggest(ModStrains.all().stream().map(Strain::id), b))
+								.suggests((c, b) -> SuggestionContext.suggest(ModStrains.all().stream().map(Strain::id), b))
 								.then(Commands.literal("plant")
 										.then(Commands.argument("genome", StringArgumentType.greedyString())
 												.executes(c -> give(c, false))))
@@ -113,7 +114,7 @@ public final class GardenCommand {
 								.executes(GardenCommand::showInfo))
 						.then(Commands.literal("theme")
 								.then(Commands.argument("theme", StringArgumentType.greedyString())
-										.suggests((c, b) -> SharedSuggestionProvider.suggest(ShowThemes.all().stream().map(t -> t.id().toString()), b))
+										.suggests((c, b) -> SuggestionContext.suggest(ShowThemes.all().stream().map(t -> t.id().toString()), b))
 										.executes(GardenCommand::showTheme))))
 				.then(Commands.literal("reload")
 						.executes(GardenCommand::reload)));

@@ -2,12 +2,12 @@ package com.akf.garden.client;
 
 import com.akf.garden.AkGarden;
 import com.akf.garden.client.config.ClientConfig;
-import com.akf.garden.client.mixin.ItemTintSourcesAccessor;
-import com.akf.garden.client.mixin.SelectItemModelPropertiesAccessor;
 import com.akf.garden.config.ConfigManager;
 import com.akf.garden.data.GardenColors;
 import com.akf.garden.data.NamedVarieties;
 import com.akf.garden.item.GoalTagItem;
+import com.akf.garden.menu.BreedingBedMenu;
+import com.akf.garden.menu.SeedShelfMenu;
 import com.akf.garden.network.AlmanacS2C;
 import com.akf.garden.network.ColorMapS2C;
 import com.akf.garden.network.ConfigSyncS2C;
@@ -26,7 +26,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 
@@ -46,13 +49,17 @@ public class AkGardenClient implements ClientModInitializer {
 			if (ModBlocks.stuckFor(strain.id()) != null) BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.stuckFor(strain.id()));
 		}
 		BlockColorRegistry.register(List.of(FlowerTint.INSTANCE, LeafGloss.INSTANCE), ModBlocks.DISPLAY_STAND);
-		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("flower_color"), FlowerItemTint.CODEC);
-		ItemTintSourcesAccessor.akGarden$idMapper().put(AkGarden.id("ribbon_color"), RibbonColorTint.CODEC);
-		SelectItemModelPropertiesAccessor.akGarden$idMapper().put(AkGarden.id("strain"), FlowerStrainProperty.TYPE);
-		SelectItemModelPropertiesAccessor.akGarden$idMapper().put(AkGarden.id("ribbon_emblem"), RibbonEmblemProperty.TYPE);
+		// アイテムモデルの着色の種類と、選び分けの種類（26.4 からクライアントのレジストリ）
+		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, AkGarden.id("flower_color"), FlowerItemTint.CODEC);
+		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, AkGarden.id("ribbon_color"), RibbonColorTint.CODEC);
+		Registry.register(BuiltInClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, AkGarden.id("strain"), FlowerStrainProperty.TYPE);
+		Registry.register(BuiltInClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, AkGarden.id("ribbon_emblem"), RibbonEmblemProperty.TYPE);
 		BrushKinshipHint.init();
-		MenuScreens.register(ModMenus.BREEDING_BED, BreedingBedScreen::new);
-		MenuScreens.register(ModMenus.SEED_SHELF, SeedShelfScreen::new);
+		// 26.4 から、画面はクライアントのレジストリに入れる
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.BREEDING_BED),
+				(MenuScreens.ScreenConstructor<BreedingBedMenu, BreedingBedScreen>) BreedingBedScreen::new);
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.SEED_SHELF),
+				(MenuScreens.ScreenConstructor<SeedShelfMenu, SeedShelfScreen>) SeedShelfScreen::new);
 
 		// サーバーの設定のうち表示に要る値（設計書 8.3）。抜けたら自分の設定ファイルに戻す
 		ClientPlayNetworking.registerGlobalReceiver(ConfigSyncS2C.TYPE, (payload, context) -> payload.applyOnClient());

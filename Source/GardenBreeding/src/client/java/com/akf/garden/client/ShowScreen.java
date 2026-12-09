@@ -93,15 +93,15 @@ public class ShowScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
 		g.fill(left() - 1, top() - 1, left() + W + 1, top() + h() + 1, EDGE);
 		g.fill(left(), top(), left() + W, top() + h(), PAPER);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		int x = left() + 8, y = top() + 6;
 		ShowInfoS2C.Header h = info.header();
 		Component when = h.daysLeft() == 0 ? Component.translatable("screen.ak_garden.show.today")

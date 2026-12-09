@@ -11,7 +11,7 @@ import com.akf.garden.registry.ModBlockEntities;
 import com.akf.garden.registry.ModDataComponents;
 import net.fabricmc.fabric.api.blockgetter.v2.RenderDataBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -105,7 +105,7 @@ public class DisplayStandBlockEntity extends BlockEntity implements RenderDataBl
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		return saveWithoutMetadata(registries);
 	}
 }

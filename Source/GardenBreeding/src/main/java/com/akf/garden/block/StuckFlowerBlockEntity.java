@@ -7,7 +7,7 @@ import com.akf.garden.item.CutFlowerItem;
 import com.akf.garden.registry.ModBlockEntities;
 import net.fabricmc.fabric.api.blockgetter.v2.RenderDataBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -89,7 +89,7 @@ public class StuckFlowerBlockEntity extends BlockEntity implements RenderDataBlo
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		return saveWithoutMetadata(registries);
 	}
 }

@@ -42,8 +42,8 @@ public final class NamedVarieties {
 				ByteBufCodecs.STRING_UTF8.map(VarietyPattern::parse, VarietyPattern::toString), Named::pattern,
 				ComponentSerialization.STREAM_CODEC, Named::name,
 				ByteBufCodecs.VAR_INT, Named::order,
-				ByteBufCodecs.fromCodec(CONDITION_CODEC), Named::condition,
-				ByteBufCodecs.fromCodec(GROWTH_CODEC), Named::growth,
+				ByteBufCodecs.fromCodecTrusted(CONDITION_CODEC), Named::condition,
+				ByteBufCodecs.fromCodecTrusted(GROWTH_CODEC), Named::growth,
 				Named::new);
 
 		public Named {

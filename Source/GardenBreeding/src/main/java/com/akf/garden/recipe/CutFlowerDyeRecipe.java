@@ -10,7 +10,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
@@ -39,16 +38,20 @@ public class CutFlowerDyeRecipe extends CustomRecipe {
 		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeOf(key) + "_dye")));
 	}
 
+	/**
+	 * 染料の色（RGB）。Minecraft 26.3 の {@code DyeColor.getTextureDiffuseColor()} の値。26.4 でこのメソッドが
+	 * 無くなったので、切り花から作る染料の色が変わらないように、表にして持つ。並びは {@code DyeColor.values()} と同じ。
+	 */
+	private static final String[] DYE_NAMES = {
+			"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+			"light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
+	private static final int[] DYE_COLORS = {
+			0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52,
+			0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21};
+
 	/** その見た目の切り花からできる染料の色の名前（{@code red} など）。 */
 	public static String dyeOf(VarietyKey key) {
-		DyeColor[] dyes = DyeColor.values();
-		String[] names = new String[dyes.length];
-		int[] colors = new int[dyes.length];
-		for (int i = 0; i < dyes.length; i++) {
-			names[i] = dyes[i].getSerializedName();
-			colors[i] = dyes[i].getTextureDiffuseColor() & 0xFFFFFF;
-		}
-		return DyeMatch.dyeOf(key.color(), key.depth(), GardenColors.get().rgb(key.color(), key.depth()), names, colors);
+		return DyeMatch.dyeOf(key.color(), key.depth(), GardenColors.get().rgb(key.color(), key.depth()), DYE_NAMES, DYE_COLORS);
 	}
 
 	/** 作業台に切り花がちょうど1つだけある時、その見た目のキー。 */

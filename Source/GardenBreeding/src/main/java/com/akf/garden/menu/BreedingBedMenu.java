@@ -49,14 +49,14 @@ public class BreedingBedMenu extends AbstractContainerMenu {
 		container.startOpen(inventory.player);
 		for (int i = 0; i < BreedingBedBlockEntity.PARENTS; i++) {
 			int slot = i;
-			addSlot(new FilterSlot(container, slot, PARENT_X + i * 18, TOP_ROW_Y, s -> BreedingBedBlockEntity.accepts(slot, s), 1));
+			addSlot(new FilterSlot(container, slot, PARENT_X + i * 18, TOP_ROW_Y, Slot.Section.INPUT, s -> BreedingBedBlockEntity.accepts(slot, s), 1));
 		}
-		addSlot(new FilterSlot(container, BreedingBedBlockEntity.MULCH_SLOT, MULCH_X, SECOND_ROW_Y,
+		addSlot(new FilterSlot(container, BreedingBedBlockEntity.MULCH_SLOT, MULCH_X, SECOND_ROW_Y, Slot.Section.INPUT,
 				s -> BreedingBedBlockEntity.accepts(BreedingBedBlockEntity.MULCH_SLOT, s), 64));
-		addSlot(new FilterSlot(container, BreedingBedBlockEntity.GOAL_SLOT, GOAL_X, SECOND_ROW_Y,
+		addSlot(new FilterSlot(container, BreedingBedBlockEntity.GOAL_SLOT, GOAL_X, SECOND_ROW_Y, Slot.Section.INPUT,
 				s -> BreedingBedBlockEntity.accepts(BreedingBedBlockEntity.GOAL_SLOT, s), 1));
 		for (int i = 0; i < BreedingBedBlockEntity.OUTPUTS; i++) {
-			addSlot(new FilterSlot(container, BreedingBedBlockEntity.OUTPUT_START + i, OUTPUT_X + i * 18, TOP_ROW_Y, null, 64));
+			addSlot(new FilterSlot(container, BreedingBedBlockEntity.OUTPUT_START + i, OUTPUT_X + i * 18, TOP_ROW_Y, Slot.Section.RESULT, null, 64));
 		}
 		addStandardInventorySlots(inventory, 8, INVENTORY_Y);
 		addDataSlots(data);

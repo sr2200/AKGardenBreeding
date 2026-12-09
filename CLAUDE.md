@@ -13,14 +13,14 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 
 花を掛け合わせて、まだ誰も見たことのない花を咲かせる Minecraft の Fabric Mod。遊びの種類は「のんびり・収集」。遺伝はメンデルの法則をかんたんにした形に、遺伝的アルゴリズムの考え方（交叉・突然変異・環境への適合）を入れたもの。
 
-- Minecraft Java Edition 26.3 / Fabric Loader 0.20.1 以上 / Fabric API 0.166.2+26.3 / Java 25
+- Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 / Java 25（26.3 から移したのは 2026-12-09。移し方の覚え書きは `../Minecraft26.4移行ガイド.md`）
 - Mod ID：`ak_garden`、パッケージ：`com.akf.garden`、Maven グループ：`com.akf`
 - 単独で動く。AK Trade Expansion（`../AkTradeExpansionMod`）は任意の連携（設計書 11章）
 
 ## 現在の状態
 
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 初版ドラフト（もとは `NextMod案` の案９.md）。
-- 段階1〜13 まで済み（段階11 のゲーム内確認は 0.0.41 で遊んで済ませた。2026-12-02）。次は 0.1 のリリース（段階14）。遊ぶ人のゲーム（Prism の Fabric26.3）に入っている jar が古いことがあるので、不具合の話はまず版を確かめる
+- 段階1〜13 まで済み（段階11 のゲーム内確認は 0.0.41 で遊んで済ませた。2026-12-02）。次は 0.1 のリリース（段階14）。遊ぶ人のゲーム（Prism の Fabric26.3。26.4 版は 26.4 の構成が要る）に入っている jar が古いことがあるので、不具合の話はまず版を確かめる
 - 遊びの決まりの数は `config/GardenConfig`（設定の型）から `breeding/GardenRules` に移して使う。設定を足す時は 8.2 の手順（型・補正・画面・言語・README）に `GardenRules.apply` も加える
 - テクスチャ・モデル・ブロックステートは `Source/GardenBreeding/tools/assets/gen.js` で作る（`node tools/assets/gen.js`）。手で書き換えず、スクリプトを直して作り直す。
 - Mod のアイコン（`assets/ak_garden/icon.png`）は `tools/icon/genicon.js` で作る（`node tools/icon/genicon.js`）。32×32 の絵を 4 倍にする
@@ -43,7 +43,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 - Loom は難読化なし版向け（プラグイン ID `net.fabricmc.fabric-loom`、1.19-SNAPSHOT）。依存は `implementation` / `compileOnly` / `localRuntime` で書き、`modImplementation` などの `mod*` 系は使わない
 - 識別子は `Identifier`（`ResourceLocation` ではない）
 - Minecraft 26.x は難読化されていない。**名前は Mojang 公式名を使う**（Yarn の名前は使わない）
-- 任意の依存：Mod Menu `21.0.0`・YACL `3.9.7+26.3-fabric`（`compileOnly` と `localRuntime`。jar に同梱しない。`fabric.mod.json` の `suggests`）
+- 任意の依存：Mod Menu `22.0.0-beta.2`・YACL `3.9.11+26.4-fabric`（`compileOnly` と `localRuntime`。jar に同梱しない。`fabric.mod.json` の `suggests`）
 - AK Trade Expansion：`compileOnly`（API の jar だけ、`gradle.properties` の `trade_expansion_version`）。開発中は Trade Expansion で `gradlew publishToMavenLocal` をして、`mavenLocal()` から `com.akf.tradeexpansion:ak_trade_expansion:<版>:api` に依存する
 
 ## 実装ルール（詳細は設計書）
@@ -71,7 +71,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 
 設計書に書く API 名は、推測ではなく jar を `javap` で調べて確認する。
 
-- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.3\minecraft-common.jar`
+- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.4\minecraft-common.jar`（クライアントだけのクラスは同じ所の `minecraft-client-only.jar`）
 - Fabric API の各モジュール：`%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.fabricmc.fabric-api\`
 - `javap` は PATH に無い。`C:\Program Files\Android\openjdk\jdk-21.0.8\bin\javap.exe` を使う。
 - 作りの手本は AK Trade Expansion（`../AkTradeExpansionMod`）。設定画面（設計書 Q35・G章）、他 Mod 向けの API（S章）、ゲーム内の自動テスト（`src/gametest`）はそちらに合わせる。
@@ -84,10 +84,10 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
   - `shots.bat`：クラフターズコロニーの投稿ページ（下書きは `Docs/release/post-draft.md`）用のスクリーンショット4枚（庭・図鑑・育種の苗床・品評会の看板、1920×1080）を `Docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。決まったシードの普通の世界のスポーン地点に庭を作って撮る。版は上げない。窓が数分開く、操作しない）。手本は Trade Expansion の `shots.bat`
 - コミットのメッセージに版は入れない（ビルドのたびに版が上がらなくなったため。2026-12-04）。公開の時だけ「0.2.0 を公開する」のように書く
 - 版の付け方（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）：
-  - 版は `大.中.小+Minecraft の版`（例 `0.2.0+26.3`）。`+` から後ろは版の比べ方に使われない
+  - 版は `大.中.小+Minecraft の版`（例 `0.2.0+26.4`）。`+` から後ろは版の比べ方に使われない
   - 小は直しだけ（`release.bat patch`）、中は機能を足した・変えた（`release.bat minor`）、大はワールド・設定・データパックの形が変わる（`release.bat major`）。`0.x` はベータ版で、`1.0.0` にする時はユーザーが決める
   - `gradle.properties` の `version` は**最後に公開した版**。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
-  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.3` にする（例 `0.1.1-dev.3+26.3`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
+  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.4` にする（例 `0.1.1-dev.3+26.4`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
   - 公開したら、コミットしてからタグ `v<版>`（例 `v0.2.0`。Minecraft の版は付けない）を付けて push する（ユーザーに確認してから）
 - **ゲーム内の自動テスト（`runGameTest`・`runClientGameTest`・`build.bat gametest` など）は、ユーザーに言われた時だけ実行する**（ユーザーの指示）。普段は `build.bat`（単体テストまで）でよい。テストのケースは段階ごとに書き足しておく
 - この環境では今のフォルダのプログラムを名前だけでは実行できないので、`cmd /c "<フルパス>\build.bat"` のようにフルパスで呼ぶ
@@ -95,7 +95,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 ```sh
 cd Source/GardenBreeding
 build.bat                           # 普段のビルド（版は上げない）
-./gradlew build                     # ビルドと単体テスト。成果物は build/libs/ak_garden-<版>.jar（開発中は ak_garden-0.1.1-dev.3+26.3.jar の形）
+./gradlew build                     # ビルドと単体テスト。成果物は build/libs/ak_garden-<版>.jar（開発中は ak_garden-0.1.1-dev.3+26.4.jar の形）
 ./gradlew runGameTest               # サーバーの自動テスト（結果は build/autotest/server-results.json）
 ./gradlew runClientGameTest         # クライアントの自動テスト（窓が開く）
 ./gradlew runClientGameTestMinimal  # Mod Menu・YACL を外したクライアントの自動テスト

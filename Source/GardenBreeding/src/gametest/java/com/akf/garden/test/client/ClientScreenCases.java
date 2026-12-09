@@ -296,7 +296,7 @@ final class ClientScreenCases {
 						}
 					}
 					for (var child : screen.children()) {
-						if (!(child instanceof AbstractWidget wd) || !wd.visible) continue;
+						if (!(child instanceof AbstractWidget wd) || !wd.isVisible()) continue;
 						if (x < wd.getX() + wd.getWidth() && wd.getX() < x + w && y < wd.getY() + wd.getHeight() && wd.getY() < y + h) {
 							out.add(String.format(Locale.ROOT, "%s: the label \"%s\" lies on the button \"%s\"", where, text.getString(), wd.getMessage().getString()));
 						}
@@ -334,7 +334,7 @@ final class ClientScreenCases {
 			}
 			int buttons = 0;
 			for (var child : screen.children()) {
-				if (!(child instanceof AbstractWidget w) || !w.visible) continue;
+				if (!(child instanceof AbstractWidget w) || !w.isVisible()) continue;
 				String name = w.getMessage().getString();
 				if (w.getX() < 0 || w.getY() < 0 || w.getX() + w.getWidth() > screen.width || w.getY() + w.getHeight() > screen.height) {
 					out.add(String.format(Locale.ROOT, "%s: \"%s\" is outside the window (%d,%d %dx%d in %dx%d)", where, name, w.getX(), w.getY(),

@@ -20,7 +20,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -69,7 +69,7 @@ public final class ModBlocks {
 			.mapColor(MapColor.WOOD)
 			.noCollision()
 			.instabreak()
-			.sound(SoundType.WOOD)
+			.sound(BlockSoundSets.WOOD)
 			.pushReaction(PushReaction.POPPED)
 			.noOcclusion()));
 
@@ -96,7 +96,7 @@ public final class ModBlocks {
 				.setId(blockKey(name))
 				.mapColor(color)
 				.strength(0.5f)
-				.sound(SoundType.ROOTED_DIRT)));
+				.sound(BlockSoundSets.ROOTED_DIRT)));
 	}
 
 	private static BlockBehaviour.Properties woodProperties(String name, MapColor color) {
@@ -104,7 +104,7 @@ public final class ModBlocks {
 				.setId(blockKey(name))
 				.mapColor(color)
 				.strength(2.5f)
-				.sound(SoundType.WOOD)
+				.sound(BlockSoundSets.WOOD)
 				.ignitedByLava();
 	}
 
@@ -144,7 +144,7 @@ public final class ModBlocks {
 				.setId(blockKey(name))
 				.mapColor(MapColor.GOLD)
 				.strength(1.5f)
-				.sound(SoundType.METAL)
+				.sound(BlockSoundSets.METAL)
 				.noOcclusion()));
 	}
 
@@ -154,7 +154,7 @@ public final class ModBlocks {
 
 	private static BreedCropBlock crop(String strain, Item produce, int small, int medium, int large) {
 		return registerBlock(strain, new BreedCropBlock(strain, produce, new int[] {small, medium, large},
-				flowerProperties(strain).sound(SoundType.CROP)));
+				flowerProperties(strain).sound(BlockSoundSets.CROP)));
 	}
 
 	/** 光る花びら（Lu）の花は、咲いている間だけ光る（設計書 5.4）。 */
@@ -164,7 +164,7 @@ public final class ModBlocks {
 				.mapColor(MapColor.PLANT)
 				.noCollision()
 				.instabreak()
-				.sound(SoundType.GRASS)
+				.sound(BlockSoundSets.GRASS)
 				.pushReaction(PushReaction.POPPED)
 				.lightLevel(BreedFlowerBlock::lightOf)
 				.noLootTable();

@@ -148,7 +148,7 @@ public class AlmanacScreen extends Screen {
 			b.active = false;
 			ClientPlayNetworking.send(ClaimRewardsC2S.INSTANCE);
 		}).bounds(left() + 122, top() + h() - 24, 96, 16).build());
-		claimButton.visible = AlmanacRewards.hasReady(almanac);
+		claimButton.setVisible(AlmanacRewards.hasReady(almanac));
 		claimButton.active = atLectern;
 		claimButton.setTooltip(Tooltip.create(Component.translatable(
 				atLectern ? "screen.ak_garden.almanac.claim_ready" : "screen.ak_garden.almanac.claim_hint")));
@@ -643,8 +643,8 @@ public class AlmanacScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
 		int x = left(), y = top(), h = h();
 		g.fill(x - 1, y - 1, x + W + 1, y + h + 1, EDGE);
 		g.fill(x, y, x + W, y + h, PAPER);
@@ -653,10 +653,11 @@ public class AlmanacScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		int x = left(), y = top(), h = h();
 		pollBar(mouseX, mouseY);
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		super.extractRenderState(g);
 		int cy = y + CONTENT_Y;
 		int shown = visibleLines();
 		List<Component> tooltip = null;
@@ -685,7 +686,7 @@ public class AlmanacScreen extends Screen {
 		}
 		if (lines.size() > shown) {
 			// The line counter shares its place with the claim button: leave it out while the button is shown (the thumb still tells where we are)
-			if (claimButton == null || !claimButton.visible) {
+			if (claimButton == null || !claimButton.isVisible()) {
 				g.text(font, (scroll + 1) + "-" + Math.min(lines.size(), scroll + shown) + " / " + lines.size(), x + 124, y + h - 20, DIM, false);
 			}
 			int bx = barX(), by = barTop(), ty = thumbY(), th = thumbHeight();

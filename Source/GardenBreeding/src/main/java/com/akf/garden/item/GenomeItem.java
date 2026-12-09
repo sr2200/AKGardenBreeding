@@ -81,7 +81,7 @@ public class GenomeItem extends Item {
 					stack.get(DataComponents.CUSTOM_NAME))) {
 				return InteractionResult.FAIL;
 			}
-			level.playSound(null, target, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0f, 1.0f);
+			level.playSound(null, target, SoundEvents.CROP_PLANTED.value(), SoundSource.BLOCKS, 1.0f, 1.0f);
 			if (player == null || !player.hasInfiniteMaterials()) stack.shrink(1);
 		}
 		return InteractionResult.SUCCESS;

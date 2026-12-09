@@ -85,7 +85,7 @@ public class FlowerbedSoilBlock extends Block {
 		if (!(state.getBlock() instanceof FlowerbedSoilBlock) || state.getValue(MULCH) >= GardenRules.MULCH_BLOOMS) return false;
 		if (level instanceof ServerLevel serverLevel) {
 			serverLevel.setBlock(pos, state.setValue(MULCH, GardenRules.MULCH_BLOOMS), Block.UPDATE_CLIENTS);
-			serverLevel.playSound(null, pos, SoundEvents.ROOTED_DIRT_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
+			SoundEvents.ROOTED_DIRT.placeSound().ifPresent(s -> serverLevel.playSound(null, pos, s.value(), SoundSource.BLOCKS, 1.0f, 1.0f));
 			serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 6, 0.3, 0.05, 0.3, 0.0);
 			if (player == null || !player.hasInfiniteMaterials()) stack.shrink(1);
 		}

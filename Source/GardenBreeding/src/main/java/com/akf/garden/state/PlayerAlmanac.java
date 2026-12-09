@@ -123,7 +123,7 @@ public final class PlayerAlmanac {
 			DiaryEntry.CODEC.listOf().optionalFieldOf("diary", List.of()).forGetter(a -> a.diary)
 	).apply(i, PlayerAlmanac::new));
 
-	public static final StreamCodec<ByteBuf, PlayerAlmanac> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
+	public static final StreamCodec<ByteBuf, PlayerAlmanac> STREAM_CODEC = ByteBufCodecs.fromCodecTrusted(CODEC);
 
 	private final Map<String, VarietyRecord> varieties = new LinkedHashMap<>();
 	private final Map<String, NamedRecord> named = new LinkedHashMap<>();

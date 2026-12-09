@@ -97,7 +97,7 @@ public class DisplayStandBlock extends BaseEntityBlock {
 		if (level instanceof ServerLevel serverLevel) {
 			place(serverLevel, pos, stack.copyWithCount(1));
 			if (!player.hasInfiniteMaterials()) stack.shrink(1);
-			level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0f, 1.0f);
+			level.playSound(null, pos, SoundEvents.CROP_PLANTED.value(), SoundSource.BLOCKS, 1.0f, 1.0f);
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -110,7 +110,7 @@ public class DisplayStandBlock extends BaseEntityBlock {
 			ItemStack plant = stand.plant().copy();
 			place(serverLevel, pos, ItemStack.EMPTY);
 			FlowerActions.give(player, plant, level, pos);
-			level.playSound(null, pos, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 1.0f, 1.0f);
+			SoundEvents.ROOTED_DIRT.breakSound().ifPresent(s -> level.playSound(null, pos, s.value(), SoundSource.BLOCKS, 1.0f, 1.0f));
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -103,7 +103,7 @@ public class TrowelItem extends Item {
 	}
 
 	private static void finish(Level level, BlockPos pos, Player player, ItemStack item) {
-		level.playSound(null, pos, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 1.0f, 1.0f);
+		SoundEvents.ROOTED_DIRT.breakSound().ifPresent(s -> level.playSound(null, pos, s.value(), SoundSource.BLOCKS, 1.0f, 1.0f));
 		if (player != null) {
 			FlowerActions.give(player, item, level, pos);
 		} else {

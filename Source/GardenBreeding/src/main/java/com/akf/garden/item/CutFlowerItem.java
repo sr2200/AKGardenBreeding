@@ -61,7 +61,7 @@ public class CutFlowerItem extends Item {
 			if (!block.stick(serverLevel, pos, stack)) return InteractionResult.FAIL;
 			Player player = context.getPlayer();
 			if (player == null || !player.hasInfiniteMaterials()) stack.shrink(1);
-			level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0f, 1.2f);
+			level.playSound(null, pos, SoundEvents.CROP_PLANTED.value(), SoundSource.BLOCKS, 1.0f, 1.2f);
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -5,11 +5,15 @@ import com.akf.garden.block.BreedingBedBlockEntity.Status;
 import com.akf.garden.menu.BreedingBedMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -46,8 +50,8 @@ public class BreedingBedScreen extends AbstractContainerScreen<BreedingBedMenu> 
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
 		ContainerPanel.panel(g, leftPos, topPos, imageWidth, imageHeight);
 		ContainerPanel.slots(g, leftPos, topPos, menu.slots);
 		// 親 → できた種 の矢印
@@ -67,8 +71,8 @@ public class BreedingBedScreen extends AbstractContainerScreen<BreedingBedMenu> 
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		super.extractLabels(g, mouseX, mouseY);
+	protected void extractLabels(GuiGraphicsExtractor g) {
+		super.extractLabels(g);
 		Status status = menu.status();
 		if (status == Status.RUNNING) {
 			g.text(font, Component.translatable("screen.ak_garden.bed.generation", menu.done(), menu.target()), INFO_X, 42, ContainerPanel.TEXT, false);
@@ -77,16 +81,22 @@ public class BreedingBedScreen extends AbstractContainerScreen<BreedingBedMenu> 
 				status == Status.RUNNING ? 52 : 47, status == Status.OTHER_STRAIN ? 0xFFA02020 : ContainerPanel.TEXT, false);
 	}
 
+	/** 空いた枠の上では、何を入れる枠かを出す。 */
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
-		// 空いた枠の上では、何を入れる枠かを出す
-		Slot slot = hoveredSlot;
-		if (slot != null && !slot.hasItem() && slot.index < BreedingBedBlockEntity.SIZE && menu.getCarried().isEmpty()) {
-			String key = slot.index < BreedingBedBlockEntity.PARENTS ? "parent"
-					: slot.index == BreedingBedBlockEntity.MULCH_SLOT ? "mulch"
-					: slot.index == BreedingBedBlockEntity.GOAL_SLOT ? "goal" : "output";
-			g.setTooltipForNextFrame(font, Component.translatable("screen.ak_garden.bed.slot." + key), mouseX, mouseY);
+	protected void updateSlotWidgets() {
+		List<SlotWidget> widgets = new ArrayList<>();
+		SlotWidget.TooltipProvider tooltip = SlotWidget.defaultTooltipWithCustomEmpty(minecraft, this::emptySlotTooltip);
+		for (Slot slot : menu.slots) {
+			widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, tooltip));
 		}
+		setSlotWidgets(widgets);
+	}
+
+	private Tooltip emptySlotTooltip(Slot slot) {
+		if (slot.index >= BreedingBedBlockEntity.SIZE || !menu.getCarried().isEmpty()) return null;
+		String key = slot.index < BreedingBedBlockEntity.PARENTS ? "parent"
+				: slot.index == BreedingBedBlockEntity.MULCH_SLOT ? "mulch"
+				: slot.index == BreedingBedBlockEntity.GOAL_SLOT ? "goal" : "output";
+		return Tooltip.create(Component.translatable("screen.ak_garden.bed.slot." + key));
 	}
 }

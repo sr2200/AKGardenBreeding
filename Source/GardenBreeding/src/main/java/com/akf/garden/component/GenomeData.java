@@ -13,6 +13,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -100,7 +101,7 @@ public record GenomeData(int format, Genome genome, int visibleGeneration, int t
 			new GenomeData(format, genome, visible, total, plantId, ancestors, inbreeding, lineage, streak.orElse(null), bloom.orElse(null), hidden,
 					registered)));
 
-	public static final StreamCodec<ByteBuf, GenomeData> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
+	public static final StreamCodec<ByteBuf, GenomeData> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC, NbtAccounter::defaultQuota);
 
 	public GenomeData {
 		if (genome == null) throw new IllegalArgumentException("genome is required");

@@ -356,7 +356,7 @@ public final class ServerCases {
 
 		ItemStack pouch = new ItemStack(ModItems.SEED_POUCH);
 		var container = new net.minecraft.world.SimpleContainer(1);
-		var slot = new net.minecraft.world.inventory.Slot(container, 0, 0, 0);
+		var slot = new net.minecraft.world.inventory.Slot(container, 0, 0, 0, net.minecraft.world.inventory.Slot.Section.CONTAINER);
 		container.setItem(0, plant("RybD-SLlPn-000001"));
 		check(!pouch.overrideStackedOnOther(slot, net.minecraft.world.inventory.ClickAction.PRIMARY, player), "the pouch took a plant");
 		check(!container.getItem(0).isEmpty(), "the plant left the slot");
@@ -725,7 +725,7 @@ public final class ServerCases {
 		check(state.is(ModBlocks.STUCK_ROSE), "not a stuck rose: " + state);
 		check(state.getValue(StuckFlowerBlock.SIZE) == FlowerSize.LARGE && state.getValue(StuckFlowerBlock.DOUBLE)
 				&& state.getValue(StuckFlowerBlock.PICOTEE) && state.getValue(StuckFlowerBlock.GLOW), "look " + state);
-		List<ItemStack> drops = Block.getDrops(state, level, ground.above(), level.getBlockEntity(ground.above()));
+		List<ItemStack> drops = Block.getDrops(state, level, ground.above(), level.getBlockEntity(ground.above()), null, ItemStack.EMPTY);
 		check(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.get(0), cut) && drops.get(0).getCount() == 1, "drops " + drops);
 		check(!ModBlocks.STUCK_TULIP.stick(level, ground.above(), cut), "a rose was stuck as a tulip");
 
@@ -1511,21 +1511,20 @@ public final class ServerCases {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.getInventory().clearContent();
 		var source = server.createCommandSourceStack().withEntity(player).withLevel(level);
-		var dispatcher = server.getCommands().getDispatcher();
 		for (String command : List.of("akgarden reload", "akgarden show info")) {
-			check(dispatcher.execute(command, source) > 0, "/" + command + " failed");
+			check(runCommand(source, command) > 0, "/" + command + " failed");
 		}
 		// registry list は登録品種の数を返す（空なら 0）
-		int listed = dispatcher.execute("akgarden registry list", source);
+		int listed = runCommand(source, "akgarden registry list");
 		check(listed == RegistryState.get(server).all().size(), "/akgarden registry list returned " + listed);
-		check(dispatcher.execute("akgarden give tulip plant RybD-SLlPn-000001", source) > 0, "/akgarden give failed");
+		check(runCommand(source, "akgarden give tulip plant RybD-SLlPn-000001") > 0, "/akgarden give failed");
 		check(player.getInventory().countItem(ModItems.TULIP_PLANT) == 1, "/akgarden give gave " + player.getInventory().countItem(ModItems.TULIP_PLANT));
-		check(dispatcher.execute("akgarden give nothing plant RybD-SLlPn-000001", source) == 0, "/akgarden give took an unknown strain");
+		check(runCommand(source, "akgarden give nothing plant RybD-SLlPn-000001") == 0, "/akgarden give took an unknown strain");
 
 		PlayerAlmanac almanac = AlmanacState.get(server).of(player.getUUID());
-		check(dispatcher.execute("akgarden almanac fill", source) > 0, "/akgarden almanac fill failed");
+		check(runCommand(source, "akgarden almanac fill") > 0, "/akgarden almanac fill failed");
 		check(!almanac.varieties().isEmpty(), "the almanac was not filled");
-		check(dispatcher.execute("akgarden almanac clear", source) > 0, "/akgarden almanac clear failed");
+		check(runCommand(source, "akgarden almanac clear") > 0, "/akgarden almanac clear failed");
 		check(almanac.varieties().isEmpty(), "the almanac was not cleared: " + almanac.varieties().size());
 
 		BlockPos soil = helper.absolutePos(new BlockPos(7, 9, 5));
@@ -1536,8 +1535,8 @@ public final class ServerCases {
 		// 花の真上に立って、真下を見る
 		player.snapTo(flower.getX() + 0.5, flower.getY() + 1, flower.getZ() + 0.5, 0, 90);
 		source = server.createCommandSourceStack().withEntity(player).withLevel(level).withPosition(player.position());
-		check(dispatcher.execute("akgarden inspect", source) > 0, "/akgarden inspect failed");
-		check(dispatcher.execute("akgarden grow", source) > 0, "/akgarden grow failed");
+		check(runCommand(source, "akgarden inspect") > 0, "/akgarden inspect failed");
+		check(runCommand(source, "akgarden grow") > 0, "/akgarden grow failed");
 		check(level.getBlockState(flower).getValue(BreedFlowerBlock.STAGE) == FlowerStage.BUD,
 				"/akgarden grow did not grow the flower: " + level.getBlockState(flower).getValue(BreedFlowerBlock.STAGE));
 		player.getInventory().clearContent();
@@ -1943,5 +1942,15 @@ public final class ServerCases {
 
 	private static void check(boolean ok, String message) {
 		if (!ok) throw new AssertionError(message);
+	}
+
+	/**
+	 * コマンドを実行し、その結果の数を返す（失敗した時は 0）。26.4 からサーバーのコマンドはディスパッチャーを
+	 * 外に出さないので、結果はソースのコールバックで受け取る。
+	 */
+	private static int runCommand(net.minecraft.commands.CommandSourceStack source, String command) {
+		int[] result = {0};
+		source.getServer().getCommands().performPrefixedCommand(source.withCallback((ok, value) -> result[0] = ok ? value : 0), command);
+		return result[0];
 	}
 }

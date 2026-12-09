@@ -7,6 +7,9 @@ import com.akf.garden.menu.SeedShelfMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -39,15 +42,15 @@ public class SeedShelfScreen extends AbstractContainerScreen<SeedShelfMenu> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
 		ContainerPanel.panel(g, leftPos, topPos, imageWidth, imageHeight);
 		ContainerPanel.slots(g, leftPos, topPos, menu.slots);
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		super.extractLabels(g, mouseX, mouseY);
+	protected void extractLabels(GuiGraphicsExtractor g) {
+		super.extractLabels(g);
 		Component hint = menu.hasGoal() ? Component.translatable("screen.ak_garden.shelf.goal", GoalTagItem.describe(menu.goal()))
 				: Component.translatable("screen.ak_garden.shelf.no_goal");
 		String text = font.plainSubstrByWidth(hint.getString(), imageWidth - SORT_X - SORT_W - 12);
@@ -55,8 +58,8 @@ public class SeedShelfScreen extends AbstractContainerScreen<SeedShelfMenu> {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		// 近さ（%）を枠に出すかは、クライアントだけの設定（設計書 8.4）。説明の近さはいつも出す
 		if (!menu.hasGoal() || !com.akf.garden.client.config.ClientConfig.get().shelfCloseness) return;
 		Goal goal = menu.goal();
@@ -77,16 +80,24 @@ public class SeedShelfScreen extends AbstractContainerScreen<SeedShelfMenu> {
 		return closeness >= 90 ? 0xFF7CFC7C : closeness >= 60 ? 0xFFFFFF80 : 0xFFFFB070;
 	}
 
+	/** 札がある時は、種の枠の説明に目標への近さを足す。 */
 	@Override
-	protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
-		List<Component> lines = super.getTooltipFromContainerItem(stack);
-		Slot slot = hoveredSlot;
-		if (menu.hasGoal() && slot != null && slot.index < SeedShelfBlockEntity.SEEDS && slot.getItem() == stack) {
-			List<Component> out = new ArrayList<>(lines);
-			out.add(Component.translatable("tooltip.ak_garden.goal.closeness", SeedShelfBlockEntity.closeness(menu.goal(), stack))
-					.withStyle(ChatFormatting.GREEN));
-			return out;
+	protected void updateSlotWidgets() {
+		List<SlotWidget> widgets = new ArrayList<>();
+		SlotWidget.TooltipProvider plain = SlotWidget.defaultTooltip(minecraft);
+		SlotWidget.TooltipProvider seed = (slot, stack) -> seedTooltip(stack);
+		for (Slot slot : menu.slots) {
+			widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, slot.index < SeedShelfBlockEntity.SEEDS ? seed : plain));
 		}
-		return lines;
+		setSlotWidgets(widgets);
+	}
+
+	private Tooltip seedTooltip(ItemStack stack) {
+		List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, stack));
+		if (menu.hasGoal()) {
+			lines.add(Component.translatable("tooltip.ak_garden.goal.closeness", SeedShelfBlockEntity.closeness(menu.goal(), stack))
+					.withStyle(ChatFormatting.GREEN));
+		}
+		return Tooltip.createForItem(lines, stack);
 	}
 }

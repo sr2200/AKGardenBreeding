@@ -41,8 +41,8 @@ public class RegisterVarietyScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		g.centeredText(font, title, width / 2, height / 2 - 60, 0xFFFFFFFF);
 		g.centeredText(font, Component.translatable("screen.ak_garden.register.help", RegistryState.MAX_NAME), width / 2, height / 2 - 46, 0xFFA0A0A0);
 	}

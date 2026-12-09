@@ -62,7 +62,7 @@ public class MagnifierItem extends Item {
 		} else {
 			inspectPlace(player, level, pos.above());
 		}
-		level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.6f, 1.4f);
+		level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN.value(), SoundSource.PLAYERS, 0.6f, 1.4f);
 		return InteractionResult.SUCCESS;
 	}
 

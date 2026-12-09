@@ -92,7 +92,7 @@ public final class TraderOffers {
 		if (wilds.isEmpty()) return ItemStack.EMPTY;
 		Registry<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
 		List<Holder<Biome>> far = new ArrayList<>();
-		for (Holder<Biome> b : biomes.getTagOrEmpty(BiomeTags.IS_OVERWORLD)) if (!b.equals(here)) far.add(b);
+		biomes.get(BiomeTags.IS_OVERWORLD).ifPresent(tag -> { for (Holder<Biome> b : tag) if (!b.equals(here)) far.add(b); });
 		if (far.isEmpty()) return ItemStack.EMPTY;
 		WildFlowers.Wild wild = wilds.get(random.nextInt(wilds.size()));
 		Holder<Biome> biome = far.get(random.nextInt(far.size()));

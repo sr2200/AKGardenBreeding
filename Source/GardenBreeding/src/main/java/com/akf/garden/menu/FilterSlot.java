@@ -11,8 +11,8 @@ public class FilterSlot extends Slot {
 	private final Predicate<ItemStack> accepts;
 	private final int max;
 
-	public FilterSlot(Container container, int index, int x, int y, Predicate<ItemStack> accepts, int max) {
-		super(container, index, x, y);
+	public FilterSlot(Container container, int index, int x, int y, Slot.Section section, Predicate<ItemStack> accepts, int max) {
+		super(container, index, x, y, section);
 		this.accepts = accepts;
 		this.max = max;
 	}
