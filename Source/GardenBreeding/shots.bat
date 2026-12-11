@@ -8,7 +8,8 @@ setlocal
 cd /d "%~dp0"
 
 rem Full path: some environments do not run programs from the current folder (NoDefaultCurrentDirectoryInExePath).
-call "%~dp0gradlew.bat" runClientGameTestShots %1 %2 %3 %4
+rem OpenGL: with Vulkan (NVIDIA) the game crashes with VK_ERROR_DEVICE_LOST when the test resizes the window (TODO.todo).
+call "%~dp0gradlew.bat" runClientGameTestShots "-Pautotest.backend=opengl" %1 %2 %3 %4
 if errorlevel 1 (
   echo Some screenshots could not be taken. See the log above.
   exit /b 1

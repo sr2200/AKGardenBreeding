@@ -12,7 +12,7 @@
 > - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。`release.bat` が作り直す（`Source/GardenBreeding` で `pwsh tools/thumbnail/genthumb.ps1` でも作れる）
 > - 庭は自動で作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
 > - Minecraft 26.4 に移した（2026-12-09）。0.1.0 は 26.3 用（GitHub の Pre-release だけで出した）で、次に公開する版から 26.4 用になる。クラフターズコロニーには 26.4 用の版から出す
-> - 版：`release.bat minor` で作る版（下の本文は 0.2.0 で書いてある。機能を足したので中を上げる想定。ほかにする時はファイルの名前と更新履歴の版を直す。ファイルの名前には Minecraft の版が付く：`0.2.0+26.4`）。配る zip は `Source/GardenBreeding/build/distributions/AKGardenBreeding-0.2.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
+> - 版：`release.bat minor` で作った 0.2.0（2026-12-12。下の本文は 0.2.0 で書いてある。ファイルの名前には Minecraft の版が付く：`0.2.0+26.4`）。配る zip は `Source/GardenBreeding/build/distributions/AKGardenBreeding-0.2.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - AK Trade Expansion は「26.4 版」と書いてある（0.4.0 は 26.3 用。値付け・依頼・花屋の仕組みは 0.4.0 から）。**Trade Expansion の 26.4 版を先に公開してから、この Mod を公開する**（その API を `publishToMavenLocal -Prelease` で出し、`gradle.properties` の `trade_expansion_version` を合わせてからビルドする。TODO.todo）
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
@@ -170,5 +170,5 @@
 
 ## 更新履歴
 
-- 0.2.0（【日付】）：Minecraft 26.4 に対応（26.3 では動かない）／図鑑で、見つけた名前付き品種の花の絵が見られる／名前付き品種を見つけた時に、咲いた所（座標）が知らせと図鑑に出る
+- 0.2.0（2026-12-12）：Minecraft 26.4 に対応（26.3 では動かない）／図鑑で、見つけた名前付き品種の花の絵が見られる／名前付き品種を見つけた時に、咲いた所（座標）が知らせと図鑑に出る
 - 0.1.0（2026-12-04）：初公開（Minecraft 26.3 用）
