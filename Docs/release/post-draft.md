@@ -11,17 +11,17 @@
 >   - `show.png`：品評会の看板の画面
 > - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。`release.bat` が作り直す（`Source/GardenBreeding` で `pwsh tools/thumbnail/genthumb.ps1` でも作れる）
 > - 庭は自動で作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
-> - Minecraft 26.4 に移した（2026-12-09）。0.1.0 は 26.3 用で、次に公開する版から 26.4 用になる（タイトル・動作環境・導入方法は 26.4 に直した。配布ファイルの名前は公開の時に直す）。AK Trade Expansion も 26.4 版を先に公開する
-> - 版：`release.bat` で作った版（下の本文は 0.1.0 で書いてある。ファイルの名前には Minecraft の版が付く：`0.1.0+26.3`）。配る zip は `Source/GardenBreeding/build/distributions/AKGardenBreeding-0.1.0+26.3.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
+> - Minecraft 26.4 に移した（2026-12-09）。0.1.0 は 26.3 用（GitHub の Pre-release だけで出した）で、次に公開する版から 26.4 用になる。クラフターズコロニーには 26.4 用の版から出す
+> - 版：`release.bat minor` で作る版（下の本文は 0.2.0 で書いてある。機能を足したので中を上げる想定。ほかにする時はファイルの名前と更新履歴の版を直す。ファイルの名前には Minecraft の版が付く：`0.2.0+26.4`）。配る zip は `Source/GardenBreeding/build/distributions/AKGardenBreeding-0.2.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
-> - AK Trade Expansion は 0.4.0 以上と書いてある（値付け・依頼・花屋の仕組みが入った最初の公開版。開発中の版では 0.3.22・0.3.28・0.3.29 で入った）。**Trade Expansion 0.4.0 を先に公開してから、この Mod を公開する**
+> - AK Trade Expansion は「26.4 版」と書いてある（0.4.0 は 26.3 用。値付け・依頼・花屋の仕組みは 0.4.0 から）。**Trade Expansion の 26.4 版を先に公開してから、この Mod を公開する**（その API を `publishToMavenLocal -Prelease` で出し、`gradle.properties` の `trade_expansion_version` を合わせてからビルドする。TODO.todo）
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
 **タイトル案**：【Java版26.4/Fabric】AK Garden Breeding ― 花を掛け合わせて、まだ誰も見たことのない花を咲かせる品種改良 MOD
 
 **カテゴリ**：Java版 ＞ MOD
 
-**配布ファイル**：`AKGardenBreeding-0.1.0+26.3.zip`（`Source/GardenBreeding/build/distributions` にできるもの）
+**配布ファイル**：`AKGardenBreeding-0.2.0+26.4.zip`（`Source/GardenBreeding/build/distributions` にできるもの）
 
 ---
 
@@ -60,6 +60,7 @@
 ### 図鑑を埋める
 
 - 咲かせた見た目は「品種の図鑑」に載ります。色の一覧表、**名前付き品種（8系統で52種）**、記録、家系図、登録品種の名簿が見られます
+- 名前付き品種を見つけると、会話の欄に咲いた所（座標）の知らせが出て、その株の上に光の粒が出ます。図鑑には見つけた品種の花の絵と、初めて咲いた所が残ります
 - 名前付き品種は、違う野生の花の血を入れ、世代を重ねると咲きます。満月の夜・雨の日・雪の降る所・温室でしか載らない品種もあります
 - 見た目がすべて純系になった株は、名前を付けて**品種登録**できます（サーバーの名簿に入ります）
 - 図鑑が埋まると、変わり咲きの肥料の作り方やほかの系統の種がもらえます。日記のタブには、初めて咲いた花や賞が自動で書かれます
@@ -107,7 +108,7 @@
 
 1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
-3. ダウンロードした zip を展開し、中の `ak_garden-0.1.0+26.3.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
+3. ダウンロードした zip を展開し、中の `ak_garden-0.2.0+26.4.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL、AK Trade Expansion を `mods` フォルダに入れます
 5. Fabric の起動構成で Minecraft を起動します
 
@@ -169,4 +170,5 @@
 
 ## 更新履歴
 
-- 0.1.0（【日付】）：初公開
+- 0.2.0（【日付】）：Minecraft 26.4 に対応（26.3 では動かない）／図鑑で、見つけた名前付き品種の花の絵が見られる／名前付き品種を見つけた時に、咲いた所（座標）が知らせと図鑑に出る
+- 0.1.0（2026-12-04）：初公開（Minecraft 26.3 用）
