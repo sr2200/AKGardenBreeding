@@ -2,7 +2,11 @@ AK Garden Breeding:
   版の付け方（26-12-04 にテンプレート ../_ModTemplate と同じにした。CLAUDE.md の「ビルド」）:
     ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける @done(26-12-04 15:00)
     ✔ 公開前の 0.1.0 の jar（ak_garden-0.1.0.jar）は古い名前 → 古い名前は残さない。0.1.0 のソース（42bc9fd。タグ v0.1.0 からソースは同じ）に今の build.gradle だけを入れて -Prelease で作り直し、ak_garden-0.1.0+26.3.jar・AKGardenBreeding-0.1.0+26.3.zip にした。古い jar と zip は消し、投稿の下書きの名前も直した @done(26-12-06 18:00)
-    ☐ Trade Expansion の 26.4 版の API を publishToMavenLocal -Prelease で出したら、gradle.properties の trade_expansion_version をその版（0.x.y+26.4）にし、fabric.mod.json の breaks も見直す（26-12-09 の時点では 26.3 用の 0.4.0 の API でコンパイルしている。API の型は 26.4 でも通る）
+    ✔ Trade Expansion の 26.4 版の API を publishToMavenLocal -Prelease で出したら、gradle.properties の trade_expansion_version をその版（0.x.y+26.4）にし、fabric.mod.json の breaks も見直す @done(26-12-12)
+      0.5.0+26.4 にした（ビルドと単体テストは通った）。breaks は <0.4.0 のまま（26.4 版の Trade Expansion は 0.5.0 から。0.4.0 は 26.3 用なので 26.4 では読み込まれない）
+    ✔ GitHub Releases を自動で作る .github/workflows/release.yml と Docs/release/post-github.md を作る（AK Evolving Blueprints と同じ作り） @done(26-12-12)
+      CI には Trade Expansion の API が無いので、trade_expansion_version のタグ（v0.5.0）を Trade Expansion の公開リポジトリから取ってきて publishToMavenLocal -Prelease してからビルドする
+    ☐ 次の版のタグを push したら、Actions の release が通るか・Release に zip と jar が付くか（名前に +26.4 が残るか）を gh release view で確かめる（初めて動かすので）。v0.1.0 の Release（Pre-release、古い名前の zip）をどうするかも決める
 
   Minecraft 26.4 に移す（26-12-09。ブランチ mc-26.4。../Minecraft26.4移行ガイド.md の 11章）:
     ✔ 版を 26.4 にし（Fabric API 0.169.2+26.4・YACL 3.9.11+26.4-fabric・Mod Menu 22.0.0-beta.2）、コードを直して build.bat（単体テストまで）を通す @done(26-12-09)
