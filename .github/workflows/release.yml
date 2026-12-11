@@ -5,8 +5,9 @@
 #
 # この Mod は AK Trade Expansion の API（compileOnly、手元では publishToMavenLocal で出したもの）でコンパイルする。
 # CI の Maven には無いので、gradle.properties の trade_expansion_version（例 0.5.0+26.4）の「+」より前の版のタグ
-# （v0.5.0）を Trade Expansion の公開リポジトリから取ってきて、publishToMavenLocal -Prelease で出してからビルドする。
-# そのため、Trade Expansion のその版を公開して（タグを push して）から、この Mod のタグを push する。
+# （v0.5.0）の Trade Expansion の GitHub Release から ak_trade_expansion-<版>-api.jar を落とし、手元の Maven の形に置く。
+# そのため、Trade Expansion のその版の Release に api.jar を付けてから、この Mod のタグを push する。
+# （前は Trade Expansion をビルドしていたが、Maven Central の 429 Too Many Requests で 0.2.0 が3回とも止まったのでやめた）
 name: release
 
 on:
@@ -47,25 +48,29 @@ jobs:
           te=$(sed -n 's/^trade_expansion_version=//p' gradle.properties | tr -d '\r')
           echo "trade_expansion=$te" >> "$GITHUB_OUTPUT"
           echo "trade_expansion_tag=v${te%%+*}" >> "$GITHUB_OUTPUT"
-      - name: checkout AK Trade Expansion (for its API)
-        uses: actions/checkout@v7
-        with:
-          repository: sr2200/AkTradeExpansionMod
-          ref: ${{ steps.version.outputs.trade_expansion_tag }}
-          path: trade-expansion
-          fetch-depth: 0 # its build.gradle reads the tags for the version
-      - name: publish the AK Trade Expansion API to the local Maven repository
-        working-directory: trade-expansion/Source/TradeExpansion
+      - name: download the AK Trade Expansion API into the local Maven repository
         env:
-          EXPECTED: ${{ steps.version.outputs.trade_expansion }}
+          GH_TOKEN: ${{ github.token }}
+          TE_VERSION: ${{ steps.version.outputs.trade_expansion }}
+          TE_TAG: ${{ steps.version.outputs.trade_expansion_tag }}
         run: |
-          chmod +x ./gradlew
-          ./gradlew publishToMavenLocal -Prelease --stacktrace
-          if [ ! -d "$HOME/.m2/repository/com/akf/tradeexpansion/ak_trade_expansion/$EXPECTED" ]; then
-            echo "::error::AK Trade Expansion $EXPECTED was not published (the tag may build another version)"
-            ls "$HOME/.m2/repository/com/akf/tradeexpansion/ak_trade_expansion/" || true
+          # build.gradle reads com.akf.tradeexpansion:ak_trade_expansion:<version>:api from mavenLocal()
+          dir="$HOME/.m2/repository/com/akf/tradeexpansion/ak_trade_expansion/$TE_VERSION"
+          mkdir -p "$dir"
+          if ! gh release download "$TE_TAG" -R sr2200/AkTradeExpansionMod -p "ak_trade_expansion-$TE_VERSION-api.jar" -D "$dir"; then
+            echo "::error::The AK Trade Expansion release $TE_TAG has no ak_trade_expansion-$TE_VERSION-api.jar (attach it with gh release upload)"
             exit 1
           fi
+          # mavenLocal() skips a version whose main jar is missing: put the API jar under that name too (only :api is used)
+          cp "$dir/ak_trade_expansion-$TE_VERSION-api.jar" "$dir/ak_trade_expansion-$TE_VERSION.jar"
+          printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+            '<project xmlns="http://maven.apache.org/POM/4.0.0">' \
+            '  <modelVersion>4.0.0</modelVersion>' \
+            '  <groupId>com.akf.tradeexpansion</groupId>' \
+            '  <artifactId>ak_trade_expansion</artifactId>' \
+            "  <version>$TE_VERSION</version>" \
+            '</project>' > "$dir/ak_trade_expansion-$TE_VERSION.pom"
+          ls -l "$dir"
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build, tests and distribution zip

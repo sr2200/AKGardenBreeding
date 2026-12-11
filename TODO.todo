@@ -6,7 +6,9 @@ AK Garden Breeding:
       0.5.0+26.4 にした（ビルドと単体テストは通った）。breaks は <0.4.0 のまま（26.4 版の Trade Expansion は 0.5.0 から。0.4.0 は 26.3 用なので 26.4 では読み込まれない）
     ✔ GitHub Releases を自動で作る .github/workflows/release.yml と Docs/release/post-github.md を作る（AK Evolving Blueprints と同じ作り） @done(26-12-12)
       CI には Trade Expansion の API が無いので、trade_expansion_version のタグ（v0.5.0）を Trade Expansion の公開リポジトリから取ってきて publishToMavenLocal -Prelease してからビルドする
-    ☐ 次の版のタグを push したら、Actions の release が通るか・Release に zip と jar が付くか（名前に +26.4 が残るか）を gh release view で確かめる（初めて動かすので）。v0.1.0 の Release（Pre-release、古い名前の zip）をどうするかも決める
+    ✔ v0.2.0 の Release を出す @done(26-12-12)
+      Actions の release は、Trade Expansion をビルドする所で Maven Central の 429 Too Many Requests が3回続いて止まった。手元の release.bat の zip と jar で gh release create した（説明は release.yml と同じ作り方）。release.yml は Trade Expansion の Release の api.jar を落とす形に直した（手元で同じ手順を -Dmaven.repo.local で試してコンパイルが通った）
+    ☐ 次の版のタグを push したら、直した release.yml が通るか・Release に zip と jar が付くか（名前に +26.4 が残るか）を gh release view で確かめる。v0.1.0 の Release（Pre-release、古い名前の zip）をどうするかも決める
 
   Minecraft 26.4 に移す（26-12-09。ブランチ mc-26.4。../Minecraft26.4移行ガイド.md の 11章）:
     ✔ 版を 26.4 にし（Fabric API 0.169.2+26.4・YACL 3.9.11+26.4-fabric・Mod Menu 22.0.0-beta.2）、コードを直して build.bat（単体テストまで）を通す @done(26-12-09)
