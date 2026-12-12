@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:first_cross",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "bee_cross"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:honeycomb"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.bee_cross.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.bee_cross.description"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

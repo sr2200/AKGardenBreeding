@@ -1,0 +1,24 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "ak_garden:item/flower_crown",
+    "tints": [
+      {
+        "type": "ak_garden:bouquet_color",
+        "index": 0
+      },
+      {
+        "type": "ak_garden:bouquet_color",
+        "index": 1
+      },
+      {
+        "type": "ak_garden:bouquet_color",
+        "index": 2
+      },
+      {
+        "type": "ak_garden:bouquet_color",
+        "index": 3
+      }
+    ]
+  }
+}

@@ -118,7 +118,9 @@ public final class ConfigScreen {
 				.option(intField("natural.bee_boost", dc.beeBoost, () -> c.beeBoost, v -> c.beeBoost = v, 1, 10000))
 				.option(intField("natural.bee_range", dc.beeRange, () -> c.beeRange, v -> c.beeRange = v, 0, 32))
 				.option(intField("natural.range", dc.range, () -> c.range, v -> c.range = v, 1, 8))
-				.option(doubleField("natural.selection", dc.selection, () -> c.selection, v -> c.selection = v, 0, 10));
+				.option(doubleField("natural.selection", dc.selection, () -> c.selection, v -> c.selection = v, 0, 10))
+				.option(bool("natural.bees", dc.bees, () -> c.bees, v -> c.bees = v))
+				.option(intField("natural.bee_chance", dc.beeChance, () -> c.beeChance, v -> c.beeChance = v, 0, 100));
 
 		GardenConfig.Almanac a = edit.almanac, da = d.almanac;
 		ConfigCategory.Builder almanac = category("almanac")
@@ -140,7 +142,9 @@ public final class ConfigScreen {
 				.option(longField("show.prize_gold", ds.prizeGold, () -> s.prizeGold, v -> s.prizeGold = v))
 				.option(longField("show.prize_silver", ds.prizeSilver, () -> s.prizeSilver, v -> s.prizeSilver = v))
 				.option(longField("show.prize_bronze", ds.prizeBronze, () -> s.prizeBronze, v -> s.prizeBronze = v))
-				.option(longField("show.prize_effort", ds.prizeEffort, () -> s.prizeEffort, v -> s.prizeEffort = v));
+				.option(longField("show.prize_effort", ds.prizeEffort, () -> s.prizeEffort, v -> s.prizeEffort = v))
+				.option(bool("show.village", ds.village, () -> s.village, v -> s.village = v))
+				.option(doubleField("show.village_prize", ds.villagePrize, () -> s.villagePrize, v -> s.villagePrize = v, 1, 5));
 
 		// クライアントだけの設定はいちばん後ろの「画面」のタブ（設計書 8.3・8.4）。ほかの人のサーバーでも変えられる
 		ClientConfig dc0 = new ClientConfig();

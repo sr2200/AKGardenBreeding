@@ -1,6 +1,7 @@
 package com.akf.garden.registry;
 
 import com.akf.garden.AkGarden;
+import com.akf.garden.component.BouquetData;
 import com.akf.garden.component.GenomeData;
 import com.akf.garden.component.GoalData;
 import com.akf.garden.component.PollenData;
@@ -46,6 +47,10 @@ public final class ModDataComponents {
 	/** 目標の札に書いた目標（設計書 4.9）。 */
 	public static final DataComponentType<Goal> GOAL = register("goal",
 			DataComponentType.<Goal>builder().persistent(GoalData.CODEC).networkSynchronized(GoalData.STREAM_CODEC).build());
+
+	/** 花束・花冠に入れた花の並び（設計書 5.10）。 */
+	public static final DataComponentType<BouquetData> BOUQUET = register("bouquet",
+			DataComponentType.<BouquetData>builder().persistent(BouquetData.CODEC).networkSynchronized(BouquetData.STREAM_CODEC).build());
 
 	private ModDataComponents() {
 	}

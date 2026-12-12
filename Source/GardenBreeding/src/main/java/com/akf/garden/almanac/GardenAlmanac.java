@@ -73,6 +73,12 @@ public final class GardenAlmanac {
 	public static final String NAMED_ALL = "named_all";
 	public static final String SHOW_GOLD = "show_gold";
 	public static final String THEME_GOLD = "theme_gold";
+	/** ミツバチの受粉で種が植わった（設計書 5.9・6.2）。 */
+	public static final String BEE_CROSS = "bee_cross";
+	/** 花束を作った（設計書 5.10・6.2）。 */
+	public static final String BOUQUET = "bouquet";
+	/** 村の品評会で金賞（設計書 7.4.2・6.2）。 */
+	public static final String VILLAGE_GOLD = "village_gold";
 
 	// 庭の日記の種類（設計書 6.7）。文はクライアントで言語ファイルから作る
 	public static final String DIARY_START = "start";

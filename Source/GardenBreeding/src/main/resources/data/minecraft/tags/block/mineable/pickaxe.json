@@ -2,6 +2,8 @@
   "values": [
     "ak_garden:single_trophy",
     "ak_garden:garden_trophy",
-    "ak_garden:theme_trophy"
+    "ak_garden:theme_trophy",
+    "ak_garden:bouquet_trophy",
+    "ak_garden:flower_vase"
   ]
 }

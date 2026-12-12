@@ -82,6 +82,10 @@ public final class GardenRules {
 	public static volatile int SHOW_GARDEN_HEIGHT = 3;
 	/** 鉢植え台を出せる、看板からの距離（既定 8）。 */
 	public static volatile int SHOW_STAND_RANGE = 8;
+	/** 村の品評会（設計書 7.4.2）。 */
+	public static volatile boolean SHOW_VILLAGE = true;
+	/** 村の品評会の賞金の倍率。 */
+	public static volatile double SHOW_VILLAGE_PRIZE = 1.5;
 	/** 賞の基準点と、図鑑で基準点が上がる分。 */
 	public static volatile Ribbon.Thresholds RIBBONS = Ribbon.Thresholds.DEFAULT;
 	private static volatile long[] prizes = {300, 150, 60, 20};
@@ -89,6 +93,12 @@ public final class GardenRules {
 	/** 品評会の賞金（銅貨換算。AK Trade Expansion が入っている時だけ。設計書 11.2）。 */
 	public static long prizeOf(Ribbon ribbon) {
 		return prizes[ribbon.ordinal()];
+	}
+
+	/** 品評会の賞金。村の品評会の申し込みなら {@link #SHOW_VILLAGE_PRIZE} 倍（端は切り捨て。設計書 7.4.2）。 */
+	public static long prizeOf(Ribbon ribbon, boolean village) {
+		long base = prizeOf(ribbon);
+		return village ? (long) Math.floor(base * SHOW_VILLAGE_PRIZE) : base;
 	}
 
 	// ---- 近い血
@@ -132,6 +142,10 @@ public final class GardenRules {
 	public static volatile int NATURAL_RANGE = 3;
 	/** 父を選ぶ時の、選ばれやすさの強さ（既定 0.5）。 */
 	public static volatile double NATURAL_SELECTION = 0.5;
+	/** ミツバチの受粉（設計書 5.9）。 */
+	public static volatile boolean NATURAL_BEES = true;
+	/** ミツバチの受粉の確率（%）。 */
+	public static volatile int NATURAL_BEE_CHANCE = 50;
 
 	/** その系統の交叉の決まり（設定の値に、データパック {@code strain} の上書きを重ねたもの）。 */
 	public static CrossoverSettings crossover(String strain) {
@@ -192,6 +206,8 @@ public final class GardenRules {
 		NATURAL_BEE_RANGE = c.beeRange;
 		NATURAL_RANGE = c.range;
 		NATURAL_SELECTION = c.selection;
+		NATURAL_BEES = c.bees;
+		NATURAL_BEE_CHANCE = c.beeChance;
 
 		MAGNIFIER_MARKS_AT = config.almanac.marksAt;
 		MAGNIFIER_GENES_AT = config.almanac.genesAt;
@@ -202,6 +218,8 @@ public final class GardenRules {
 		SHOW_GARDEN_RADIUS = s.gardenRadius;
 		SHOW_GARDEN_HEIGHT = s.gardenHeight;
 		SHOW_STAND_RANGE = s.standRange;
+		SHOW_VILLAGE = s.village;
+		SHOW_VILLAGE_PRIZE = s.villagePrize;
 		int drop = relaxed ? RELAXED_RIBBON_DROP : 0;
 		RIBBONS = new Ribbon.Thresholds(s.gold - drop, s.silver - drop, s.bronze - drop, s.varietiesPerPoint, s.maxRaise);
 		prizes = new long[] {s.prizeGold, s.prizeSilver, s.prizeBronze, s.prizeEffort};

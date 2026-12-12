@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:root",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "bouquet"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_garden:bouquet"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.bouquet.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.bouquet.description"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 10
+  }
+}

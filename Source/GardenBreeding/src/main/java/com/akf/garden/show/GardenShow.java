@@ -2,6 +2,9 @@ package com.akf.garden.show;
 
 import com.akf.garden.almanac.GardenAlmanac;
 import com.akf.garden.block.DisplayStandBlockEntity;
+import com.akf.garden.block.FlowerVaseBlockEntity;
+import com.akf.garden.component.BouquetData;
+import com.akf.garden.item.Bouquets;
 import com.akf.garden.block.FlowerActions;
 import com.akf.garden.block.ShowSignBlockEntity;
 import com.akf.garden.block.TrophyBlock;
@@ -67,6 +70,7 @@ public final class GardenShow {
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % CHECK_INTERVAL == 0) tick(server);
+			if (server.getTickCount() % VillageShow.INTERVAL == 0) VillageShow.tick(server);
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> deliver(handler.getPlayer(), ShowState.get(server).takePending(handler.getPlayer().getUUID())));
 	}
@@ -141,7 +145,7 @@ public final class GardenShow {
 				Ribbon ribbon = GardenRules.RIBBONS.of(e.score(), almanac.of(e.player()).varieties().size());
 				String theme = e.division().equals(Division.THEME.id()) ? state.theme() : "";
 				byPlayer.computeIfAbsent(e.player(), p -> new ArrayList<>())
-						.add(new ShowState.Result(e.player(), state.show(), e.division(), e.score(), ribbon.id(), rank, list.size(), theme));
+						.add(new ShowState.Result(e.player(), state.show(), e.division(), e.score(), ribbon.id(), rank, list.size(), theme, e.village()));
 			}
 		}
 		byPlayer.forEach((player, results) -> {
@@ -150,6 +154,7 @@ public final class GardenShow {
 			if (online != null) deliver(online, results);
 			else results.forEach(state::addPending);
 		});
+		VillageShow.celebrate(server, byPlayer);
 	}
 
 	/** 結果を知らせ、リボンを渡し、進捗に知らせる。 */
@@ -166,7 +171,7 @@ public final class GardenShow {
 			ItemStack stack = new ItemStack(ribbonItem(ribbon));
 			stack.set(ModDataComponents.RIBBON, ribbonData(r, theme));
 			FlowerActions.give(player, stack, player.level(), player.blockPosition());
-			TradeCompat.prize(player, ribbon);
+			TradeCompat.prize(player, ribbon, r.village());
 			if (ribbon == Ribbon.GOLD) {
 				// 部門で初めての金賞なら、トロフィーも渡す（設計書 7.5）
 				TrophyBlock trophy = ModBlocks.trophyFor(r.division());
@@ -177,6 +182,7 @@ public final class GardenShow {
 				}
 				GardenAlmanac.event(player.level().getServer(), player.getUUID(), GardenAlmanac.SHOW_GOLD);
 				if (r.division().equals(Division.THEME.id())) GardenAlmanac.event(player.level().getServer(), player.getUUID(), GardenAlmanac.THEME_GOLD);
+				if (r.village()) GardenAlmanac.event(player.level().getServer(), player.getUUID(), GardenAlmanac.VILLAGE_GOLD);
 			}
 		}
 	}
@@ -242,7 +248,8 @@ public final class GardenShow {
 		boolean active = isActive(level, pos, sign.owner());
 		int day = GardenAlmanac.day(server);
 		ShowThemes.Theme theme = currentTheme(server);
-		ShowInfoS2C.Header header = new ShowInfoS2C.Header(pos, owner, active, state.show() + 1, daysLeft(state.show(), day));
+		ShowInfoS2C.Header header = new ShowInfoS2C.Header(pos, owner, active, state.show() + 1, daysLeft(state.show(), day),
+				VillageShow.isVillageSign(level, pos));
 		ShowInfoS2C.ThemeView themeView = theme == null ? new ShowInfoS2C.ThemeView(Optional.empty(), Goal.ANY, "")
 				: new ShowInfoS2C.ThemeView(Optional.of(theme.name()), theme.goal(), theme.biome() == null ? "" : theme.biome());
 		List<ShowInfoS2C.EntryView> entries = new ArrayList<>();
@@ -250,12 +257,22 @@ public final class GardenShow {
 		List<ShowInfoS2C.StandView> stands = new ArrayList<>();
 		if (owner && active) {
 			for (DisplayStandBlockEntity stand : ShowJudge.stands(level, pos)) {
-				stands.add(new ShowInfoS2C.StandView(stand.getBlockPos(), describe(stand)));
+				stands.add(new ShowInfoS2C.StandView(stand.getBlockPos(), describe(stand), false));
+			}
+			for (FlowerVaseBlockEntity vase : ShowJudge.vases(level, pos)) {
+				stands.add(new ShowInfoS2C.StandView(vase.getBlockPos(), describe(vase), true));
 			}
 		}
 		List<Component> results = new ArrayList<>();
 		for (ShowState.Result r : state.lastResults(player.getUUID())) results.add(resultLine(r));
 		ServerPlayNetworking.send(player, new ShowInfoS2C(header, themeView, entries, stands, results));
+	}
+
+	/** 花瓶の行：「花瓶：そろいの花束（5本・点 45）」。 */
+	private static Component describe(FlowerVaseBlockEntity vase) {
+		BouquetData flowers = vase.flowers();
+		return Component.translatable("screen.ak_garden.show.vase", Component.translatable("item.ak_garden.bouquet." + Bouquets.style(flowers).id()),
+				flowers.flowers().size(), Bouquets.score(flowers));
 	}
 
 	private static Component describe(DisplayStandBlockEntity stand) {
@@ -293,7 +310,13 @@ public final class GardenShow {
 		Division division = Division.byId(action);
 		if (division == null) return;
 		int score;
-		if (division == Division.GARDEN) {
+		if (division == Division.BOUQUET) {
+			if (standPos.distSqr(signPos) > (double) GardenRules.SHOW_STAND_RANGE * GardenRules.SHOW_STAND_RANGE
+					|| !(level.getBlockEntity(standPos) instanceof FlowerVaseBlockEntity vase) || (score = ShowJudge.bouquet(vase)) < 0) {
+				tell(player, "no_vase");
+				return;
+			}
+		} else if (division == Division.GARDEN) {
 			score = ShowJudge.garden(level, signPos, player.getUUID(), otherSigns(level, player.getUUID()));
 			if (score < 0) {
 				tell(player, "no_bloom");
@@ -311,17 +334,22 @@ public final class GardenShow {
 			}
 			score = division == Division.SINGLE ? ShowJudge.single(stand) : ShowJudge.theme(stand, currentTheme(server));
 		}
-		enter(player, division, score);
+		enter(player, division, score, VillageShow.isVillageSign(level, signPos));
 		openSign(player, signPos);
 	}
 
 	/** 申し込む（点数の高い方を残す）。 */
 	public static void enter(ServerPlayer player, Division division, int score) {
+		enter(player, division, score, false);
+	}
+
+	/** 申し込む（点数の高い方を残す）。{@code village} は村の看板からの申し込みか（設計書 7.4.2）。 */
+	public static void enter(ServerPlayer player, Division division, int score, boolean village) {
 		ShowState state = ShowState.get(player.level().getServer());
 		if (state.show() < 0) tick(player.level().getServer());
 		ShowState.Entry before = state.entry(player.getUUID(), division.id());
 		Component name = Component.translatable("show.ak_garden.division." + division.id());
-		if (state.enter(new ShowState.Entry(player.getUUID(), player.getGameProfile().name(), division.id(), score))) {
+		if (state.enter(new ShowState.Entry(player.getUUID(), player.getGameProfile().name(), division.id(), score, village))) {
 			player.sendSystemMessage(Component.translatable("message.ak_garden.show.entered", name, score).withStyle(ChatFormatting.GREEN));
 		} else {
 			player.sendSystemMessage(Component.translatable("message.ak_garden.show.kept", name, score, before.score()).withStyle(ChatFormatting.YELLOW));

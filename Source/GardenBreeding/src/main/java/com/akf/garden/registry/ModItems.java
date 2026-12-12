@@ -57,6 +57,11 @@ public final class ModItems {
 			p -> new SeedPouchItem(p.component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)), 1);
 	public static final CutFlowerItem CUT_FLOWER = register("cut_flower", p -> new CutFlowerItem(p.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)), 64);
 	/** 腐葉土（設計書 5.2）。花壇の土の材料・まく・苗床に入れる。 */
+	/** 花束・花冠（設計書 5.10）。 */
+	public static final com.akf.garden.item.BouquetItem BOUQUET = register("bouquet", com.akf.garden.item.BouquetItem::new, 1);
+	public static final com.akf.garden.item.FlowerCrownItem FLOWER_CROWN = register("flower_crown",
+			p -> new com.akf.garden.item.FlowerCrownItem(p.equippable(net.minecraft.world.entity.EquipmentSlot.HEAD)), 1);
+
 	public static final Item MULCH = register("mulch", Item::new, 64);
 
 	/** 変わり咲きの肥料（設計書 4.4.2）。 */

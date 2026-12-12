@@ -1,0 +1,49 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ak_garden:block/flower_vase"
+      }
+    },
+    {
+      "when": {
+        "flowers": "1|2|3|4|5"
+      },
+      "apply": {
+        "model": "ak_garden:block/flower_vase_head_0"
+      }
+    },
+    {
+      "when": {
+        "flowers": "2|3|4|5"
+      },
+      "apply": {
+        "model": "ak_garden:block/flower_vase_head_1"
+      }
+    },
+    {
+      "when": {
+        "flowers": "3|4|5"
+      },
+      "apply": {
+        "model": "ak_garden:block/flower_vase_head_2"
+      }
+    },
+    {
+      "when": {
+        "flowers": "4|5"
+      },
+      "apply": {
+        "model": "ak_garden:block/flower_vase_head_3"
+      }
+    },
+    {
+      "when": {
+        "flowers": "5"
+      },
+      "apply": {
+        "model": "ak_garden:block/flower_vase_head_4"
+      }
+    }
+  ]
+}

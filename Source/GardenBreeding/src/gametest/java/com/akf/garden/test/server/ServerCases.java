@@ -252,7 +252,13 @@ public final class ServerCases {
 				new ServerCase("saved-data-codecs", ServerCases::savedDataCodecs),
 				new ServerCase("registry-name-rules", ServerCases::registryNameRules),
 				new ServerCase("breeding-bed-catches-up", ServerCases::breedingBedCatchesUp),
-				new ServerCase("flower-text-keys-exist", ServerCases::flowerTextKeys));
+				new ServerCase("flower-text-keys-exist", ServerCases::flowerTextKeys),
+				new ServerCase("bee-pollination", ServerCases::beePollination),
+				new ServerCase("bee-no-cross-tag", ServerCases::beeNoCrossTag),
+				new ServerCase("crown-calms-bees", ServerCases::crownCalmsBees),
+				new ServerCase("bouquet-and-crown-recipes", ServerCases::bouquetRecipes),
+				new ServerCase("flower-vase", ServerCases::flowerVase),
+				new ServerCase("village-show", ServerCases::villageShow));
 	}
 
 	/** 道具を手に持って、ブロックの上の面を右クリックした時と同じに使う。 */
@@ -744,7 +750,7 @@ public final class ServerCases {
 		check(state.awardTrophy(player, "single"), "no first trophy");
 		check(!state.awardTrophy(player, "single"), "a second trophy for the same division");
 		check(state.awardTrophy(player, "theme"), "no trophy for another division");
-		for (String d : new String[] {"single", "garden", "theme"}) check(ModBlocks.trophyFor(d) != null, "no trophy block for " + d);
+		for (String d : new String[] {"single", "garden", "theme", "bouquet"}) check(ModBlocks.trophyFor(d) != null, "no trophy block for " + d);
 	}
 
 	private static void plantGrowCutDig(GameTestHelper helper) {
@@ -1339,6 +1345,213 @@ public final class ServerCases {
 		} finally {
 			com.akf.garden.data.StrainRules.replace(java.util.Map.of());
 		}
+	}
+
+	/** 試す場所を空にする（前のケースの花が掛け合わせに入らないように）。 */
+	private static void clearArea(GameTestHelper helper, BlockPos from, BlockPos to) {
+		ServerLevel level = helper.getLevel();
+		for (BlockPos p : BlockPos.betweenClosed(helper.absolutePos(from), helper.absolutePos(to))) {
+			if (!level.getBlockState(p).isAir()) level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+		}
+	}
+
+	private static net.minecraft.world.entity.animal.bee.Bee bee(GameTestHelper helper) {
+		var bee = net.minecraft.world.entity.EntityTypes.BEE.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		check(bee != null, "no bee");
+		return bee;
+	}
+
+	/**
+	 * ミツバチの受粉（設計書 5.9）：咲いている品種の花だけがミツバチを呼ぶ。ミツバチは寄った花の花粉を持ち、
+	 * 同じ系統の別の花に寄ると掛け合わせて、空いた花壇の土に種を植える。
+	 */
+	private static void beePollination(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		clearArea(helper, new BlockPos(0, 15, 8), new BlockPos(12, 17, 16));
+		BlockPos father = bloomingFlower(helper, new BlockPos(3, 15, 12), "RybD-SLlPn-000001");
+		BlockPos mother = bloomingFlower(helper, new BlockPos(5, 15, 12), "rybD-SLlPn-000001");
+		BlockPos empty = helper.absolutePos(new BlockPos(6, 15, 12));
+		level.setBlockAndUpdate(empty, ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		check(com.akf.garden.breeding.BeePollination.attracts(level.getBlockState(father)) == Boolean.TRUE, "a blooming flower does not attract bees");
+		check(com.akf.garden.breeding.BeePollination.attracts(Blocks.STONE.defaultBlockState()) == null, "stone is judged by the mod");
+		check(net.minecraft.world.entity.animal.bee.Bee.attractsBees(level.getBlockState(father)), "the bee mixin does not see the flower");
+
+		var bee = bee(helper);
+		var pollen = com.akf.garden.breeding.BeePollination.POLLEN;
+		check(!com.akf.garden.breeding.BeePollination.visit(level, bee, father, 1.0, Randoms.of(level.getRandom())), "crossed with no pollen");
+		check(bee.getAttached(pollen) != null && bee.getAttached(pollen).from().equals(father), "the bee did not take pollen");
+		check(!com.akf.garden.breeding.BeePollination.visit(level, bee, father, 1.0, Randoms.of(level.getRandom())), "crossed with its own pollen");
+		boolean crossed = false;
+		for (int i = 0; i < 20 && !crossed; i++) {
+			com.akf.garden.breeding.BeePollination.visit(level, bee, father, 1.0, Randoms.of(level.getRandom()));
+			crossed = com.akf.garden.breeding.BeePollination.visit(level, bee, mother, 1.0, Randoms.of(level.getRandom()));
+		}
+		check(crossed, "the bee never crossed");
+		BlockState sprout = level.getBlockState(empty.above());
+		check(sprout.getBlock() == ModBlocks.TULIP && sprout.getValue(BreedFlowerBlock.STAGE) == FlowerStage.SPROUT, "no sprout: " + sprout);
+		check(blockEntity(helper, empty.above(), BreedFlowerBlockEntity.class).genome().ancestors().mother() != null, "the sprout is not a child");
+
+		// 古い花粉では掛け合わせない
+		level.removeBlock(empty.above(), false);
+		var old = new com.akf.garden.breeding.BeePollination.BeePollen("tulip", blockEntity(helper, father, BreedFlowerBlockEntity.class).genome(),
+				level.getGameTime() - com.akf.garden.breeding.BeePollination.POLLEN_TICKS - 1, father);
+		BlockPos mother2 = bloomingFlower(helper, new BlockPos(9, 15, 12), "rybD-SLlPn-000001");
+		level.setBlockAndUpdate(helper.absolutePos(new BlockPos(10, 15, 12)), ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		for (int i = 0; i < 10; i++) {
+			bee.setAttached(pollen, old);
+			check(!com.akf.garden.breeding.BeePollination.visit(level, bee, mother2, 1.0, Randoms.of(level.getRandom())), "crossed with stale pollen");
+		}
+		// 咲いていない花は呼ばない
+		level.setBlockAndUpdate(mother2, level.getBlockState(mother2).setValue(BreedFlowerBlock.STAGE, FlowerStage.BUD));
+		check(com.akf.garden.breeding.BeePollination.attracts(level.getBlockState(mother2)) == Boolean.FALSE, "a bud attracts bees");
+		bee.discard();
+	}
+
+	/** 掛け合わせない札の周りでは、ミツバチは掛け合わせず花粉も取らない（設計書 5.9）。 */
+	private static void beeNoCrossTag(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		clearArea(helper, new BlockPos(0, 15, 8), new BlockPos(12, 17, 16));
+		BlockPos father = bloomingFlower(helper, new BlockPos(3, 15, 12), "RybD-SLlPn-000001");
+		BlockPos mother = bloomingFlower(helper, new BlockPos(5, 15, 12), "rybD-SLlPn-000001");
+		level.setBlockAndUpdate(helper.absolutePos(new BlockPos(6, 15, 12)), ModBlocks.FLOWERBED_SOIL.defaultBlockState());
+		var bee = bee(helper);
+		var pollen = com.akf.garden.breeding.BeePollination.POLLEN;
+		com.akf.garden.breeding.BeePollination.visit(level, bee, father, 1.0, Randoms.of(level.getRandom()));
+		check(bee.getAttached(pollen) != null, "the bee did not take pollen");
+		BlockPos tag = helper.absolutePos(new BlockPos(5, 16, 14));
+		level.setBlockAndUpdate(tag, ModBlocks.NO_CROSS_TAG.defaultBlockState());
+		for (int i = 0; i < 10; i++) {
+			check(!com.akf.garden.breeding.BeePollination.visit(level, bee, mother, 1.0, Randoms.of(level.getRandom())), "crossed next to a no-cross tag");
+			check(bee.getAttached(pollen).from().equals(father), "took pollen next to a no-cross tag");
+		}
+		level.removeBlock(tag, false);
+		bee.discard();
+	}
+
+	/** 花冠をかぶっていると、ミツバチに狙われない（設計書 5.10）。 */
+	private static void crownCalmsBees(GameTestHelper helper) {
+		ServerPlayer player = handPlayer(helper);
+		var bee = bee(helper);
+		bee.setTarget(player);
+		check(bee.getTarget() == player, "the bee did not target a bare head");
+		bee.setTarget(null);
+		player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(ModItems.FLOWER_CROWN));
+		check(com.akf.garden.item.FlowerCrownItem.wears(player), "the crown is not worn");
+		bee.setTarget(player);
+		check(bee.getTarget() == null, "the bee targets a crowned player");
+		bee.discard();
+	}
+
+	private static ItemStack cutFlower(String variety) {
+		ItemStack flower = new ItemStack(ModItems.CUT_FLOWER);
+		flower.set(ModDataComponents.VARIETY, variety);
+		return flower;
+	}
+
+	private static net.minecraft.world.item.crafting.CraftingInput grid(ItemStack... items) {
+		List<ItemStack> list = new java.util.ArrayList<>(List.of(items));
+		while (list.size() < 9) list.add(ItemStack.EMPTY);
+		return net.minecraft.world.item.crafting.CraftingInput.of(3, 3, list);
+	}
+
+	/** 花束（切り花3〜5本と紙）と花冠（切り花4本と糸）のレシピ（設計書 5.3・5.10）。 */
+	private static void bouquetRecipes(GameTestHelper helper) {
+		var level = helper.getLevel();
+		var bouquet = com.akf.garden.recipe.BouquetRecipe.BOUQUET;
+		var crown = com.akf.garden.recipe.BouquetRecipe.CROWN;
+		ItemStack red = cutFlower("tulip/red/normal/single/medium/plain/none");
+		ItemStack paper = new ItemStack(net.minecraft.world.item.Items.PAPER);
+		ItemStack string = new ItemStack(net.minecraft.world.item.Items.STRING);
+		var three = grid(red, red, red, paper);
+		check(bouquet.matches(three, level), "3 flowers and paper do not make a bouquet");
+		ItemStack made = bouquet.assemble(three);
+		check(made.is(ModItems.BOUQUET), "the bouquet recipe gave " + made);
+		var data = made.get(ModDataComponents.BOUQUET);
+		check(data != null && data.flowers().size() == 3, "the bouquet does not keep 3 flowers: " + data);
+		check(com.akf.garden.item.Bouquets.style(data) == com.akf.garden.core.show.BouquetScoring.Style.UNIFORM, "3 same flowers are not uniform");
+		check(com.akf.garden.item.Bouquets.score(data) > 0, "the bouquet has no score");
+		check(bouquet.matches(grid(red, red, red, red, red, paper), level), "5 flowers do not make a bouquet");
+		check(!bouquet.matches(grid(red, red, paper), level), "2 flowers made a bouquet");
+		check(!bouquet.matches(grid(red, red, red, red, red, red, paper), level), "6 flowers made a bouquet");
+		check(!bouquet.matches(grid(red, red, red, paper, paper), level), "2 papers made a bouquet");
+		check(!bouquet.matches(grid(red, red, red, red, string), level), "string made a bouquet");
+		var four = grid(red, red, red, red, string);
+		check(crown.matches(four, level), "4 flowers and string do not make a crown");
+		ItemStack wreath = crown.assemble(four);
+		check(wreath.is(ModItems.FLOWER_CROWN) && wreath.get(ModDataComponents.BOUQUET) != null, "the crown recipe gave " + wreath);
+		check(!crown.matches(grid(red, red, red, string), level), "3 flowers made a crown");
+		check(!crown.matches(grid(red, red, red, red, paper), level), "paper made a crown");
+	}
+
+	/**
+	 * 花瓶（設計書 5.10）：切り花を5本まで挿せて、見た目の本数が変わる。素手で最後の1本を取り出す。花束は空の花瓶にだけ挿せる。
+	 * 花束の部の点数は3本から。壊すと中身が落ちる。
+	 */
+	private static void flowerVase(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		clearArea(helper, new BlockPos(0, 15, 8), new BlockPos(12, 17, 16));
+		BlockPos pos = helper.absolutePos(new BlockPos(2, 15, 10));
+		level.setBlockAndUpdate(pos, ModBlocks.FLOWER_VASE.defaultBlockState());
+		var vase = blockEntity(helper, pos, com.akf.garden.block.FlowerVaseBlockEntity.class);
+		ServerPlayer player = handPlayer(helper);
+		var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+		String[] colors = {"red", "orange", "yellow", "white", "pink", "blue"};
+		for (int i = 0; i < colors.length; i++) {
+			ItemStack flower = cutFlower("tulip/" + colors[i] + "/normal/single/medium/plain/none");
+			player.setItemInHand(InteractionHand.MAIN_HAND, flower);
+			var result = level.getBlockState(pos).useItemOn(flower, level, player, InteractionHand.MAIN_HAND, hit);
+			if (i < 5) {
+				check(result.consumesAction(), "could not add flower " + (i + 1));
+				check(level.getBlockState(pos).getValue(com.akf.garden.block.FlowerVaseBlock.FLOWERS) == i + 1, "vase state after " + (i + 1));
+				check(flower.isEmpty(), "the flower was not used up");
+				if (i == 1) check(com.akf.garden.show.ShowJudge.bouquet(vase) == -1, "2 flowers have a bouquet score");
+			} else {
+				check(!result.consumesAction(), "a 6th flower went in");
+			}
+		}
+		check(com.akf.garden.show.ShowJudge.bouquet(vase) >= 0, "5 flowers have no bouquet score");
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		check(level.getBlockState(pos).useWithoutItem(level, player, hit).consumesAction(), "could not take a flower out");
+		check(vase.flowerCount() == 4 && level.getBlockState(pos).getValue(com.akf.garden.block.FlowerVaseBlock.FLOWERS) == 4, "taking out left " + vase.flowerCount());
+		check("tulip/pink/normal/single/medium/plain/none".equals(player.getInventory().getItem(player.getInventory().getSelectedSlot()).get(ModDataComponents.VARIETY))
+				|| player.getInventory().contains(s -> "tulip/pink/normal/single/medium/plain/none".equals(s.get(ModDataComponents.VARIETY))),
+				"the last flower did not come back");
+
+		// 花束は空の花瓶にだけ
+		ItemStack bouquet = com.akf.garden.recipe.BouquetRecipe.BOUQUET.assemble(grid(cutFlower("tulip/red/normal/single/medium/plain/none"),
+				cutFlower("tulip/red/normal/single/medium/plain/none"), cutFlower("tulip/red/normal/single/medium/plain/none"),
+				new ItemStack(net.minecraft.world.item.Items.PAPER)));
+		check(!vase.canAdd(bouquet), "a bouquet goes into a vase with flowers");
+		vase.takeAll();
+		check(vase.canAdd(bouquet), "a bouquet does not go into an empty vase");
+		vase.add(bouquet);
+		com.akf.garden.block.FlowerVaseBlock.sync(level, pos, vase);
+		check(vase.hasBouquet() && vase.flowerCount() == 3, "the bouquet in the vase has " + vase.flowerCount());
+		check(!vase.canAdd(cutFlower("tulip/red/normal/single/medium/plain/none")), "a flower goes into a vase with a bouquet");
+
+		// 壊すと花束が落ちる
+		level.destroyBlock(pos, true);
+		var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2));
+		check(drops.stream().anyMatch(e -> e.getItem().is(ModItems.BOUQUET)), "the bouquet did not drop");
+		check(drops.stream().anyMatch(e -> e.getItem().is(ModBlocks.FLOWER_VASE.asItem())), "the vase did not drop");
+		drops.forEach(net.minecraft.world.entity.Entity::discard);
+	}
+
+	/** 村の品評会（設計書 7.4.2）：賞金は倍率をかけて切り捨て。鐘の近くの看板だけが村の看板。 */
+	private static void villageShow(GameTestHelper helper) {
+		var gold = com.akf.garden.core.show.Ribbon.GOLD;
+		long base = com.akf.garden.breeding.GardenRules.prizeOf(gold);
+		check(com.akf.garden.breeding.GardenRules.prizeOf(gold, false) == base, "a plain show changed the prize");
+		check(com.akf.garden.breeding.GardenRules.prizeOf(gold, true) == (long) Math.floor(base * com.akf.garden.breeding.GardenRules.SHOW_VILLAGE_PRIZE),
+				"the village prize is not multiplied");
+		ServerLevel level = helper.getLevel();
+		BlockPos sign = helper.absolutePos(new BlockPos(2, 15, 14));
+		check(!com.akf.garden.show.VillageShow.isVillageSign(level, sign), "a sign with no bell is a village sign");
+		var entry = new ShowState.Entry(UUID.randomUUID(), "", "bouquet", 40, true);
+		var json = ShowState.Entry.CODEC.encodeStart(JsonOps.INSTANCE, entry).getOrThrow();
+		check(ShowState.Entry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().village(), "the entry lost the village flag");
+		json.getAsJsonObject().remove("village");
+		check(!ShowState.Entry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().village(), "an old entry is a village entry");
 	}
 
 	private static ItemStack plant(String genome) {

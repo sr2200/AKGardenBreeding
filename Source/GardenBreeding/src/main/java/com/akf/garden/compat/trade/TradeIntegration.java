@@ -28,8 +28,8 @@ public final class TradeIntegration {
 	}
 
 	/** 品評会の賞金を現金で渡す（つないでいる人に。つないでいない人は、リボンと一緒に次につないだ時）。 */
-	public static void prize(ServerPlayer player, Ribbon ribbon) {
-		long amount = GardenRules.prizeOf(ribbon);
+	public static void prize(ServerPlayer player, Ribbon ribbon, boolean village) {
+		long amount = GardenRules.prizeOf(ribbon, village);
 		if (amount <= 0) return;
 		TradeExpansionApi.giveCash(player, amount);
 		player.sendSystemMessage(Component.translatable("message.ak_garden.show.prize", amount).withStyle(ChatFormatting.GOLD));
@@ -43,6 +43,7 @@ public final class TradeIntegration {
 		ItemValuation.register(AkGarden.id("any_cut_flower"), TradeIntegration::cutFlower);
 		ItemValuation.register(AkGarden.id("any_plant"), stack -> genomeItem(stack, false));
 		ItemValuation.register(AkGarden.id("any_seeds"), stack -> genomeItem(stack, true));
+		ItemValuation.register(AkGarden.id("any_bouquet"), TradeIntegration::bouquet);
 	}
 
 	private static double cutFlower(ItemStack stack) {
@@ -53,6 +54,14 @@ public final class TradeIntegration {
 		int pigments = Math.max(0, GardenColors.get().pigmentsOf(key.color())); // a colour the table does not know counts as white
 		Phenotype look = new Phenotype(pigments, key.depth(), key.form(), key.size(), key.pattern(), key.special());
 		return MarketValue.cutFlower(Rarity.of(look), registered);
+	}
+
+	/** 花束・花冠（設計書 11.3）：花の倍率の合計 ×（1 ＋ 花束の点 ÷ 200）。 */
+	private static double bouquet(ItemStack stack) {
+		if (!stack.is(ModItems.BOUQUET) && !stack.is(ModItems.FLOWER_CROWN)) return -1;
+		com.akf.garden.component.BouquetData data = stack.get(ModDataComponents.BOUQUET);
+		if (data == null || data.flowers().isEmpty()) return -1;
+		return com.akf.garden.item.Bouquets.marketValue(data);
 	}
 
 	private static double genomeItem(ItemStack stack, boolean seed) {

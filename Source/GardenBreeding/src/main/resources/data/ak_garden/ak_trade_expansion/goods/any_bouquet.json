@@ -1,0 +1,29 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "ak_trade_expansion"
+      ]
+    }
+  ],
+  "item": "ak_garden:bouquet",
+  "components": {
+    "minecraft:item_name": {
+      "translate": "goods.ak_garden.any_bouquet"
+    },
+    "minecraft:lore": [
+      {
+        "translate": "goods.ak_garden.any.lore",
+        "color": "gray",
+        "italic": false
+      }
+    ]
+  },
+  "base_price": 6,
+  "elasticity": 64,
+  "target_stock": 16,
+  "buy": false,
+  "sell": true,
+  "auto_add": []
+}

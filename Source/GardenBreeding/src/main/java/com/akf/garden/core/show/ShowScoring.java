@@ -126,7 +126,7 @@ public final class ShowScoring {
 
 	/** 部門の名前（保存・言語ファイルのキー）。 */
 	public enum Division {
-		SINGLE("single"), GARDEN("garden"), THEME("theme");
+		SINGLE("single"), GARDEN("garden"), THEME("theme"), BOUQUET("bouquet");
 
 		private final String id;
 

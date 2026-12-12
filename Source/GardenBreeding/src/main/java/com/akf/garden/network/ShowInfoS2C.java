@@ -27,14 +27,16 @@ public record ShowInfoS2C(Header header, ThemeView theme, List<EntryView> entrie
 	 * @param active   持ち主の今の看板か（2つ目を立てると前の看板は使えない）
 	 * @param show     回（1 から）
 	 * @param daysLeft 品評会の日まであと何日（品評会の日なら 0）
+	 * @param village  村の看板か（設計書 7.4.2）
 	 */
-	public record Header(BlockPos sign, boolean owner, boolean active, int show, int daysLeft) {
+	public record Header(BlockPos sign, boolean owner, boolean active, int show, int daysLeft, boolean village) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, Header> STREAM_CODEC = StreamCodec.composite(
 				BlockPos.STREAM_CODEC, Header::sign,
 				ByteBufCodecs.BOOL, Header::owner,
 				ByteBufCodecs.BOOL, Header::active,
 				ByteBufCodecs.VAR_INT, Header::show,
 				ByteBufCodecs.VAR_INT, Header::daysLeft,
+				ByteBufCodecs.BOOL, Header::village,
 				Header::new);
 	}
 
@@ -55,11 +57,12 @@ public record ShowInfoS2C(Header header, ThemeView theme, List<EntryView> entrie
 				EntryView::new);
 	}
 
-	/** 範囲の中の鉢植え台1つ（株が置いてあるもの）。 */
-	public record StandView(BlockPos pos, Component description) {
+	/** 範囲の中の鉢植え台1つ（株が置いてあるもの）か、花瓶1つ（花が3本以上。{@code vase}、花束の部に出す。設計書 7.1）。 */
+	public record StandView(BlockPos pos, Component description, boolean vase) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, StandView> STREAM_CODEC = StreamCodec.composite(
 				BlockPos.STREAM_CODEC, StandView::pos,
 				ComponentSerialization.STREAM_CODEC, StandView::description,
+				ByteBufCodecs.BOOL, StandView::vase,
 				StandView::new);
 	}
 

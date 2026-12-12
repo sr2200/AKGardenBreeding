@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ak_garden:item/bouquet_wrap_3",
+    "layer1": "ak_garden:item/bouquet_head_3_0",
+    "layer2": "ak_garden:item/bouquet_head_3_1",
+    "layer3": "ak_garden:item/bouquet_head_3_2"
+  }
+}

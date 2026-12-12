@@ -7,6 +7,8 @@
     "poppy": "minecraft:block/poppy",
     "dandelion": "minecraft:block/dandelion",
     "cornflower": "minecraft:block/cornflower",
+    "allium": "minecraft:block/allium",
+    "azure_bluet": "minecraft:block/azure_bluet",
     "star": "ak_garden:block/trophy_star",
     "particle": "minecraft:block/gold_block"
   },

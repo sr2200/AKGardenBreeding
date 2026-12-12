@@ -35,8 +35,8 @@ public final class TradeCompat {
 		}
 	}
 
-	/** 品評会の賞金（入っていなければ何もしない）。 */
-	public static void prize(ServerPlayer player, Ribbon ribbon) {
-		if (LOADED) TradeIntegration.prize(player, ribbon);
+	/** 品評会の賞金（入っていなければ何もしない）。村の品評会の申し込みなら倍率を掛ける（設計書 7.4.2）。 */
+	public static void prize(ServerPlayer player, Ribbon ribbon, boolean village) {
+		if (LOADED) TradeIntegration.prize(player, ribbon, village);
 	}
 }

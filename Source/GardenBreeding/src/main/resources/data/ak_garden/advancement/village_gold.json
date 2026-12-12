@@ -1,0 +1,31 @@
+{
+  "parent": "ak_garden:show_gold",
+  "criteria": {
+    "done": {
+      "trigger": "ak_garden:garden_event",
+      "conditions": {
+        "event": "village_gold"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancements.ak_garden.village_gold.title"
+    },
+    "description": {
+      "translate": "advancements.ak_garden.village_gold.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 80
+  }
+}

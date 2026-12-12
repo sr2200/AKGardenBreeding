@@ -42,6 +42,11 @@ public final class ModBlockEntities {
 			FabricBlockEntityTypeBuilder.create(StuckFlowerBlockEntity::new, ModBlocks.STUCK_TULIP, ModBlocks.STUCK_DAISY, ModBlocks.STUCK_BELL,
 					ModBlocks.STUCK_ROSE, ModBlocks.STUCK_TORCHFLOWER, ModBlocks.STUCK_PITCHER, ModBlocks.STUCK_EYEBLOSSOM, ModBlocks.STUCK_CACTUS).build());
 
+	/** 花瓶（設計書 5.10）。 */
+	public static final BlockEntityType<com.akf.garden.block.FlowerVaseBlockEntity> FLOWER_VASE = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, AkGarden.id("flower_vase"),
+			FabricBlockEntityTypeBuilder.create(com.akf.garden.block.FlowerVaseBlockEntity::new, ModBlocks.FLOWER_VASE).build());
+
 	private ModBlockEntities() {
 	}
 

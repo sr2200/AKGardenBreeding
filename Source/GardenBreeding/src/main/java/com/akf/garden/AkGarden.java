@@ -53,7 +53,10 @@ public class AkGarden implements ModInitializer {
 		ComposterMulch.init();
 		AlmanacLectern.init();
 		TradeCompat.init();
+		com.akf.garden.breeding.BeePollination.init();
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("cut_flower_dye"), CutFlowerDyeRecipe.SERIALIZER);
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("bouquet"), com.akf.garden.recipe.BouquetRecipe.BOUQUET_SERIALIZER);
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("flower_crown"), com.akf.garden.recipe.BouquetRecipe.CROWN_SERIALIZER);
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> GardenCommand.register(dispatcher));
 		LOGGER.info("AK Garden Breeding loaded");
 	}

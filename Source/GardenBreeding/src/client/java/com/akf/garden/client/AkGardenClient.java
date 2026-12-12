@@ -49,9 +49,12 @@ public class AkGardenClient implements ClientModInitializer {
 			if (ModBlocks.stuckFor(strain.id()) != null) BlockColorRegistry.register(List.of(FlowerTint.INSTANCE), ModBlocks.stuckFor(strain.id()));
 		}
 		BlockColorRegistry.register(List.of(FlowerTint.INSTANCE, LeafGloss.INSTANCE), ModBlocks.DISPLAY_STAND);
+		BlockColorRegistry.register(VaseTint.all(com.akf.garden.core.show.BouquetScoring.MAX_FLOWERS), ModBlocks.FLOWER_VASE);
 		// アイテムモデルの着色の種類と、選び分けの種類（26.4 からクライアントのレジストリ）
 		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, AkGarden.id("flower_color"), FlowerItemTint.CODEC);
 		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, AkGarden.id("ribbon_color"), RibbonColorTint.CODEC);
+		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, AkGarden.id("bouquet_color"), BouquetTint.CODEC);
+		Registry.register(BuiltInClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, AkGarden.id("bouquet_size"), BouquetSizeProperty.TYPE);
 		Registry.register(BuiltInClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, AkGarden.id("strain"), FlowerStrainProperty.TYPE);
 		Registry.register(BuiltInClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, AkGarden.id("ribbon_emblem"), RibbonEmblemProperty.TYPE);
 		BrushKinshipHint.init();

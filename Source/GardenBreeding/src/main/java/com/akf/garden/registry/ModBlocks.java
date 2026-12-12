@@ -63,6 +63,13 @@ public final class ModBlocks {
 			.noOcclusion().lightLevel(DisplayStandBlock::lightOf)));
 	/** 品評会の看板（設計書 7.5）。 */
 	public static final ShowSignBlock SHOW_SIGN = register("show_sign", new ShowSignBlock(woodProperties("show_sign", MapColor.WOOD).noOcclusion()));
+	/** 花瓶（設計書 5.10）。 */
+	public static final com.akf.garden.block.FlowerVaseBlock FLOWER_VASE = register("flower_vase", new com.akf.garden.block.FlowerVaseBlock(BlockBehaviour.Properties.of()
+			.setId(blockKey("flower_vase"))
+			.mapColor(MapColor.TERRACOTTA_ORANGE)
+			.strength(1.0f)
+			.sound(BlockSoundSets.DECORATED_POT)
+			.noOcclusion()));
 	/** 掛け合わせない札（設計書 5.6）。 */
 	public static final NoCrossTagBlock NO_CROSS_TAG = register("no_cross_tag", new NoCrossTagBlock(BlockBehaviour.Properties.of()
 			.setId(blockKey("no_cross_tag"))
@@ -87,6 +94,7 @@ public final class ModBlocks {
 	public static final TrophyBlock SINGLE_TROPHY = trophy("single");
 	public static final TrophyBlock GARDEN_TROPHY = trophy("garden");
 	public static final TrophyBlock THEME_TROPHY = trophy("theme");
+	public static final TrophyBlock BOUQUET_TROPHY = trophy("bouquet");
 
 	private ModBlocks() {
 	}
@@ -129,6 +137,7 @@ public final class ModBlocks {
 			case "single" -> SINGLE_TROPHY;
 			case "garden" -> GARDEN_TROPHY;
 			case "theme" -> THEME_TROPHY;
+			case "bouquet" -> BOUQUET_TROPHY;
 			default -> null;
 		};
 	}

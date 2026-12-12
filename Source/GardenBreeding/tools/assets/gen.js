@@ -1376,12 +1376,17 @@ const TROPHIES = {
 	garden: [...trophyBase, cuboid([6, 8, 6], [10, 9, 10], {all: '#gold'}), cuboid([3.5, 9, 3.5], [12.5, 11, 12.5], {all: '#gold'}),
 		...smallFlower('#poppy', 6.5, 7, 10.5, 5.5), ...smallFlower('#dandelion', 9.5, 7.5, 10.5, 5), ...smallFlower('#cornflower', 8, 10, 10.5, 5)],
 	theme: [...trophyBase, ...cup, ...smallFlower('#star', 8, 8, 12.5, 6)],
+	// The bouquet section: a gold vase holding five flowers
+	bouquet: [...trophyBase, cuboid([6, 8, 6], [10, 11, 10], {all: '#gold'}), cuboid([6.5, 11, 6.5], [9.5, 12, 9.5], {all: '#gold'}),
+		...smallFlower('#poppy', 8, 8, 12, 5), ...smallFlower('#dandelion', 6.5, 7, 11.5, 4.5), ...smallFlower('#cornflower', 9.5, 7.5, 11.5, 4.5),
+		...smallFlower('#allium', 7, 9.5, 11.5, 4.5), ...smallFlower('#azure_bluet', 9.5, 9.5, 11.5, 4)],
 };
 for (const [division, elements] of Object.entries(TROPHIES)) {
 	writeJson(`models/block/${division}_trophy.json`, {
 		parent: 'minecraft:block/block',
 		textures: {wood: WOOD, gold: GOLD, plaque: T('trophy_plaque'), poppy: 'minecraft:block/poppy', dandelion: 'minecraft:block/dandelion',
-			cornflower: 'minecraft:block/cornflower', star: T('trophy_star'), particle: GOLD},
+			cornflower: 'minecraft:block/cornflower', allium: 'minecraft:block/allium', azure_bluet: 'minecraft:block/azure_bluet',
+			star: T('trophy_star'), particle: GOLD},
 		elements,
 	});
 	const variants = {};
@@ -1758,5 +1763,161 @@ blob(potatoSeeds, 10.5, 10, 2.6, 2, 'BbtSs');
 dot(potatoSeeds, 4, 8, 'B'); dot(potatoSeeds, 7, 9, 'B'); dot(potatoSeeds, 10, 10, 'B');
 writeTexture('item', 'potato_seeds', potatoSeeds);
 for (const crop of CROPS) itemModel(`${crop}_seeds`, [`${NS}:item/${crop}_seeds`], false);
+
+// ---- bouquets, flower crowns and vases (design 5.10). Each flower head is its own layer (or element) tinted with that flower's colour
+// (ak_garden:bouquet_color with its index for items, the vase's block tint with tintindex 0-4). Heads have one shape for every strain.
+
+// A round head in the seven grays, 4x4, lit from the upper left.
+const BOUQUET_HEAD = ['.LV.', 'LWVM', 'NMMD', '.ND.'];
+const WRAP = {p: 'c9b78a', P: 'f2ead2', Q: 'e2d6b4', r: 'e07a9a', R: 'c45a7a'};
+// Where each head sits (top-left corner) for 3, 4 and 5 flowers.
+const BOUQUET_HEADS = {
+	3: [[2, 3], [10, 3], [6, 1]],
+	4: [[1, 4], [5, 1], [9, 1], [11, 5]],
+	5: [[0, 5], [3, 1], [7, 0], [11, 2], [12, 6]],
+};
+const WRAP_ROWS = {
+	8: '...pPPPPPPPPp...',
+	9: '...pPQPPPPQPp...',
+	10: '....rRrrrrRr....',
+	11: '....pPQPPQPp....',
+	12: '.....pPPPPp.....',
+	13: '.....pPQQPp.....',
+	14: '......pPPp......',
+	15: '.......pp.......',
+};
+function blank16() {
+	return Array.from({length: 16}, () => Array.from({length: 16}, () => CLEAR));
+}
+for (const [n, heads] of Object.entries(BOUQUET_HEADS)) {
+	// The wrap with green stems running from each head down into the paper.
+	const wrap = art(`bouquet_wrap_${n}`, WRAP_ROWS, WRAP);
+	for (const [hx, hy] of heads) {
+		const sx = hx + 1.5, sy = hy + 4;
+		const steps = Math.max(1, 8 - sy);
+		for (let k = 0; k <= steps; k++) {
+			const y = Math.round(sy + k);
+			const x = Math.round(sx + (7.5 - sx) * (k / (steps + 2)));
+			if (y >= 0 && y < 8 && wrap[y][x][3] === 0) wrap[y][x] = hex(GREEN.g);
+		}
+	}
+	writeTexture('item', `bouquet_wrap_${n}`, wrap);
+	heads.forEach(([hx, hy], i) => {
+		const pixels = blank16();
+		BOUQUET_HEAD.forEach((row, dy) => [...row].forEach((ch, dx) => {
+			if (ch !== '.') pixels[hy + dy][hx + dx] = hex(GRAY[ch]);
+		}));
+		writeTexture('item', `bouquet_head_${n}_${i}`, pixels);
+	});
+	const textures = {layer0: `${NS}:item/bouquet_wrap_${n}`};
+	heads.forEach((_, i) => (textures['layer' + (i + 1)] = `${NS}:item/bouquet_head_${n}_${i}`));
+	writeJson(`models/item/bouquet_${n}.json`, {parent: 'minecraft:item/generated', textures});
+}
+const bouquetModel = (n) => ({
+	type: 'minecraft:model',
+	model: `${NS}:item/bouquet_${n}`,
+	tints: [{type: 'minecraft:constant', value: -1}, ...BOUQUET_HEADS[n].map((_, i) => ({type: `${NS}:bouquet_color`, index: i}))],
+});
+writeJson('items/bouquet.json', {model: {
+	type: 'minecraft:select',
+	property: `${NS}:bouquet_size`,
+	cases: [{when: '4', model: bouquetModel(4)}, {when: '5', model: bouquetModel(5)}],
+	fallback: bouquetModel(3),
+}});
+
+// Block-atlas textures shared by the crown and the vase: a gray head and green leaves.
+writeTexture('block', 'bouquet_head', noise('bouquet_head', 71, (x, y, r) => {
+	const lit = (15 - x + 15 - y) / 30;
+	const g = lit + (r - 0.5) * 0.25;
+	return g > 0.75 ? GRAY.W : g > 0.6 ? GRAY.V : g > 0.45 ? GRAY.L : g > 0.3 ? GRAY.M : GRAY.N;
+}));
+writeTexture('block', 'crown_leaf', noise('crown_leaf', 73, (x, y, r) => (r < 0.3 ? GREEN.d : r < 0.7 ? GREEN.g : GREEN.L)));
+
+// Flower crown: a flat ring of leaves with four heads, worn on the head (the item model is drawn on the head, design 5.10).
+function tinted(from, to, tint) {
+	const faces = {};
+	for (const d of ['down', 'up', 'north', 'south', 'west', 'east']) faces[d] = {texture: '#head', tintindex: tint};
+	return {from, to, faces};
+}
+const CROWN_RING = [
+	cuboid([1.5, 0, 1.5], [14.5, 1.5, 3], {all: '#leaf'}),
+	cuboid([1.5, 0, 13], [14.5, 1.5, 14.5], {all: '#leaf'}),
+	cuboid([1.5, 0, 3], [3, 1.5, 13], {all: '#leaf'}),
+	cuboid([13, 0, 3], [14.5, 1.5, 13], {all: '#leaf'}),
+	cuboid([1, 0.5, 1], [3, 2.5, 3], {all: '#leaf'}),
+	cuboid([13, 0.5, 1], [15, 2.5, 3], {all: '#leaf'}),
+	cuboid([1, 0.5, 13], [3, 2.5, 15], {all: '#leaf'}),
+	cuboid([13, 0.5, 13], [15, 2.5, 15], {all: '#leaf'}),
+];
+const CROWN_HEADS = [
+	tinted([6.5, 1, 0.75], [9.5, 4, 3.75], 0),
+	tinted([12.25, 1, 6.5], [15.25, 4, 9.5], 1),
+	tinted([6.5, 1, 12.25], [9.5, 4, 15.25], 2),
+	tinted([0.75, 1, 6.5], [3.75, 4, 9.5], 3),
+];
+writeJson('models/item/flower_crown.json', {
+	textures: {leaf: T('crown_leaf'), head: T('bouquet_head'), particle: T('crown_leaf')},
+	elements: [...CROWN_RING, ...CROWN_HEADS],
+	display: {
+		// On the head the model is drawn 0.625 blocks wide around the head's middle; the head's top is 14.4 model units up
+		head: {rotation: [0, 0, 0], translation: [0, 14.2, 0], scale: [1, 1, 1]},
+		gui: {rotation: [30, 225, 0], translation: [0, 3, 0], scale: [0.7, 0.7, 0.7]},
+		ground: {rotation: [0, 0, 0], translation: [0, 3, 0], scale: [0.4, 0.4, 0.4]},
+		fixed: {rotation: [90, 0, 0], translation: [0, 0, -3], scale: [0.6, 0.6, 0.6]},
+		thirdperson_righthand: {rotation: [75, 45, 0], translation: [0, 2.5, 0], scale: [0.4, 0.4, 0.4]},
+		thirdperson_lefthand: {rotation: [75, 45, 0], translation: [0, 2.5, 0], scale: [0.4, 0.4, 0.4]},
+		firstperson_righthand: {rotation: [0, 45, 0], translation: [0, 2, 0], scale: [0.45, 0.45, 0.45]},
+		firstperson_lefthand: {rotation: [0, 225, 0], translation: [0, 2, 0], scale: [0.45, 0.45, 0.45]},
+	},
+});
+writeJson('items/flower_crown.json', {model: {
+	type: 'minecraft:model',
+	model: `${NS}:item/flower_crown`,
+	tints: [0, 1, 2, 3].map((i) => ({type: `${NS}:bouquet_color`, index: i})),
+}});
+
+// Flower vase: a cream jar with a blue band, and up to five heads on stems (multipart by "flowers").
+writeTexture('block', 'flower_vase', noise('flower_vase', 79, (x, y, r) => {
+	if (y >= 6 && y <= 8) return y === 7 ? '3f5f96' : '5a7fb8';
+	if (y === 0) return 'f2ead8';
+	return r < 0.15 ? 'd8ccb2' : 'e8dcc4';
+}));
+writeJson('models/block/flower_vase.json', {
+	parent: 'minecraft:block/block',
+	textures: {side: T('flower_vase'), top: 'minecraft:block/white_terracotta', inside: 'minecraft:block/brown_terracotta', particle: T('flower_vase')},
+	elements: [
+		{from: [5, 0, 5], to: [11, 7, 11], faces: {
+			down: {texture: '#top'}, up: {texture: '#top'},
+			north: {uv: [5, 4, 11, 11], texture: '#side'}, south: {uv: [5, 4, 11, 11], texture: '#side'},
+			west: {uv: [5, 4, 11, 11], texture: '#side'}, east: {uv: [5, 4, 11, 11], texture: '#side'}}},
+		{from: [6, 7, 6], to: [10, 9, 10], faces: {
+			up: {texture: '#inside'},
+			north: {uv: [6, 2, 10, 4], texture: '#side'}, south: {uv: [6, 2, 10, 4], texture: '#side'},
+			west: {uv: [6, 2, 10, 4], texture: '#side'}, east: {uv: [6, 2, 10, 4], texture: '#side'}}},
+		{from: [5.5, 9, 5.5], to: [10.5, 10, 10.5], faces: {
+			down: {texture: '#top'}, up: {texture: '#inside'},
+			north: {uv: [5, 0, 10, 1], texture: '#side'}, south: {uv: [5, 0, 10, 1], texture: '#side'},
+			west: {uv: [5, 0, 10, 1], texture: '#side'}, east: {uv: [5, 0, 10, 1], texture: '#side'}}},
+	],
+});
+// Each head: [x, z, height of the head's bottom]. The stem runs straight up from inside the neck.
+const VASE_HEADS = [[8, 8, 14.5], [6.2, 7, 13], [9.8, 8.6, 13.5], [7.4, 10, 12], [9.6, 6.2, 12]];
+VASE_HEADS.forEach(([x, z, y], i) => {
+	writeJson(`models/block/flower_vase_head_${i}.json`, {
+		textures: {head: T('bouquet_head'), stem: T('crown_leaf'), particle: T('bouquet_head')},
+		elements: [
+			cuboid([x - 0.4, 9, z - 0.4], [x + 0.4, y, z + 0.4], {all: '#stem'}),
+			tinted([x - 1.5, y, z - 1.5], [x + 1.5, y + 2.5, z + 1.5], i),
+		],
+	});
+});
+writeJson('blockstates/flower_vase.json', {multipart: [
+	{apply: {model: `${NS}:block/flower_vase`}},
+	...VASE_HEADS.map((_, i) => ({
+		when: {flowers: Array.from({length: 5 - i}, (_, k) => String(i + 1 + k)).join('|')},
+		apply: {model: `${NS}:block/flower_vase_head_${i}`},
+	})),
+]});
+writeJson('items/flower_vase.json', {model: {type: 'minecraft:model', model: `${NS}:block/flower_vase`}});
 
 console.log('assets written to ' + ASSETS);

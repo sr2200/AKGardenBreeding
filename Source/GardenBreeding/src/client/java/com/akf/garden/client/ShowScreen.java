@@ -26,7 +26,8 @@ public class ShowScreen extends Screen {
 	private static final int STAND_ROW = 18, RESULTS_H = 41;
 	private static final int TEXT = 0xFF3A2A18, DIM = 0xFF7A6A58, GOLD = 0xFF9A6A00, PAPER = 0xFFF3E9D2, EDGE = 0xFF6B4A2B;
 	private static final int MAX_STANDS = 4;
-	private static final String[] DIVISIONS = {"single", "garden", "theme"};
+	/** 部門（自分の申し込みの欄に、2つずつ2行で出す）。 */
+	private static final String[] DIVISIONS = {"single", "garden", "theme", "bouquet"};
 
 	private final ShowInfoS2C info;
 	private int standsY;
@@ -83,6 +84,12 @@ public class ShowScreen extends Screen {
 		for (int i = 0; i < Math.min(visibleStands(), stands.size()); i++) {
 			ShowInfoS2C.StandView stand = stands.get(i);
 			int ry = standsY + i * STAND_ROW;
+			if (stand.vase()) {
+				// 花瓶の行は花束の部だけ（設計書 7.1）
+				addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.show.enter_bouquet"), b -> send("bouquet", stand.pos()))
+						.bounds(x + W - 58, ry, 50, 16).build()).active = canEnter();
+				continue;
+			}
 			addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.show.enter_single"), b -> send("single", stand.pos()))
 					.bounds(x + W - 112, ry, 50, 16).build()).active = canEnter();
 			Button theme = addRenderableWidget(Button.builder(Component.translatable("screen.ak_garden.show.enter_theme"), b -> send("theme", stand.pos()))
@@ -106,7 +113,9 @@ public class ShowScreen extends Screen {
 		ShowInfoS2C.Header h = info.header();
 		Component when = h.daysLeft() == 0 ? Component.translatable("screen.ak_garden.show.today")
 				: Component.translatable("screen.ak_garden.show.days_left", h.daysLeft());
-		g.text(font, Component.translatable("screen.ak_garden.show.header", h.show(), when), x, y, GOLD, false);
+		MutableComponent header = Component.translatable("screen.ak_garden.show.header", h.show(), when);
+		if (h.village()) header.append("  ").append(Component.translatable("screen.ak_garden.show.village"));
+		g.text(font, header, x, y, GOLD, false);
 		y += 14;
 		Component themeName = info.theme().name().map(c -> (Component) c).orElse(Component.translatable("show.ak_garden.no_theme"));
 		g.text(font, Component.translatable("screen.ak_garden.show.theme", themeName), x, y, TEXT, false);
@@ -120,16 +129,20 @@ public class ShowScreen extends Screen {
 		y += 15;
 		g.text(font, Component.translatable("screen.ak_garden.show.my_entries"), x, y, TEXT, false);
 		y += 11;
-		StringBuilder line = new StringBuilder();
-		for (String d : DIVISIONS) {
-			int score = -1;
-			for (ShowInfoS2C.EntryView e : info.entries()) if (e.division().equals(d)) score = e.score();
-			if (!line.isEmpty()) line.append("   ");
-			line.append(Component.translatable("show.ak_garden.division." + d).getString()).append(": ")
-					.append(score < 0 ? Component.translatable("screen.ak_garden.show.not_entered").getString() : score + "");
+		for (int row = 0; row < DIVISIONS.length; row += 2) {
+			StringBuilder line = new StringBuilder();
+			for (int k = row; k < Math.min(row + 2, DIVISIONS.length); k++) {
+				String d = DIVISIONS[k];
+				int score = -1;
+				for (ShowInfoS2C.EntryView e : info.entries()) if (e.division().equals(d)) score = e.score();
+				if (!line.isEmpty()) line.append("   ");
+				line.append(Component.translatable("show.ak_garden.division." + d).getString()).append(": ")
+						.append(score < 0 ? Component.translatable("screen.ak_garden.show.not_entered").getString() : score + "");
+			}
+			g.text(font, line.toString(), x + 10, y, DIM, false);
+			y += 11;
 		}
-		g.text(font, line.toString(), x + 10, y, DIM, false);
-		y += 13;
+		y += 2;
 		Component note = !h.owner() ? Component.translatable("screen.ak_garden.show.not_owner")
 				: !h.active() ? Component.translatable("screen.ak_garden.show.inactive") : Component.translatable("screen.ak_garden.show.help");
 		g.text(font, font.plainSubstrByWidth(note.getString(), W - 16), x, y, h.owner() && h.active() ? DIM : 0xFFA02020, false);

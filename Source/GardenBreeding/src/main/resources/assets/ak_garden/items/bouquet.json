@@ -1,0 +1,92 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "ak_garden:bouquet_size",
+    "cases": [
+      {
+        "when": "4",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bouquet_4",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 0
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 1
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 2
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 3
+            }
+          ]
+        }
+      },
+      {
+        "when": "5",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ak_garden:item/bouquet_5",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 0
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 1
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 2
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 3
+            },
+            {
+              "type": "ak_garden:bouquet_color",
+              "index": 4
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "ak_garden:item/bouquet_3",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "ak_garden:bouquet_color",
+          "index": 0
+        },
+        {
+          "type": "ak_garden:bouquet_color",
+          "index": 1
+        },
+        {
+          "type": "ak_garden:bouquet_color",
+          "index": 2
+        }
+      ]
+    }
+  }
+}

@@ -76,5 +76,7 @@ public class CutFlowerItem extends Item {
 		Integer registered = stack.get(ModDataComponents.REGISTERED);
 		MutableComponent label = registered == null ? null : SyncedRegistry.label(registered);
 		if (label != null) tooltip.accept(label);
+		// 花束・花冠の作り方（特別なレシピなので、レシピの本には出ない。設計書 5.3）
+		tooltip.accept(Component.translatable("tooltip.ak_garden.cut_flower.bouquet_hint").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

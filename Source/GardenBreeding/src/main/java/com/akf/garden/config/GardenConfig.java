@@ -115,6 +115,7 @@ public final class GardenConfig {
 		c.beeRange = clamp(c.beeRange, 0, 32);
 		c.range = clamp(c.range, 1, 8);
 		c.selection = clamp(c.selection, 0, 10);
+		c.beeChance = clamp(c.beeChance, 0, 100);
 
 		Almanac a = almanac;
 		a.marksAt = clamp(a.marksAt, 0, 10000);
@@ -134,6 +135,7 @@ public final class GardenConfig {
 		s.prizeSilver = clamp(s.prizeSilver, 0, 1_000_000_000L);
 		s.prizeBronze = clamp(s.prizeBronze, 0, 1_000_000_000L);
 		s.prizeEffort = clamp(s.prizeEffort, 0, 1_000_000_000L);
+		s.villagePrize = clamp(s.villagePrize, 1, 5);
 		return this;
 	}
 
@@ -408,11 +410,17 @@ public final class GardenConfig {
 		public int beeRange = 8;
 		public int range = 3;
 		public double selection = 0.5;
+		/** ミツバチの受粉（設計書 5.9）。 */
+		public boolean bees = true;
+		/** ミツバチの受粉の確率（%）。 */
+		public int beeChance = 50;
 
 		public Natural() {
 		}
 
-		Natural(boolean enabled, int oneIn, int beeBoost, int beeRange, int range, double selection) {
+		Natural(boolean enabled, int oneIn, int beeBoost, int beeRange, int range, double selection, boolean bees, int beeChance) {
+			this.bees = bees;
+			this.beeChance = beeChance;
 			this.enabled = enabled;
 			this.oneIn = oneIn;
 			this.beeBoost = beeBoost;
@@ -429,7 +437,9 @@ public final class GardenConfig {
 					Codec.INT.fieldOf("bee_boost").orElse(d.beeBoost).forGetter(c -> c.beeBoost),
 					Codec.INT.fieldOf("bee_range").orElse(d.beeRange).forGetter(c -> c.beeRange),
 					Codec.INT.fieldOf("range").orElse(d.range).forGetter(c -> c.range),
-					Codec.DOUBLE.fieldOf("selection").orElse(d.selection).forGetter(c -> c.selection)
+					Codec.DOUBLE.fieldOf("selection").orElse(d.selection).forGetter(c -> c.selection),
+					Codec.BOOL.fieldOf("bees").orElse(d.bees).forGetter(c -> c.bees),
+					Codec.INT.fieldOf("bee_chance").orElse(d.beeChance).forGetter(c -> c.beeChance)
 			).apply(i, Natural::new);
 		});
 	}
@@ -473,6 +483,10 @@ public final class GardenConfig {
 		public long prizeSilver = 150;
 		public long prizeBronze = 60;
 		public long prizeEffort = 20;
+		/** 村の品評会（設計書 7.4.2）。 */
+		public boolean village = true;
+		/** 村の品評会の賞金の倍率。 */
+		public double villagePrize = 1.5;
 
 		public Show() {
 		}
@@ -506,11 +520,19 @@ public final class GardenConfig {
 			).apply(i, Prizes::new));
 		}
 
+		private record Village(boolean village, double prize) {
+			static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+					Codec.BOOL.fieldOf("village").orElse(true).forGetter(Village::village),
+					Codec.DOUBLE.fieldOf("village_prize").orElse(1.5).forGetter(Village::prize)
+			).apply(i, Village::new));
+		}
+
 		static final Codec<Show> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Place.CODEC.forGetter(c -> new Place(c.enabled, c.intervalDays, c.gardenRadius, c.gardenHeight, c.standRange)),
 				Awards.CODEC.forGetter(c -> new Awards(c.gold, c.silver, c.bronze, c.varietiesPerPoint, c.maxRaise)),
-				Prizes.CODEC.forGetter(c -> new Prizes(c.prizeGold, c.prizeSilver, c.prizeBronze, c.prizeEffort))
-		).apply(i, (p, a, z) -> {
+				Prizes.CODEC.forGetter(c -> new Prizes(c.prizeGold, c.prizeSilver, c.prizeBronze, c.prizeEffort)),
+				Village.CODEC.forGetter(c -> new Village(c.village, c.villagePrize))
+		).apply(i, (p, a, z, v) -> {
 			Show s = new Show();
 			s.enabled = p.enabled;
 			s.intervalDays = p.intervalDays;
@@ -526,6 +548,8 @@ public final class GardenConfig {
 			s.prizeSilver = z.silver;
 			s.prizeBronze = z.bronze;
 			s.prizeEffort = z.effort;
+			s.village = v.village;
+			s.villagePrize = v.prize;
 			return s;
 		}));
 	}

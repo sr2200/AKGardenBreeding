@@ -1,0 +1,79 @@
+{
+  "textures": {
+    "head": "ak_garden:block/bouquet_head",
+    "stem": "ak_garden:block/crown_leaf",
+    "particle": "ak_garden:block/bouquet_head"
+  },
+  "elements": [
+    {
+      "from": [
+        7.6,
+        9,
+        7.6
+      ],
+      "to": [
+        8.4,
+        14.5,
+        8.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stem"
+        },
+        "up": {
+          "texture": "#stem"
+        },
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        14.5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        17,
+        9.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#head",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#head",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#head",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#head",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#head",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#head",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

@@ -27,14 +27,20 @@ public final class ShowState extends SavedData {
 	 * @param name     名前（申し込んだ時のもの）
 	 * @param division 部門（{@code single}・{@code garden}・{@code theme}）
 	 * @param score    点数
+	 * @param village  村の品評会の看板から申し込んだか（設計書 7.4.2）
 	 */
-	public record Entry(UUID player, String name, String division, int score) {
+	public record Entry(UUID player, String name, String division, int score, boolean village) {
 		public static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				UUIDUtil.CODEC.fieldOf("player").forGetter(Entry::player),
 				Codec.STRING.optionalFieldOf("name", "").forGetter(Entry::name),
 				Codec.STRING.fieldOf("division").forGetter(Entry::division),
-				Codec.INT.fieldOf("score").forGetter(Entry::score)
+				Codec.INT.fieldOf("score").forGetter(Entry::score),
+				Codec.BOOL.optionalFieldOf("village", false).forGetter(Entry::village)
 		).apply(i, Entry::new));
+
+		public Entry(UUID player, String name, String division, int score) {
+			this(player, name, division, score, false);
+		}
 	}
 
 	/**
@@ -48,8 +54,9 @@ public final class ShowState extends SavedData {
 	 * @param rank     同じ部門での順位（1 から）
 	 * @param total    同じ部門に申し込んだ人の数
 	 * @param theme    お題の ID（お題の部の時。ほかは空）
+	 * @param village  村の品評会の申し込みか（賞金の倍率・花火・進捗。設計書 7.4.2）
 	 */
-	public record Result(UUID player, int show, String division, int score, String ribbon, int rank, int total, String theme) {
+	public record Result(UUID player, int show, String division, int score, String ribbon, int rank, int total, String theme, boolean village) {
 		public static final Codec<Result> CODEC = RecordCodecBuilder.create(i -> i.group(
 				UUIDUtil.CODEC.fieldOf("player").forGetter(Result::player),
 				Codec.INT.fieldOf("show").forGetter(Result::show),
@@ -58,8 +65,13 @@ public final class ShowState extends SavedData {
 				Codec.STRING.fieldOf("ribbon").forGetter(Result::ribbon),
 				Codec.INT.optionalFieldOf("rank", 1).forGetter(Result::rank),
 				Codec.INT.optionalFieldOf("total", 1).forGetter(Result::total),
-				Codec.STRING.optionalFieldOf("theme", "").forGetter(Result::theme)
+				Codec.STRING.optionalFieldOf("theme", "").forGetter(Result::theme),
+				Codec.BOOL.optionalFieldOf("village", false).forGetter(Result::village)
 		).apply(i, Result::new));
+
+		public Result(UUID player, int show, String division, int score, String ribbon, int rank, int total, String theme) {
+			this(player, show, division, score, ribbon, rank, total, theme, false);
+		}
 	}
 
 	public static final Codec<ShowState> CODEC = RecordCodecBuilder.create(i -> i.group(

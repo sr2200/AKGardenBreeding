@@ -141,6 +141,8 @@ const ANY = [
 	{id: 'any_cut_flower', item: `${NS}:cut_flower`, base_price: 6},
 	{id: 'any_plant', item: `${NS}:tulip_plant`, base_price: 12},
 	{id: 'any_seeds', item: `${NS}:tulip_seeds`, base_price: 3},
+	// Bouquets and flower crowns (design 5.10・11.3): the ratio adds up their flowers, so the base price is a cut flower's
+	{id: 'any_bouquet', item: `${NS}:bouquet`, base_price: 6},
 ];
 for (const any of ANY) {
 	writeJson(`goods/${any.id}.json`, {
@@ -173,7 +175,7 @@ for (const [village, colors] of Object.entries(VILLAGES)) {
 
 // The florist (design 11.5): Garden's goods sell for more, the market deals in more flowers and asks for more plants.
 const FLORIST_PRICE = 1.25;
-const anyGoods = ['any_cut_flower', 'any_plant', 'any_seeds'].map((id) => `${NS}:${id}`);
+const anyGoods = ['any_cut_flower', 'any_plant', 'any_seeds', 'any_bouquet'].map((id) => `${NS}:${id}`);
 writeJson('facility/florist.json', {
 	kind: `${NS}:florist`,
 	order: 30,

@@ -95,6 +95,25 @@ public final class ShowJudge {
 		return false;
 	}
 
+	/** 花束の部の点数（設計書 7.3・5.10）。花瓶の花が 3本より少なければ -1。 */
+	public static int bouquet(com.akf.garden.block.FlowerVaseBlockEntity vase) {
+		com.akf.garden.component.BouquetData flowers = vase.flowers();
+		if (flowers.flowers().size() < com.akf.garden.core.show.BouquetScoring.MIN_FLOWERS) return -1;
+		return com.akf.garden.item.Bouquets.score(flowers);
+	}
+
+	/** 看板から {@link GardenRules#SHOW_STAND_RANGE} 以内の、花が 3本以上ある花瓶（花束の部、設計書 7.1）。 */
+	public static List<com.akf.garden.block.FlowerVaseBlockEntity> vases(ServerLevel level, BlockPos sign) {
+		int r = GardenRules.SHOW_STAND_RANGE;
+		List<com.akf.garden.block.FlowerVaseBlockEntity> out = new ArrayList<>();
+		for (BlockPos p : BlockPos.betweenClosed(sign.offset(-r, -r, -r), sign.offset(r, r, r))) {
+			if (p.distSqr(sign) > (double) r * r) continue;
+			if (level.getBlockEntity(p) instanceof com.akf.garden.block.FlowerVaseBlockEntity vase
+					&& vase.flowerCount() >= com.akf.garden.core.show.BouquetScoring.MIN_FLOWERS) out.add(vase);
+		}
+		return out;
+	}
+
 	/** 看板から {@link GardenRules#SHOW_STAND_RANGE} 以内の、株の置いてある鉢植え台。 */
 	public static List<DisplayStandBlockEntity> stands(ServerLevel level, BlockPos sign) {
 		int r = GardenRules.SHOW_STAND_RANGE;

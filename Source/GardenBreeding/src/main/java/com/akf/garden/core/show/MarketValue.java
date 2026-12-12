@@ -28,6 +28,18 @@ public final class MarketValue {
 		return cutFlower(rarity, registered) * (1.0 + generations * PER_GENERATION);
 	}
 
+	/**
+	 * 花束・花冠（設計書 11.3）：入れた花1本ずつの切り花の倍率の合計に、（1 ＋ 花束の点 ÷ 200）を掛ける。
+	 *
+	 * @param flowerFactors 花1本ずつの {@link #cutFlower} の倍率
+	 * @param score         花束の点（0〜100、{@link BouquetScoring#score}）
+	 */
+	public static double bouquet(double[] flowerFactors, int score) {
+		double sum = 0;
+		for (double f : flowerFactors) sum += f;
+		return sum * (1.0 + Math.clamp(score, 0, 100) / 200.0);
+	}
+
 	private static double rarityFactor(int rarity) {
 		return 1.0 + Math.clamp(rarity, 0, Rarity.MAX) * PER_RARITY;
 	}

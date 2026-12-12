@@ -60,8 +60,32 @@ public final class NaturalCrossing {
 		List<Candidate> fathers = fathers(level, pos, block, tags);
 		if (fathers.isEmpty()) return false;
 		Candidate father = FitnessSelection.pick(fathers, Candidate::fitness, GardenRules.NATURAL_SELECTION, random);
+		return plantSeeds(level, pos, block, mother, father.genome, soils, random);
+	}
+
+	/**
+	 * 父を決めて掛け合わせる（ミツバチの受粉、設計書 5.9）：母（{@code pos} の咲いた花）の近くの空いた花壇の土に、{@code father} との種を植える。
+	 * 母が咲いていない・受粉している・掛け合わせない札の周り・空いた土が無い時は何もしない。種が植わったら {@code true}。
+	 */
+	public static boolean crossWith(ServerLevel level, BlockPos pos, GenomeData father, RandomGenerator random) {
+		BlockState state = level.getBlockState(pos);
+		if (father == null || !(state.getBlock() instanceof BreedFlowerBlock block) || state.getValue(BreedFlowerBlock.STAGE) != FlowerStage.BLOOM) {
+			return false;
+		}
+		if (!(level.getBlockEntity(pos) instanceof BreedFlowerBlockEntity mother) || mother.genome() == null || mother.pollen() != null) {
+			return false;
+		}
+		if (NoCrossTagBlock.guarded(pos, NoCrossTagBlock.tagsAround(level, pos))) return false;
+		List<BlockPos> soils = emptySoils(level, pos);
+		if (soils.isEmpty()) return false;
+		return plantSeeds(level, pos, block, mother, father, soils, random);
+	}
+
+	/** 母と父の種を、空いた花壇の土に植える。1つでも植わったら、肥料を使い、母が種を1回付けたと数えて {@code true}。 */
+	private static boolean plantSeeds(ServerLevel level, BlockPos pos, BreedFlowerBlock block, BreedFlowerBlockEntity mother, GenomeData father,
+									  List<BlockPos> soils, RandomGenerator random) {
 		Fitness motherFitness = FlowerFitness.of(level, pos, mother);
-		List<GenomeData> seeds = Pollination.seeds(block.strainId(), father.genome, mother.genome(), motherFitness.value(),
+		List<GenomeData> seeds = Pollination.seeds(block.strainId(), father, mother.genome(), motherFitness.value(),
 				EnvironmentReader.biomeId(level, pos), GardenRules.NATURAL_HIDDEN_GENERATIONS, EnvironmentReader.read(level, pos),
 				FlowerbedSoilBlock.isFertilized(level.getBlockState(pos.below())), random);
 		if (seeds.isEmpty()) return false;

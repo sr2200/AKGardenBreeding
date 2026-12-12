@@ -47,6 +47,10 @@
         "multiplier": 1.25
       },
       {
+        "goods": "ak_garden:any_bouquet",
+        "multiplier": 1.25
+      },
+      {
         "goods": "ak_garden:cut_amber",
         "multiplier": 1.25
       },
