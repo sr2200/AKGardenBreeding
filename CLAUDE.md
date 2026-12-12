@@ -103,3 +103,18 @@ build.bat                           # 普段のビルド（版は上げない）
 ./gradlew runClient                 # 開発用クライアントで起動
 ./gradlew runServer                 # 開発用サーバーで起動
 ```
+
+## 作業の流れ（ブランチと PR）
+
+2026-12-12 に決めた（AK Evolving Blueprints と同じ）。
+
+| 場面 | すること |
+| --- | --- |
+| 小さな直し（文書・1か所の直し） | `main` に直接コミットしてよい（push はユーザーに確かめてから） |
+| 機能の追加・大きな直し | 始める前に `main` からブランチ（例：`feature/bee-pollination`・`fix/crash-on-join`）を作り、そこにコミットする（`main` には直接コミットしない）。できたら push して PR にし、手元で `build.bat` が通ったことを確かめてから（PR で動く CI は無い）マージする。PR の本文は日本語で、変えたことと確かめたこと（ビルド・テスト）を書く |
+| Issue を直す | コミットか PR の本文に `Closes #<番号>` と書く（マージした時に Issue が閉じる） |
+
+- 作業を始める時は今のブランチを確かめる（`git branch --show-current`）。続きの作業は、`TODO.todo` やブランチ名を見て、そのブランチで行う
+- ブランチの push・PR を作ること・PR のマージ・ブランチの削除・Issue を閉じることは、ユーザーに言われた時だけ行う
+- 公開（`release.bat`・タグ `v<版>`）は、PR をマージした後の `main` で行う
+- Claude Code の `/ship`（コミット・push・PR 作り・CI の見張り）を使ってもよい。ユーザーが打った時だけ動く
