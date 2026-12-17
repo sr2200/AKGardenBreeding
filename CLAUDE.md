@@ -14,6 +14,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 花を掛け合わせて、まだ誰も見たことのない花を咲かせる Minecraft の Fabric Mod。遊びの種類は「のんびり・収集」。遺伝はメンデルの法則をかんたんにした形に、遺伝的アルゴリズムの考え方（交叉・突然変異・環境への適合）を入れたもの。
 
 - Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 / Java 25（26.3 から移したのは 2026-12-09。移し方の覚え書きは `../Minecraft26.4移行ガイド.md`）
+- Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）
 - Mod ID：`ak_garden`、パッケージ：`com.akf.garden`、Maven グループ：`com.akf`
 - 単独で動く。AK Trade Expansion（`../AkTradeExpansionMod`）は任意の連携（設計書 11章）
 
