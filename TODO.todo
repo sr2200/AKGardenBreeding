@@ -7,7 +7,7 @@ AK Garden Breeding:
 
   Minecraft の版:
     ✔ Minecraft 26.4.1 に上げた（main は 26.4.1、26.4 向けはブランチ mc-26.4）：コードの直しは無し。ビルドと単体テストが通った @done(26-12-30 07:48)
-    ☐ 26.4.1 でゲーム内の自動テスト（runGameTest・runClientGameTest）を流す：ユーザーに言われた時。ゲームの窓が開くので、遊んでいない時に @test
+    ✔ 26.4.1 でゲーム内の自動テストを流した：runClientGameTest・runClientGameTestMinimal は6件ずつ通った。runGameTest は83件中2件が失敗（mc-26.4 でも同じ2件が失敗するので、26.4.1 のせいではない。下の「自動テスト」） @done(26-12-30 08:04)
 
   遊んで確かめる（ゲームの中で）:
     ☐ 0.3 をゲームの中で確かめる @check
@@ -22,6 +22,10 @@ AK Garden Breeding:
 
   自動テスト:
     ☐ 0.3 のサーバーの自動テスト（runGameTest）を通す（ユーザーに言われてから実行する）
+      26-12-30 に流した：bee-pollination（the bee never crossed）と crown-calms-bees（the bee did not target a bare head）が失敗。どちらもテストの書き方が原因らしい（直して確かめるのはこれから）
+      bee-pollination：くり返しの中で father に寄った時も掛け合わせが起き（結果は見ていない）、1つしか無い空いた土が埋まって、mother で掛け合わせられなくなる
+      crown-calms-bees：仮のプレイヤーがクリエイティブなので、花冠が無くてもミツバチが狙えない
+      mc-26.4 では aging-withers-to-mulch と natural-crossing-plants-sprout も1回落ちた（乱数で落ちることがあるらしい）
 
   遊んでみて要ると感じたら:
     ☐ 品種のはちみつ（ミツバチの巣に、寄った花の色の付いたはちみつ。設計書 14.1）。遊んでみて要ると感じたら
