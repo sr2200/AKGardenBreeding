@@ -5,6 +5,9 @@ AK Garden Breeding:
       GitHub の Releases には 0.1.0（2026-12-04）と 0.2.0（2026-12-12）を出した。先に要った Trade Expansion の新しい版（0.4.0 以上）も公開済み（今は 0.6.0）。名前とライセンス（下の「設計」）も済んだ。下書きは 0.2.0 で書いてある
     ☐ 次の版のタグを push したら、直した release.yml が通るか・Release に zip と jar が付くか（名前に +26.4 が残るか）を gh release view で確かめる。v0.1.0 の Release（Pre-release、古い名前の zip）をどうするかも決める
 
+  Minecraft の版:
+    ☐ Minecraft 26.4.1 に上げる（26.4 の不具合を直した小さな版）：gradle.properties の minecraft_version を 26.4.1 に、fabric_api_version を 0.170.1+26.4.1 以後に上げる（YACL・Mod Menu も 26.4.1 で動く版か確かめる） → ビルドと自動テスト（サーバー・クライアント）を通す → 文書の動作環境と版の表記（+26.4）を直す。fabric.mod.json の "~26.4" は 26.4.1 も受け付けるので、そのままでよい @作業
+
   遊んで確かめる（ゲームの中で）:
     ☐ 0.3 をゲームの中で確かめる @check
       花冠をかぶった時の頭の上の位置と大きさ（gen.js の head の translation）、花束（3・4・5本）と花瓶（0〜5本・花束）の絵と色、花瓶の当たり判定
