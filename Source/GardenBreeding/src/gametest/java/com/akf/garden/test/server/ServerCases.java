@@ -1383,6 +1383,8 @@ public final class ServerCases {
 		check(!com.akf.garden.breeding.BeePollination.visit(level, bee, father, 1.0, Randoms.of(level.getRandom())), "crossed with its own pollen");
 		boolean crossed = false;
 		for (int i = 0; i < 20 && !crossed; i++) {
+			// mother の花粉を持ったまま father に寄ると father が母になり、1つだけの空いた土が先に埋まる
+			bee.removeAttached(pollen);
 			com.akf.garden.breeding.BeePollination.visit(level, bee, father, 1.0, Randoms.of(level.getRandom()));
 			crossed = com.akf.garden.breeding.BeePollination.visit(level, bee, mother, 1.0, Randoms.of(level.getRandom()));
 		}
@@ -1430,7 +1432,8 @@ public final class ServerCases {
 
 	/** 花冠をかぶっていると、ミツバチに狙われない（設計書 5.10）。 */
 	private static void crownCalmsBees(GameTestHelper helper) {
-		ServerPlayer player = handPlayer(helper);
+		// handPlayer はクリエイティブなので、花冠が無くてもミツバチに狙われない
+		var player = helper.makeMockServerPlayer(net.minecraft.world.level.GameType.SURVIVAL);
 		var bee = bee(helper);
 		bee.setTarget(player);
 		check(bee.getTarget() == player, "the bee did not target a bare head");

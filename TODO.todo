@@ -1,7 +1,7 @@
 AK Garden Breeding:
 
   公開:
-    ☐ 14. 0.2.0 をクラフターズコロニーに投稿する（Docs/release/post-draft.md の本文と zip・スクリーンショット。投稿したら【日付】と【ソースコードのURL】を埋め、先頭に「公開済み」を書く）
+    ☐ 14. 投稿は 26.4.1 用の版から始める（26-12-30、ユーザーが決めた。26.4 用の公開済みの版は投稿しない）。次の版（release.bat）をクラフターズコロニーに投稿する（Docs/release/post-draft.md の本文と zip・スクリーンショット。投稿したら【日付】と【ソースコードのURL】を埋め、先頭に「公開済み」を書く）
       GitHub の Releases には 0.1.0（2026-12-04）と 0.2.0（2026-12-12）を出した。先に要った Trade Expansion の新しい版（0.4.0 以上）も公開済み（今は 0.6.0）。名前とライセンス（下の「設計」）も済んだ。下書きは 0.2.0 で書いてある
     ☐ 次の版のタグを push したら、直した release.yml が通るか・Release に zip と jar が付くか（名前に +26.4 が残るか）を gh release view で確かめる。v0.1.0 の Release（Pre-release、古い名前の zip）をどうするかも決める
 
@@ -21,8 +21,8 @@ AK Garden Breeding:
     ☐ Vulkan で窓の大きさを変えると落ちるのが、26.4 のバニラでも起きるか（Mod なし・Trade Expansion でも）確かめる。起きるなら Minecraft か GPU のドライバーの問題 @check
 
   自動テスト:
-    ☐ 0.3 のサーバーの自動テスト（runGameTest）を通す（ユーザーに言われてから実行する）
-      26-12-30 に流した：bee-pollination（the bee never crossed）と crown-calms-bees（the bee did not target a bare head）が失敗。どちらもテストの書き方が原因らしい（直して確かめるのはこれから）
+    ✔ 0.3 のサーバーの自動テスト（runGameTest）を通す：テストの書き方を直して83件とも通った（Mod の不具合ではなかった） @done(26-12-30 08:10)
+      26-12-30 に流した：bee-pollination（the bee never crossed）と crown-calms-bees（the bee did not target a bare head）が失敗。どちらもテストの書き方が原因だった
       bee-pollination：くり返しの中で father に寄った時も掛け合わせが起き（結果は見ていない）、1つしか無い空いた土が埋まって、mother で掛け合わせられなくなる
       crown-calms-bees：仮のプレイヤーがクリエイティブなので、花冠が無くてもミツバチが狙えない
       mc-26.4 では aging-withers-to-mulch と natural-crossing-plants-sprout も1回落ちた（乱数で落ちることがあるらしい）
