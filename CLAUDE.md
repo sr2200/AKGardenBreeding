@@ -13,7 +13,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 
 花を掛け合わせて、まだ誰も見たことのない花を咲かせる Minecraft の Fabric Mod。遊びの種類は「のんびり・収集」。遺伝はメンデルの法則をかんたんにした形に、遺伝的アルゴリズムの考え方（交叉・突然変異・環境への適合）を入れたもの。
 
-- Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 / Java 25（26.3 から移したのは 2026-12-09。移し方の覚え書きは `../Minecraft26.4移行ガイド.md`）
+- Minecraft Java Edition 26.4.1 / Fabric Loader 0.20.1 以上 / Fabric API 0.170.1+26.4.1 / Java 25（26.3 から 26.4 に移したのは 2026-12-09、26.4.1 は 2026-12-30。移し方の覚え書きは `../Minecraft26.4移行ガイド.md`）
 - Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）
 - Mod ID：`ak_garden`、パッケージ：`com.akf.garden`、Maven グループ：`com.akf`
 - 単独で動く。AK Trade Expansion（`../AkTradeExpansionMod`）は任意の連携（設計書 11章）
@@ -41,10 +41,10 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 
 ## 環境
 
-- Loom は難読化なし版向け（プラグイン ID `net.fabricmc.fabric-loom`、1.19-SNAPSHOT）。依存は `implementation` / `compileOnly` / `localRuntime` で書き、`modImplementation` などの `mod*` 系は使わない
+- Loom は難読化なし版向け（プラグイン ID `net.fabricmc.fabric-loom`、1.20-SNAPSHOT）。依存は `implementation` / `compileOnly` / `localRuntime` で書き、`modImplementation` などの `mod*` 系は使わない
 - 識別子は `Identifier`（`ResourceLocation` ではない）
 - Minecraft 26.x は難読化されていない。**名前は Mojang 公式名を使う**（Yarn の名前は使わない）
-- 任意の依存：Mod Menu `22.0.0-beta.2`・YACL `3.9.11+26.4-fabric`（`compileOnly` と `localRuntime`。jar に同梱しない。`fabric.mod.json` の `suggests`）
+- 任意の依存：Mod Menu `22.0.0-rc.3`・YACL `3.9.12+26.4-fabric`（`compileOnly` と `localRuntime`。jar に同梱しない。`fabric.mod.json` の `suggests`）
 - AK Trade Expansion：`compileOnly`（API の jar だけ、`gradle.properties` の `trade_expansion_version`）。開発中は Trade Expansion で `gradlew publishToMavenLocal` をして、`mavenLocal()` から `com.akf.tradeexpansion:ak_trade_expansion:<版>:api` に依存する
 
 ## 実装ルール（詳細は設計書）
@@ -72,7 +72,7 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
 
 設計書に書く API 名は、推測ではなく jar を `javap` で調べて確認する。
 
-- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.4\minecraft-common.jar`（クライアントだけのクラスは同じ所の `minecraft-client-only.jar`）
+- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.4.1\minecraft-common.jar`（クライアントだけのクラスは同じ所の `minecraft-client-only.jar`）
 - Fabric API の各モジュール：`%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.fabricmc.fabric-api\`
 - `javap` は PATH に無い。`C:\Program Files\Android\openjdk\jdk-21.0.8\bin\javap.exe` を使う。
 - 作りの手本は AK Trade Expansion（`../AkTradeExpansionMod`）。設定画面（設計書 Q35・G章）、他 Mod 向けの API（S章）、ゲーム内の自動テスト（`src/gametest`）はそちらに合わせる。
@@ -86,10 +86,10 @@ AK Garden Breeding（Mod ID: `ak_garden`）の開発ガイド。仕様の正本�
   - GitHub Releases：タグ `v<版>` を push すると、`.github/workflows/release.yml` がビルドとテスト（`build runGameTest releaseZip -Prelease`）をして Release を作り、zip と jar を付ける。説明は `Docs/release/CHANGES.md` のその版の所と `Docs/release/post-github.md` の「ここから下」の所（英語と日本語）。タグと `gradle.properties` の版が違うと止まる。CI には Trade Expansion の API が無いので、`trade_expansion_version`（例 `0.5.0+26.4`）の `+` より前の版のタグ（`v0.5.0`）の Trade Expansion の GitHub Release から `ak_trade_expansion-<版>-api.jar` を落とし、手元の Maven の形（`~/.m2`）に置いてからビルドする。そのため **Trade Expansion のその版の Release に api.jar を付けておく**（`gh release upload v<版> -R sr2200/AkTradeExpansionMod build/libs/ak_trade_expansion-<版>-api.jar`）。前は Trade Expansion を CI でビルドしていたが、Maven Central の 429 で 0.2.0 が止まったのでやめた（0.2.0 の Release は手元の zip と jar で `gh release create` した）。手本は AK Evolving Blueprints の `release.yml`
 - コミットのメッセージに版は入れない（ビルドのたびに版が上がらなくなったため。2026-12-04）。公開の時だけ「0.2.0 を公開する」のように書く
 - 版の付け方（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）：
-  - 版は `大.中.小+Minecraft の版`（例 `0.2.0+26.4`）。`+` から後ろは版の比べ方に使われない
+  - 版は `大.中.小+Minecraft の版`（例 `0.2.0+26.4.1`）。`+` から後ろは版の比べ方に使われない
   - 小は直しだけ（`release.bat patch`）、中は機能を足した・変えた（`release.bat minor`）、大はワールド・設定・データパックの形が変わる（`release.bat major`）。`0.x` はベータ版で、`1.0.0` にする時はユーザーが決める
   - `gradle.properties` の `version` は**最後に公開した版**。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
-  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.4` にする（例 `0.1.1-dev.3+26.4`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
+  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.4.1` にする（例 `0.1.1-dev.3+26.4.1`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
   - 公開したら、コミットしてからタグ `v<版>`（例 `v0.2.0`。Minecraft の版は付けない）を付けて push する（ユーザーに確認してから）
 - **ゲーム内の自動テスト（`runGameTest`・`runClientGameTest`・`build.bat gametest` など）は、ユーザーに言われた時だけ実行する**（ユーザーの指示）。普段は `build.bat`（単体テストまで）でよい。テストのケースは段階ごとに書き足しておく
 - この環境では今のフォルダのプログラムを名前だけでは実行できないので、`cmd /c "<フルパス>\build.bat"` のようにフルパスで呼ぶ
@@ -115,6 +115,7 @@ build.bat                           # 普段のビルド（版は上げない）
 | 機能の追加・大きな直し | 始める前に `main` からブランチ（例：`feature/bee-pollination`・`fix/crash-on-join`）を作り、そこにコミットする（`main` には直接コミットしない）。できたら push して PR にし、手元で `build.bat` が通ったことを確かめてから（PR で動く CI は無い）マージする。PR の本文は日本語で、変えたことと確かめたこと（ビルド・テスト）を書く |
 | Issue を直す | コミットか PR の本文に `Closes #<番号>` と書く（マージした時に Issue が閉じる） |
 
+- Minecraft の版ごとのブランチ（2026-12-30）：`main` は 26.4.1。26.4 向けの直しは `mc-26.4`（26.4.1 に上げる直前の `main`）で行い、両方に要る直しは `main` でコミットしてから `git cherry-pick` で `mc-26.4` に写す（`main` を `mc-26.4` にマージしない）。`mc-26.4` でビルドすると `my_mods` の jar が 26.4 用に入れ替わる（`-PnoCopyMyMods` で止められる）
 - 作業を始める時は今のブランチを確かめる（`git branch --show-current`）。続きの作業は、`TODO.todo` やブランチ名を見て、そのブランチで行う
 - ブランチの push・PR を作ること・PR のマージ・ブランチの削除・Issue を閉じることは、ユーザーに言われた時だけ行う
 - 公開（`release.bat`・タグ `v<版>`）は、PR をマージした後の `main` で行う

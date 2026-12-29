@@ -16,22 +16,22 @@ GitHub Releases の説明の、版ごとに変わらない所。英語と日本�
 
 ## Download
 
-`AKGardenBreeding-<版>+26.4.zip` contains the mod (`ak_garden-<版>+26.4.jar`), a Japanese guide (README.txt) and LICENSE. You can also download the jar by itself.
+`AKGardenBreeding-<版>+26.4.1.zip` contains the mod (`ak_garden-<版>+26.4.1.jar`), a Japanese guide (README.txt) and LICENSE. You can also download the jar by itself.
 
 ## Requirements
 
-- Minecraft Java Edition 26.4
+- Minecraft Java Edition 26.4.1
 - Fabric Loader 0.20.1 or later
-- Fabric API 0.169.2+26.4 or later (required)
+- Fabric API 0.170.1+26.4.1 or later (required)
 - Java 25 or later
 - Mod Menu and YACL (optional, for the in-game config screen)
-- AK Trade Expansion for 26.4 (optional: cut flowers, plants and seeds sell at its markets, and flower requests and a florist building are added)
+- AK Trade Expansion for 26.4.1 (optional: cut flowers, plants and seeds sell at its markets, and flower requests and a florist building are added)
 - Install on both the server and the client
 
 ## Install
 
-1. Install Fabric Loader for Minecraft 26.4
-2. Put Fabric API and `ak_garden-<版>+26.4.jar` into the `mods` folder (remove older `ak_garden-*.jar` first)
+1. Install Fabric Loader for Minecraft 26.4.1
+2. Put Fabric API and `ak_garden-<版>+26.4.1.jar` into the `mods` folder (remove older `ak_garden-*.jar` first)
 3. (Optional) Put Mod Menu, YACL and AK Trade Expansion into the `mods` folder
 
 Please back up your world before installing.
@@ -40,22 +40,22 @@ Please back up your world before installing.
 
 ## ダウンロード
 
-`AKGardenBreeding-<版>+26.4.zip` に、Mod 本体（`ak_garden-<版>+26.4.jar`）・説明書（README.txt）・LICENSE が入っています。jar だけでもダウンロードできます。
+`AKGardenBreeding-<版>+26.4.1.zip` に、Mod 本体（`ak_garden-<版>+26.4.1.jar`）・説明書（README.txt）・LICENSE が入っています。jar だけでもダウンロードできます。
 
 ## 動く環境
 
-- Minecraft Java Edition 26.4
+- Minecraft Java Edition 26.4.1
 - Fabric Loader 0.20.1 以上
-- Fabric API 0.169.2+26.4 以上（必須）
+- Fabric API 0.170.1+26.4.1 以上（必須）
 - Java 25 以上
 - Mod Menu・YACL（任意。ゲーム内の設定画面）
-- AK Trade Expansion の 26.4 版（任意。切り花・株・種が市場で売れ、花の依頼と村の建物「花屋」が加わる）
+- AK Trade Expansion の 26.4.1 版（任意。切り花・株・種が市場で売れ、花の依頼と村の建物「花屋」が加わる）
 - サーバーとクライアントの両方に入れてください
 
 ## 入れ方
 
-1. Minecraft 26.4 の Fabric Loader を入れる
-2. Fabric API と `ak_garden-<版>+26.4.jar` を `mods` フォルダに入れる（古い `ak_garden-*.jar` は先に消す）
+1. Minecraft 26.4.1 の Fabric Loader を入れる
+2. Fabric API と `ak_garden-<版>+26.4.1.jar` を `mods` フォルダに入れる（古い `ak_garden-*.jar` は先に消す）
 3. （任意）Mod Menu・YACL・AK Trade Expansion を `mods` フォルダに入れる
 
 入れる前に、ワールドのバックアップを取ってください。

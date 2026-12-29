@@ -11,13 +11,14 @@
 >   - `show.png`：品評会の看板の画面
 > - サムネイル：`Docs/release/thumbnail.png`（1280×720、版の番号入り）。`release.bat` が作り直す（`Source/GardenBreeding` で `pwsh tools/thumbnail/genthumb.ps1` でも作れる）
 > - 庭は自動で作った場面です。見栄えのよい写真を手で撮った時は差し替えてください（手で撮ったものは `Docs/release/Screenshot/` に置く）
+> - Minecraft 26.4.1 に移した（2026-12-30）。次に公開する版から 26.4.1 用になる
 > - Minecraft 26.4 に移した（2026-12-09）。0.1.0 は 26.3 用（GitHub の Pre-release だけで出した）で、次に公開する版から 26.4 用になる。クラフターズコロニーには 26.4 用の版から出す
 > - 版：`release.bat minor` で作った 0.2.0（2026-12-12。下の本文は 0.2.0 で書いてある。ファイルの名前には Minecraft の版が付く：`0.2.0+26.4`）。配る zip は `Source/GardenBreeding/build/distributions/AKGardenBreeding-0.2.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - AK Trade Expansion は「26.4 版」と書いてある（0.4.0 は 26.3 用。値付け・依頼・花屋の仕組みは 0.4.0 から）。**Trade Expansion の 26.4 版を先に公開してから、この Mod を公開する**（その API を `publishToMavenLocal -Prelease` で出し、`gradle.properties` の `trade_expansion_version` を合わせてからビルドする。TODO.todo）
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
-**タイトル案**：【Java版26.4/Fabric】AK Garden Breeding ― 花を掛け合わせて、まだ誰も見たことのない花を咲かせる品種改良 MOD
+**タイトル案**：【Java版26.4.1/Fabric】AK Garden Breeding ― 花を掛け合わせて、まだ誰も見たことのない花を咲かせる品種改良 MOD
 
 **カテゴリ**：Java版 ＞ MOD
 
@@ -98,15 +99,15 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| Minecraft | Java Edition 26.4 |
-| 前提 MOD | Fabric Loader 0.20.1 以上、**Fabric API** 0.169.2+26.4 以上（必須） |
-| 任意 | **Mod Menu ＋ YetAnotherConfigLib（YACL）**：ゲーム内の設定画面<br>**AK Trade Expansion**（26.4 版）：市場との連携 |
+| Minecraft | Java Edition 26.4.1 |
+| 前提 MOD | Fabric Loader 0.20.1 以上、**Fabric API** 0.170.1+26.4.1 以上（必須） |
+| 任意 | **Mod Menu ＋ YetAnotherConfigLib（YACL）**：ゲーム内の設定画面<br>**AK Trade Expansion**（26.4.1 版）：市場との連携 |
 | Java | 25 以上（Minecraft のランチャーに含まれています） |
 | マルチプレイ | 対応。サーバーとクライアントの両方に入れてください |
 
 ## 導入方法
 
-1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
+1. Fabric Loader をインストールし、Minecraft 26.4.1 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
 3. ダウンロードした zip を展開し、中の `ak_garden-0.2.0+26.4.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL、AK Trade Expansion を `mods` フォルダに入れます

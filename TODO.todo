@@ -6,7 +6,8 @@ AK Garden Breeding:
     ☐ 次の版のタグを push したら、直した release.yml が通るか・Release に zip と jar が付くか（名前に +26.4 が残るか）を gh release view で確かめる。v0.1.0 の Release（Pre-release、古い名前の zip）をどうするかも決める
 
   Minecraft の版:
-    ☐ Minecraft 26.4.1 に上げる（26.4 の不具合を直した小さな版）：gradle.properties の minecraft_version を 26.4.1 に、fabric_api_version を 0.170.1+26.4.1 以後に上げる（YACL・Mod Menu も 26.4.1 で動く版か確かめる） → ビルドと自動テスト（サーバー・クライアント）を通す → 文書の動作環境と版の表記（+26.4）を直す。fabric.mod.json の "~26.4" は 26.4.1 も受け付けるので、そのままでよい @作業
+    ✔ Minecraft 26.4.1 に上げた（main は 26.4.1、26.4 向けはブランチ mc-26.4）：コードの直しは無し。ビルドと単体テストが通った @done(26-12-30 07:48)
+    ☐ 26.4.1 でゲーム内の自動テスト（runGameTest・runClientGameTest）を流す：ユーザーに言われた時。ゲームの窓が開くので、遊んでいない時に @test
 
   遊んで確かめる（ゲームの中で）:
     ☐ 0.3 をゲームの中で確かめる @check
