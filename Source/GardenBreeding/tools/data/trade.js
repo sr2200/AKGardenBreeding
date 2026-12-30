@@ -45,6 +45,8 @@ const VILLAGES = {
 	jungle: ['green', 'blue'],
 };
 const LIKED_MULTIPLIER = 1.3;
+/** How often a cut flower runs short at a market, against other goods: 16 of one certain variety are hard to bring in 3 days (Trade Expansion 2.0.0). */
+const SHORTAGE_WEIGHT = 0.25;
 
 /** Same as core/show/Rarity.of (design 7.3), from the parts of a variety key. */
 function rarity([, color, depth, form, size, pattern, special]) {
@@ -102,6 +104,7 @@ for (const file of fs.readdirSync(VARIETIES).filter((f) => f.endsWith('.json')).
 		base_price: 10 + rarity(parts) * 3,
 		elasticity: 32,
 		target_stock: 8,
+		shortage_weight: SHORTAGE_WEIGHT,
 	});
 	named.push({goods: `${NS}:cut_${id}`, parts});
 }
@@ -121,6 +124,7 @@ for (const [strain, samples] of Object.entries(SAMPLES)) {
 				base_price: 6,
 				elasticity: 64,
 				target_stock: 32,
+				shortage_weight: SHORTAGE_WEIGHT,
 			});
 			wild.push(`${NS}:cut_wild_${strain}_${i + 1}`);
 		}
