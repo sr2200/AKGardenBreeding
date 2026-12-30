@@ -42,6 +42,7 @@ AK Garden Breeding:
     ☐ 庭が荒らされないか（エンダーマン・踏みつけ）をゲーム内で見る（設計書 5.1.8） @check
 
 Archive:
+  ✔ 切り花が Trade Expansion の品不足に選ばれる割合を約4分の1にした（`shortage_weight` 0.25、ブランチ feature/shortage-weight）。Trade Expansion 2.0.0 の `shortage_weight` が要る @done(26-12-30 16:03)
   ✔ 版を 大.中.小+26.3 にし、公開の時だけ release.bat patch / minor / major で上げる。開発中は 0.1.1-dev.3+26.3 の形を自動で付ける @done(26-12-04 15:00) @project(版の付け方)
   ✔ 公開前の 0.1.0 の jar（ak_garden-0.1.0.jar）は古い名前 → 古い名前は残さない。0.1.0 のソース（42bc9fd。タグ v0.1.0 からソースは同じ）に今の build.gradle だけを入れて -Prelease で作り直し、ak_garden-0.1.0+26.3.jar・AKGardenBreeding-0.1.0+26.3.zip にした。古い jar と zip は消し、投稿の下書きの名前も直した @done(26-12-06 18:00) @project(版の付け方)
   ✔ Trade Expansion の 26.4 版の API を publishToMavenLocal -Prelease で出したら、gradle.properties の trade_expansion_version をその版（0.x.y+26.4）にし、fabric.mod.json の breaks も見直す @done(26-12-12) @project(版の付け方)

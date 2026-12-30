@@ -13,5 +13,6 @@
   },
   "base_price": 6,
   "elasticity": 64,
-  "target_stock": 32
+  "target_stock": 32,
+  "shortage_weight": 0.25
 }
